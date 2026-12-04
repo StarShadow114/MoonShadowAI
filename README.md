@@ -1,5 +1,9 @@
 # MoonShadowAI-v1-fast
 
+[![tests](https://github.com/StarShadow114/MoonShadowAI-v1-fast/actions/workflows/tests.yml/badge.svg)](https://github.com/StarShadow114/MoonShadowAI-v1-fast/actions/workflows/tests.yml)
+
+仓库地址：<https://github.com/StarShadow114/MoonShadowAI-v1-fast>
+
 一个可以在低配 **ARM32** 设备上本地运行的字符级神经语言模型。  
 **不使用 PyTorch，也不使用 TensorFlow / JAX。核心只需要 Python 标准库；NumPy 是可选的加速项，Textual 只在终端界面里用到。**
 
