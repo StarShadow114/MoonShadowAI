@@ -1,0 +1,23 @@
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+dist/
+build/
+*.egg-info/
+.pytest_cache/
+*.tmp
+checkpoints/*.json.tmp
+checkpoints/*.tmp.gz
+
+# Keep the shipped demo checkpoint; other trained checkpoints are local.
+checkpoints/*.json
+checkpoints/*.json.gz
+!checkpoints/moonshadow-v1-fast.json
+!checkpoints/moonshadow-v1-fast.json.gz
+
+# Local secrets / API keys
+.env
+.env.*
+!.env.example
+*.token
