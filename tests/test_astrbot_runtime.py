@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import os
+import sys
 import tempfile
 import unittest
 from pathlib import Path
@@ -20,7 +21,11 @@ class AstrBotRuntimeTest(unittest.TestCase):
         self.assertIn("astrbot-4.30.3", astrbot_runtime.VENDORED_WHEEL.name)
 
     def test_python_requirement(self):
-        astrbot_runtime.check_python()
+        if sys.version_info < (3, 12):
+            with self.assertRaises(RuntimeError):
+                astrbot_runtime.check_python()
+        else:
+            astrbot_runtime.check_python()
 
 
 if __name__ == "__main__":
