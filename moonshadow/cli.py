@@ -117,6 +117,14 @@ def build_parser() -> argparse.ArgumentParser:
     install_parser = subparsers.add_parser("install", help="Textual installer / deployment wizard")
     install_parser.add_argument("--dry-run", action="store_true", help="show the plan without changing anything")
 
+    # --------------------------------------------------------------- astrbot
+    astrbot_parser = subparsers.add_parser("astrbot", help="install/run the AstrBot web console")
+    _add_backend_argument(astrbot_parser)
+    astrbot_parser.add_argument("--install", action="store_true", help="install or repair the AstrBot runtime")
+    astrbot_parser.add_argument("--install-only", action="store_true")
+    astrbot_parser.add_argument("--port", type=int, default=6185)
+    astrbot_parser.add_argument("--mirror", choices=["tsinghua", "official"], default="tsinghua")
+
     # ---------------------------------------------------------------- ingest
     ingest_parser = subparsers.add_parser("ingest", help="opt-in corpus ingest API for QQ/AstrBot")
     ingest_parser.add_argument("--host", default="127.0.0.1")
@@ -418,6 +426,16 @@ def command_install(args: argparse.Namespace) -> int:
     return 0
 
 
+def command_astrbot(args: argparse.Namespace) -> int:
+    from .astrbot_runtime import ensure_install, installed, launch
+
+    if args.install or not installed():
+        ensure_install(args.mirror)
+    if args.install_only:
+        return 0
+    return launch(args.port)
+
+
 def command_ingest(args: argparse.Namespace) -> int:
     from .ingest import IngestServer, new_token
 
@@ -502,6 +520,7 @@ def command_doctor(args: argparse.Namespace) -> int:
         "data/poetry_subset.txt",
         "data/collected/messages.jsonl",
         "configs/install.json",
+        "vendor/astrbot/astrbot-4.30.3-py3-none-any.whl",
     ):
         print("  %-29s %s" % (path + ":", "yes" if os.path.exists(path) else "no"))
     return 0
@@ -543,6 +562,7 @@ def main(argv: Optional[List[str]] = None) -> int:
         "chat": command_chat,
         "tui": command_tui,
         "bench": command_bench,
+        "astrbot": command_astrbot,
         "ingest": command_ingest,
         "install": command_install,
         "doctor": command_doctor,

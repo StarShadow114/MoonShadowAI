@@ -1,5 +1,12 @@
 # Changelog
 
+## v2.0.0-astrbot
+
+- Vendor the official AstrBot 4.30.3 wheel (AGPL-3.0) under `vendor/astrbot/`.
+- Add `astrbot` CLI to install an isolated runtime and launch the web console.
+- Auto-copy the MoonShadow AstrBot corpus plugin into the runtime.
+- Document the web console at http://127.0.0.1:6185.
+
 ## 2.0.0 (v2 branch)
 
 - Scale the in-house GRU from 103,200 to 575,232 parameters.

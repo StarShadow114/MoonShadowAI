@@ -228,6 +228,7 @@ def run_install(
     next_steps.append("python3 moonshadow.py tui")
     if options.enable_ingest:
         next_steps.append("python3 moonshadow.py ingest  # 可选：QQ 语料接收")
+    next_steps.append("python3 moonshadow.py astrbot --install  # 可选：AstrBot 网页控制台")
 
     ok = not errors
     log("")

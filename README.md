@@ -4,10 +4,10 @@
 
 仓库地址：<https://github.com/StarShadow114/MoonShadowAI-v1-fast>
 
-> **当前分支：`v2`。** v2 把自研 GRU 从约 10 万参数扩到约 57.5 万参数，训练语料从
-> 6.8 万字扩到约 121 万字，并加入 Textual 安装器、AstrBot/QQ 语料采集接口。
-> `main` 分支保留 v1.2 轻量版。v2 仍然是自研小模型，不是 DeepSeek，也不是通用
-> 大模型；开放问答能力仍有限。
+> **当前分支：`v2`，版本 `v2.0.0-astrbot`。** v2 把自研 GRU 从约 10 万参数扩到
+> 约 57.5 万参数，训练语料从 6.8 万字扩到约 121 万字，并加入 Textual 安装器、
+> AstrBot/QQ 语料采集接口。AstrBot 4.30.3（AGPL-3.0）已固定放在仓库
+> `vendor/astrbot/`。`main` 分支保留 v1.2 轻量版。
 
 **不使用 PyTorch，也不使用 TensorFlow / JAX。** 核心运行时只依赖 Python 标准库；
 NumPy 用于加速，Textual 只用于终端界面与安装器。
@@ -53,6 +53,11 @@ python3 moonshadow.py tui
 
 # 本机测速
 python3 moonshadow.py bench --tokens 50
+
+# 安装并启动 AstrBot 网页控制台（首次自动安装依赖）
+python3 moonshadow.py astrbot --install
+python3 moonshadow.py astrbot
+# 默认地址：http://127.0.0.1:6185
 ```
 
 安装器会：
@@ -65,6 +70,27 @@ python3 moonshadow.py bench --tokens 50
 
 安装器配置在 `configs/install.json`；采集 Token 在 `configs/ingest.env`（600 权限，
 不会进入 git）。
+
+### AstrBot 网页控制台
+
+AstrBot 4.30.3 的官方 wheel 和 AGPL 许可证已经放在仓库 `vendor/astrbot/`，不需要
+另外克隆 AstrBot。入口命令会自动创建独立虚拟环境、安装依赖、初始化数据目录，
+并把本项目的语料采集插件复制进去：
+
+```bash
+# 安装/修复（默认使用清华 PyPI 镜像）
+python3 moonshadow.py astrbot --install
+
+# 只安装不启动
+python3 moonshadow.py astrbot --install-only
+
+# 启动网页控制台
+python3 moonshadow.py astrbot
+# 打开 http://127.0.0.1:6185
+```
+
+首次安装依赖较多，需要 Python 3.12+。QQ 登录、OneBot/NapCat 接入和 AstrBot 账号
+配置在网页控制台完成；本项目只提供插件和语料接收服务。
 
 ### 安装器表单
 
@@ -166,6 +192,7 @@ python3 moonshadow.py tui
 
 ```text
 python3 moonshadow.py install     Textual 安装 / 部署向导
+python3 moonshadow.py astrbot     安装/启动 AstrBot 网页控制台
 python3 moonshadow.py train       训练模型（支持 --resume 续训）
 python3 moonshadow.py generate    显式续写
 python3 moonshadow.py chat        指令对话（/mode story 切换续写）
@@ -211,6 +238,7 @@ Android aarch64、NumPy 后端，575,232 参数：
 ```text
 MoonShadowAI-v1-fast/
 ├── install.py                 # Textual 安装器 bootstrap（含清华源询问）
+├── vendor/astrbot/            # AstrBot 4.30.3 wheel + AGPL 许可证
 ├── moonshadow.py              # CLI 入口
 ├── moonshadow/
 │   ├── backend.py             # NumPy / 纯 Python 后端
@@ -220,6 +248,7 @@ MoonShadowAI-v1-fast/
 │   ├── generate.py            # 采样与生成
 │   ├── assistant.py           # 本地指令层 / OpenAI 兼容后端
 │   ├── ingest.py              # QQ/AstrBot 语料接收 API
+│   ├── astrbot_runtime.py     # AstrBot 安装/网页控制台启动
 │   ├── install.py             # 安装器核心逻辑
 │   ├── installer_tui.py       # Textual 安装向导
 │   ├── tui.py                 # Textual 对话 + Debug
@@ -274,4 +303,4 @@ python3 -m unittest discover -s tests -v
 代码以 MIT 发布，见 [LICENSE](LICENSE)。语料来源与许可见
 [data/README.md](data/README.md)；第三方说明见 [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md)。
 
-模型名：**MoonShadowAI-v1-fast** · 分支：**v2** · 版本：**2.0.0**。
+模型名：**MoonShadowAI-v1-fast** · 分支：**v2** · 版本：**v2.0.0-astrbot**。
