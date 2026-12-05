@@ -13,6 +13,7 @@
   };
   const VIEW_META = {
     chat: ["对话", "本地小模型，也可以很好用"],
+    qq: ["QQ", "OneBot 11 / NapCat 接入"],
     model: ["模型", "检查点、参数和训练信息"],
     corpus: ["语料", "可选的、明确同意的聊天语料"],
     about: ["关于", "项目信息与本机 API"],
@@ -122,6 +123,10 @@
 
     loadStatus();
     loadCorpus();
+    loadQQStatus();
+    setInterval(() => {
+      if (state.status) loadQQStatus();
+    }, 15000);
   }
 
   // --------------------------------------------------------------------
@@ -247,6 +252,7 @@
     bindCopyActions();
 
     $("refreshCorpus").addEventListener("click", loadCorpus);
+    $("qqRefresh").addEventListener("click", loadQQStatus);
     $("resetSettings").addEventListener("click", () => {
       state.settings = { ...DEFAULT_SETTINGS };
       applySettingsToUI();
@@ -448,6 +454,52 @@
     return value.length > 20 ? value.slice(0, 19) + "…" : value;
   }
 
+  async function loadQQStatus() {
+    try {
+      const data = await apiJSON("/api/qq/status");
+      renderQQ(data);
+    } catch (error) {
+      if (error.status === 401) return;
+      const stateText = $("qqState");
+      if (stateText) stateText.textContent = "离线";
+    }
+  }
+
+  function renderQQ(data) {
+    const enabled = Boolean(data.enabled);
+    const connected = Boolean(data.connected);
+    $("qqState").textContent = enabled ? (connected ? "已连接" : "等待中") : "未启用";
+    $("qqStateHint").textContent = enabled
+      ? (connected ? "OneBot API 可达" : "尚未收到有效事件")
+      : "使用 --qq 启动";
+    $("qqEvents").textContent = formatNumber(data.events);
+    $("qqReplies").textContent = formatNumber(data.replies);
+    $("qqSelfId").textContent = data.self_id || "—";
+    $("qqApi").textContent = data.api_base || "—";
+    const webhook = window.location.origin + (data.webhook_path || "/onebot/event");
+    $("qqWebhook").textContent = webhook;
+    $("qqWebhookInline").textContent = webhook;
+    $("qqWebhook").title = webhook;
+    const triggerLabels = {
+      mention: "仅 @ 机器人",
+      prefix: "仅指令前缀",
+      mention_or_prefix: "@ 或指令前缀",
+      all: "所有群消息",
+    };
+    $("qqTrigger").textContent = triggerLabels[data.trigger] || data.trigger || "—";
+    $("qqPrefix").textContent = data.prefix || "—";
+    $("qqGroups").textContent = data.groups && data.groups.length
+      ? data.groups.join(", ")
+      : "全部群聊";
+    $("qqLastEvent").textContent = data.last_event_at
+      ? (data.last_event_type || "event") + " · " + formatDate(data.last_event_at)
+      : "—";
+    $("qqLastError").textContent = data.last_error || "无";
+    $("qqLastError").title = data.last_error || "";
+    $("qqWebhookInline").dataset.copy = webhook;
+    $("qqWebhook").dataset.copy = webhook;
+  }
+
   function renderModel(data) {
     const model = data.model || {};
     const checkpoint = data.checkpoint || {};
@@ -568,6 +620,7 @@
     el.viewSubtitle.textContent = VIEW_META[view][1];
     closeInspector();
     if (view === "corpus") loadCorpus();
+    if (view === "qq") loadQQStatus();
     if (view === "chat") scrollBottom(true);
   }
 

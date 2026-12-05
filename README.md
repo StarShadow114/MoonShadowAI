@@ -4,19 +4,21 @@
 
 仓库地址：<https://github.com/StarShadow114/MoonShadowAI-v1-fast>
 
-> **当前分支：`v2`，版本 `v2.1.0-webui`。** v2 把自研 GRU 从约 10 万参数扩到
+> **当前分支：`v2`，版本 `v2.2.0-qq`。** v2 把自研 GRU 从约 10 万参数扩到
 > 约 57.5 万参数，训练语料从 6.8 万字扩到约 121 万字，并加入 Textual 安装器、
-> 终端界面、语料采集接口和项目自带的 Web 控制台。`main` 分支保留 v1.2 轻量版。
+> 终端界面、语料采集接口、项目自带的 Web 控制台和 OneBot 11 QQ 接入。
+> `main` 分支保留 v1.2 轻量版。
 
 **不使用 PyTorch，也不使用 TensorFlow / JAX。** 核心运行时只依赖 Python 标准库；
 Web 控制台使用标准库 `http.server`，没有 FastAPI、Node 构建或 CDN 依赖。
 
-## v2.1 做了什么
+## v2.2 做了什么
 
-- **自带 Web 控制台**：对话、流式输出、模型信息、语料统计和本机 API。
-- **移除 AstrBot**：不再 vendor AGPL 运行时，也不再需要额外安装 1 GB 依赖。
+- **接入 QQ**：OneBot 11 HTTP 适配器，支持 NapCat / LLOneBot。
+- 群聊 @ 或 `/` 前缀触发；私聊直接回复；支持群白名单、限流和长消息拆分。
+- Web 控制台新增 **QQ 面板**：连接状态、事件/回复计数、回调地址和错误信息。
+- **移除 AstrBot**：不再 vendor AGPL 运行时，也不需要额外安装 1 GB 依赖。
 - 控制台默认只监听 `127.0.0.1`；远程绑定时自动要求/生成访问 token。
-- 保留指令/续写双模式、Textual TUI、安装器和可选的语料接收服务。
 
 ## v2 模型
 
@@ -27,7 +29,7 @@ Web 控制台使用标准库 `http.server`，没有 FastAPI、Node 构建或 CDN
 | 词表 | 512 | **1024** |
 | 架构 | GRU emb32/hidden96 | **GRU emb64/hidden256** |
 | 安装器 | 无 | **Textual 向导** |
-| 界面 | TUI | **TUI + 自带 Web 控制台** |
+| 界面 | TUI | **TUI + Web 控制台 + QQ** |
 | 语料来源 | 本地文本 | **公版小说/诗词 + 可选采集** |
 
 ```text
@@ -61,6 +63,9 @@ python3 moonshadow.py tui
 # 启动自带 Web 控制台
 python3 moonshadow.py web
 # 默认地址：http://127.0.0.1:6185
+
+# 同时启用 QQ（需要先启动 NapCat / OneBot 11）
+python3 moonshadow.py web --qq
 ```
 
 安装器会：
@@ -80,12 +85,14 @@ python3 moonshadow.py web
 python3 moonshadow.py web
 ```
 
-打开 <http://127.0.0.1:6185>。控制台包含：
+打开 <http://127.0.0.1:6185>。如果端口已被占用，命令会给出提示，可以改用
+`--port 6186`，或用 `--port 0` 让系统挑一个空闲端口。控制台包含：
 
 - **对话**：指令 / 续写模式，NDJSON 流式输出，可中途停止；
 - **会话参数**：temperature、top-p、top-k、最大生成长度和随机种子；
 - **模型**：参数量、词表、后端、检查点大小、训练元数据；
 - **语料**：已采集消息数、字符数、来源分布和接入命令；
+- **QQ**：OneBot 连接状态、回调地址、触发方式、白名单和错误；
 - **关于**：能力说明、本机 API 和版本信息。
 
 ### 远程访问与 Token
@@ -118,11 +125,84 @@ curl -s http://127.0.0.1:6185/api/chat \
 | GET | `/api/health` | 健康检查（不需要 token） |
 | GET | `/api/status` | 模型、后端、引擎、检查点信息 |
 | GET | `/api/corpus` | 语料采集统计 |
+| GET | `/api/qq/status` | QQ 桥状态（需要控制台 token） |
 | POST | `/api/chat` | 聊天；默认 NDJSON 流式，`stream:false` 返回普通 JSON |
+| POST | `/onebot/event` | OneBot 11 事件回调；用独立 webhook secret 鉴权 |
 
 `POST /api/chat` 支持 `mode`、`temperature`、`top_k`、`top_p`、`max_tokens`、`seed`；
 返回事件类型为 `start` / `delta` / `done` / `error`。控制台没有引入 FastAPI，
 也不会把 API key 写进前端。
+
+
+## 接入 QQ（OneBot 11 / NapCat）
+
+项目不捆绑 QQ 协议，也不接触 QQ 密码。推荐用 **NapCat** 或 **LLOneBot** 登录 QQ，
+再通过 OneBot 11 的 HTTP API + HTTP 事件上报接到 MoonShadow：
+
+```text
+QQ ←→ NapCat/LLOneBot ← HTTP 事件 → MoonShadow Web 控制台
+                         ← HTTP API  ← 回复
+```
+
+### 1. NapCat 侧配置
+
+在 NapCat 中登录 QQ，然后开启：
+
+- **HTTP API 服务器**：`127.0.0.1:3000`，设置 access token；
+- **HTTP 事件上报**：`http://127.0.0.1:6185/onebot/event`，POST JSON。
+
+如果给事件上报配置了 secret，在请求头里带
+`Authorization: Bearer <MOONSHADOW_QQ_WEBHOOK_SECRET>`。
+
+### 2. 启动 MoonShadow QQ 桥
+
+```bash
+# 指定 API 地址、token 和群白名单
+python3 moonshadow.py web \
+  --qq-api http://127.0.0.1:3000 \
+  --qq-token 你的OneBotToken \
+  --qq-groups 123456789,987654321
+```
+
+也可以使用环境变量：
+
+```bash
+export MOONSHADOW_QQ_API_BASE=http://127.0.0.1:3000
+export MOONSHADOW_QQ_ACCESS_TOKEN=你的OneBotToken
+export MOONSHADOW_QQ_GROUPS=123456789
+python3 moonshadow.py web
+```
+
+启动后打开控制台的 **QQ** 页签，可以看到 OneBot 是否连通、回调地址和事件统计。
+
+### 3. 使用方式
+
+- 群聊：@ 机器人，或发送以 `/` 开头的指令；
+- 私聊：直接发消息；
+- `/help`：能力说明；
+- `/status`：模型和 QQ 状态；
+- `/story 开头文字`：显式切换 GRU 续写；
+- 普通文本走本地指令层（或配置好的 OpenAI 兼容接口）。
+
+默认群白名单为空时回复所有群；建议显式填写 `--qq-groups`。群聊默认只响应 @ 或
+`/` 前缀，避免刷屏；可通过 `--qq-trigger mention|prefix|mention_or_prefix|all` 调整。
+同一群/私聊默认 0.8 秒内只回复一次。
+
+### 环境变量
+
+| 变量 | 说明 |
+|---|---|
+| `MOONSHADOW_QQ_API_BASE` | OneBot HTTP API，例如 `http://127.0.0.1:3000` |
+| `MOONSHADOW_QQ_ACCESS_TOKEN` | OneBot API access token |
+| `MOONSHADOW_QQ_GROUPS` | 群白名单，逗号分隔；空 = 所有群 |
+| `MOONSHADOW_QQ_TRIGGER` | `mention` / `prefix` / `mention_or_prefix` / `all` |
+| `MOONSHADOW_QQ_PREFIX` | 指令前缀，默认 `/` |
+| `MOONSHADOW_QQ_WEBHOOK_SECRET` | 可选，保护 `/onebot/event` |
+| `MOONSHADOW_QQ_RATE_LIMIT` | 同会话最小回复间隔，默认 `0.8` 秒 |
+| `MOONSHADOW_QQ_STORY_TOKENS` | `/story` 最多生成字数，默认 `80` |
+
+QQ 登录、协议实现和账号风控由 NapCat/LLOneBot 负责；请遵守 QQ 平台规则，不要用
+主账号做高风险自动化。项目只处理 OneBot 11 HTTP 事件，不包含 AGPL QQ 协议代码。
 
 ## 训练 v2
 
@@ -207,7 +287,7 @@ python3 moonshadow.py tui
 
 ```text
 python3 moonshadow.py install     Textual 安装 / 部署向导
-python3 moonshadow.py web         本机 Web 控制台（对话 / 模型 / 语料）
+python3 moonshadow.py web         本机 Web 控制台（对话 / 模型 / 语料 / QQ）
 python3 moonshadow.py train       训练模型（支持 --resume 续训）
 python3 moonshadow.py generate    显式续写
 python3 moonshadow.py chat        指令对话（/mode story 切换续写）
@@ -264,6 +344,7 @@ MoonShadowAI-v1-fast/
 │   ├── ingest.py              # 可选语料接收 API
 │   ├── web.py                 # 标准库 Web 控制台 / JSON API
 │   ├── webui/                 # 控制台 HTML / CSS / JS（无构建步骤）
+│   ├── qq.py                  # OneBot 11 HTTP QQ 适配器
 │   ├── install.py             # 安装器核心逻辑
 │   ├── installer_tui.py       # Textual 安装向导
 │   ├── tui.py                 # Textual 对话 + Debug
@@ -293,6 +374,7 @@ MoonShadowAI-v1-fast/
 - 采样：temperature、top-k、top-p、重复惩罚。
 - 安装器：Textual 表单 + 确认弹窗 + 线程化 pip/配置部署。
 - Web：`ThreadingHTTPServer` + 原生 HTML/CSS/JS，NDJSON 流式返回，无前端构建。
+- QQ：OneBot 11 HTTP 事件回调 + HTTP API 回复，零第三方依赖，支持触发/白名单/限流。
 - 语料：本地 JSONL，采集层去重与脱敏，不持有原始平台 ID。
 
 ## 限制
@@ -303,6 +385,7 @@ MoonShadowAI-v1-fast/
 - 121 万字语料主要是古典白话和诗词，现代口语/知识问答能力有限。
 - 训练主要在本机 CPU 上完成，速度受设备影响；小语料容易过拟合。
 - 语料采集必须由使用者自行取得授权并承担合规责任。
+- QQ 接入依赖外部 NapCat/LLOneBot；项目不提供 QQ 登录或协议实现，也不保证账号风控。
 
 ## 测试
 
@@ -311,12 +394,13 @@ python3 -m unittest discover -s tests -v
 ```
 
 测试覆盖 GRU 数值梯度、dropout、top-p、检查点、续训、指令层、OpenAI 兼容接口、
-语料采集鉴权/脱敏/去重、安装器规划、无头 TUI，以及 Web 控制台的静态资源、鉴权、
-流式聊天和语料 API。CI 不下载语料、不训练模型。
+语料采集鉴权/脱敏/去重、安装器规划、无头 TUI，Web 控制台的静态资源、鉴权、
+流式聊天和语料 API，以及 OneBot 事件解析、群聊触发/白名单、私聊和 Webhook 集成。
+CI 不下载语料、不训练模型、不连接真实 QQ。
 
 ## 数据与许可
 
 代码以 MIT 发布，见 [LICENSE](LICENSE)。语料来源与许可见
 [data/README.md](data/README.md)；第三方说明见 [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md)。
 
-模型名：**MoonShadowAI-v1-fast** · 分支：**v2** · 版本：**v2.1.0-webui**。
+模型名：**MoonShadowAI-v1-fast** · 分支：**v2** · 版本：**v2.2.0-qq**。

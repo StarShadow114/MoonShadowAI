@@ -12,10 +12,12 @@ found in chat-bot projects: overview, chat, model details and corpus stats.
 
 from __future__ import annotations
 
+import errno
 import hmac
 import json
 import os
 import secrets
+import socket
 import threading
 import time
 import urllib.parse
@@ -28,6 +30,7 @@ from . import __version__, backend
 from .assistant import CAPABILITIES, create_assistant
 from .generate import generate
 from .model import NeuralLM
+from .qq import QQBridge, QQConfig
 
 WEB_ROOT = Path(__file__).resolve().parent / "webui"
 DEFAULT_HOST = "127.0.0.1"
@@ -154,12 +157,14 @@ class WebConsole:
         token: str = "",
         assistant: Any = None,
         corpus_path: str = DEFAULT_CORPUS,
+        qq: Optional[QQBridge] = None,
     ):
         self.model = model
         self.model_path = model_path
         self.token = token.strip()
         self.assistant = assistant if assistant is not None else create_assistant()
         self.corpus_path = corpus_path
+        self.qq = qq
         self.started_at = time.time()
         self.lock = threading.Lock()
         self.turns = 0
@@ -205,7 +210,30 @@ class WebConsole:
             ],
             "uptime_seconds": int(time.time() - self.started_at),
             "turns": self.turns,
+            "qq": self.qq_status(),
         }
+
+    def qq_status(self) -> Dict[str, Any]:
+        if self.qq is None:
+            return {
+                "enabled": False,
+                "connected": False,
+                "api_base": "",
+                "webhook_path": "/onebot/event",
+                "trigger": "mention_or_prefix",
+                "prefix": "/",
+                "groups": [],
+                "self_id": "",
+                "events": 0,
+                "replies": 0,
+                "errors": 0,
+                "last_event_at": None,
+                "last_event_type": "",
+                "last_error": "",
+                "access_token_set": False,
+                "webhook_secret_set": False,
+            }
+        return self.qq.status()
 
     def corpus(self) -> Dict[str, Any]:
         data = _corpus_stats(self.corpus_path)
@@ -414,12 +442,17 @@ class WebConsole:
                         "version": __version__,
                     })
                     return
-                if route in ("/api/status", "/api/corpus"):
+                if route in ("/api/status", "/api/corpus", "/api/qq/status"):
                     if not console._authorized(self, query):
                         _send_json(self, 401, {"ok": False, "error": "unauthorized"})
                         return
                     try:
-                        payload = console.status() if route == "/api/status" else console.corpus()
+                        if route == "/api/status":
+                            payload = console.status()
+                        elif route == "/api/corpus":
+                            payload = console.corpus()
+                        else:
+                            payload = console.qq_status()
                     except Exception as exc:
                         _send_json(self, 500, {"ok": False, "error": str(exc)})
                         return
@@ -432,6 +465,24 @@ class WebConsole:
 
             def do_POST(self):
                 route, query = self._route()
+                if route == "/onebot/event":
+                    if console.qq is None:
+                        _send_json(self, 404, {"ok": False, "error": "qq_disabled"})
+                        return
+                    if not console.qq.webhook_authorized(self.headers):
+                        _send_json(self, 401, {"ok": False, "error": "unauthorized"})
+                        return
+                    payload = _read_json(self)
+                    if payload is None:
+                        _send_json(self, 400, {"ok": False, "error": "invalid_json"})
+                        return
+                    try:
+                        sent = console.qq.handle_event(payload)
+                    except Exception as exc:
+                        _send_json(self, 500, {"ok": False, "error": str(exc)})
+                        return
+                    _send_json(self, 200, {"ok": True, "sent": sent})
+                    return
                 if route != "/api/chat":
                     _send_json(self, 404, {"ok": False, "error": "not_found"})
                     return
@@ -449,7 +500,25 @@ class WebConsole:
 
 def make_server(console: WebConsole, host: str = DEFAULT_HOST, port: int = 0) -> ThreadingHTTPServer:
     """Build (but do not start) a console server. Useful for tests."""
-    server = ThreadingHTTPServer((host, int(port)), console.make_handler())
+    port = int(port)
+    try:
+        server = ThreadingHTTPServer((host, port), console.make_handler())
+    except OSError as exc:
+        winerror = getattr(exc, "winerror", None)
+        if exc.errno == errno.EADDRINUSE or winerror == 10048:
+            target = port if port else DEFAULT_PORT
+            next_port = target + 1 if target < 65535 else target - 1
+            raise RuntimeError(
+                "端口 %d 已被占用。可能已经有一个 MoonShadow 控制台在运行；\n"
+                "  打开已有控制台: http://%s:%d/\n"
+                "  或者换一个端口: python3 moonshadow.py web --port %d"
+                % (target, host, target, next_port)
+            ) from exc
+        if exc.errno == errno.EACCES:
+            raise RuntimeError("没有权限监听 %s:%d（端口小于 1024 通常需要 root）。" % (host, port)) from exc
+        if isinstance(exc, socket.gaierror):
+            raise RuntimeError("无法解析监听地址 %r，请检查 --host。" % (host,)) from exc
+        raise RuntimeError("无法启动 Web 控制台（%s:%d）：%s" % (host, port, exc)) from exc
     server.daemon_threads = True
     server.console = console  # type: ignore[attr-defined]
     return server
@@ -470,12 +539,15 @@ def serve(
     port: int = DEFAULT_PORT,
     token: str = "",
     open_browser: bool = False,
+    qq_config: Optional[QQConfig] = None,
 ) -> int:
     """Run the web console until Ctrl+C."""
     if not _is_loopback(host) and not token:
         raise ValueError("绑定非本机地址时必须设置访问 token。")
     console = WebConsole(model=model, model_path=model_path, token=token)
     server = make_server(console, host=host, port=port)
+    if qq_config is not None and qq_config.enabled:
+        console.qq = QQBridge(qq_config, model=model, assistant=console.assistant).start()
     actual_port = server.server_address[1]
     url_host = host
     if url_host in ("0.0.0.0", "::"):
@@ -489,6 +561,11 @@ def serve(
     print("  模型   : %s" % (model_path or "(in-memory)"))
     print("  引擎   : %s" % console.assistant.describe())
     print("  后端   : %s" % backend.backend_name())
+    if console.qq is not None:
+        print("  QQ     : %s" % console.qq.config.api_base)
+        print("  回调   : %sonebot/event" % url.split("?")[0])
+    else:
+        print("  QQ     : 未启用（--qq-api 或 --qq 开启）")
     if token:
         print("  访问   : 已启用 token（URL 已附带；也可手动填写）")
     print("按 Ctrl+C 停止。")

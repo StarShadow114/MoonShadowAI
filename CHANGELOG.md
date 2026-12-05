@@ -1,5 +1,16 @@
 # Changelog
 
+## v2.2.0-qq
+
+- Add a zero-dependency OneBot 11 HTTP adapter for NapCat / LLOneBot.
+- Support group mention/prefix triggers, group allowlists, private replies, rate
+  limiting and long-reply splitting.
+- Add `/help`, `/status` and `/story` QQ commands.
+- Add `/onebot/event` webhook and `/api/qq/status` API to the web console.
+- Add a QQ dashboard panel with connection/config/event/error details.
+- Add QQ adapter and webhook integration tests.
+- Show a clear, actionable message when the web port is already in use instead of an OSError traceback.
+
 ## v2.1.0-webui
 
 - Add a dependency-free web console: chat, model details, corpus stats and local API.

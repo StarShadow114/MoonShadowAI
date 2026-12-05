@@ -228,7 +228,7 @@ def run_install(
     next_steps.append("python3 moonshadow.py tui")
     if options.enable_ingest:
         next_steps.append("python3 moonshadow.py ingest  # 可选：QQ 语料接收")
-    next_steps.append("python3 moonshadow.py web  # 可选：本机 Web 控制台")
+    next_steps.append("python3 moonshadow.py web  # 本机 Web 控制台；加 --qq 开启 QQ")
 
     ok = not errors
     log("")

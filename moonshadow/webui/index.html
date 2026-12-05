@@ -39,6 +39,10 @@
           <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5.5h16v10H9l-5 4v-14Z"/></svg>
           <span>对话</span>
         </button>
+        <button class="nav-item" data-view="qq" type="button">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="6" width="16" height="13" rx="4"/><path d="M9 3v3M15 3v3M8.5 12h.01M15.5 12h.01M9 16c1.7 1.3 4.3 1.3 6 0"/></svg>
+          <span>QQ</span>
+        </button>
         <button class="nav-item" data-view="model" type="button">
           <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3 3 8l9 5 9-5-9-5Zm-9 9 9 5 9-5M3 16l9 5 9-5"/></svg>
           <span>模型</span>
@@ -182,6 +186,53 @@
         <div class="backdrop" id="settingsBackdrop" hidden></div>
       </section>
 
+      <section class="view" id="view-qq" aria-labelledby="viewTitle">
+        <div class="stats-grid">
+          <div class="stat-card"><span>QQ 桥</span><strong id="qqState">—</strong><small id="qqStateHint">检查中…</small></div>
+          <div class="stat-card"><span>收到事件</span><strong id="qqEvents">—</strong><small>条</small></div>
+          <div class="stat-card"><span>已回复</span><strong id="qqReplies">—</strong><small>条消息</small></div>
+          <div class="stat-card"><span>机器人 QQ</span><strong id="qqSelfId">—</strong><small>OneBot login</small></div>
+        </div>
+
+        <div class="grid-2">
+          <div class="card">
+            <div class="card-head">
+              <h2>连接配置</h2>
+              <button class="text-btn" id="qqRefresh" type="button">刷新</button>
+            </div>
+            <dl class="detail-list">
+              <div><dt>OneBot API</dt><dd id="qqApi">—</dd></div>
+              <div><dt>事件回调</dt><dd id="qqWebhook">—</dd></div>
+              <div><dt>群聊触发</dt><dd id="qqTrigger">—</dd></div>
+              <div><dt>指令前缀</dt><dd id="qqPrefix">—</dd></div>
+              <div><dt>群白名单</dt><dd id="qqGroups">—</dd></div>
+              <div><dt>最近事件</dt><dd id="qqLastEvent">—</dd></div>
+              <div><dt>最近错误</dt><dd id="qqLastError">—</dd></div>
+            </dl>
+          </div>
+
+          <div class="card">
+            <div class="card-head"><h2>接入 NapCat / OneBot 11</h2><span class="tag">HTTP</span></div>
+            <p class="card-note">先启动 NapCat 或 LLOneBot，开启 HTTP API 和 HTTP 事件上报，然后把事件地址填到适配器里。</p>
+            <div class="command">
+              <code>python3 moonshadow.py web --qq</code>
+              <button class="copy-btn" data-copy="python3 moonshadow.py web --qq" type="button">复制</button>
+            </div>
+            <div class="command">
+              <code>python3 moonshadow.py web --qq-api http://127.0.0.1:3000</code>
+              <button class="copy-btn" data-copy="python3 moonshadow.py web --qq-api http://127.0.0.1:3000" type="button">复制</button>
+            </div>
+            <p class="card-note">事件上报地址：<code id="qqWebhookInline">—</code></p>
+            <ol class="step-list">
+              <li>在 OneBot 侧配置 HTTP API 端口（默认 3000）和 access token。</li>
+              <li>把 HTTP 事件上报地址指向上面的回调地址。</li>
+              <li>群聊里 @ 机器人，或发送以 <code>/</code> 开头的指令。</li>
+            </ol>
+            <p class="privacy-note">QQ 接入需要自行安装 NapCat / LLOneBot，并遵守 QQ 平台规则；项目不附带 QQ 协议实现。</p>
+          </div>
+        </div>
+      </section>
+
       <section class="view" id="view-model" aria-labelledby="viewTitle">
         <div class="stats-grid">
           <div class="stat-card"><span>参数量</span><strong id="statParams">—</strong><small>手写 GRU</small></div>
@@ -267,6 +318,8 @@
             <div><code>GET /api/status</code><span>模型、后端、引擎信息</span></div>
             <div><code>POST /api/chat</code><span>聊天；默认 NDJSON 流式返回</span></div>
             <div><code>GET /api/corpus</code><span>语料采集统计</span></div>
+            <div><code>GET /api/qq/status</code><span>OneBot 连接与事件状态</span></div>
+            <div><code>POST /onebot/event</code><span>OneBot 11 事件回调</span></div>
             <div><code>GET /api/health</code><span>健康检查</span></div>
           </div>
           <p class="card-note">`POST /api/chat` 传 <code>"stream": false</code> 可获得普通 JSON，方便外部 bot 适配器调用。</p>

@@ -122,10 +122,25 @@ def build_parser() -> argparse.ArgumentParser:
     _add_backend_argument(web_parser)
     web_parser.add_argument("--model", default=DEFAULT_CHECKPOINT)
     web_parser.add_argument("--host", default="127.0.0.1")
-    web_parser.add_argument("--port", type=int, default=6185)
+    web_parser.add_argument("--port", type=int, default=6185,
+                            help="listen port (default: 6185; 0 = random free port)")
     web_parser.add_argument("--token", default=os.environ.get("MOONSHADOW_WEB_TOKEN", ""),
                             help="access token; required when binding a non-loopback host")
     web_parser.add_argument("--open", action="store_true", help="open the console in a browser")
+    web_parser.add_argument("--qq", action="store_true",
+                            help="enable the OneBot 11 QQ bridge (default API: 127.0.0.1:3000)")
+    web_parser.add_argument("--qq-api", default=os.environ.get("MOONSHADOW_QQ_API_BASE", ""),
+                            help="OneBot 11 HTTP API base, e.g. http://127.0.0.1:3000")
+    web_parser.add_argument("--qq-token", default=os.environ.get("MOONSHADOW_QQ_ACCESS_TOKEN", ""),
+                            help="OneBot HTTP API access token")
+    web_parser.add_argument("--qq-groups", default=os.environ.get("MOONSHADOW_QQ_GROUPS", ""),
+                            help="comma-separated group allowlist (empty = all groups)")
+    web_parser.add_argument("--qq-trigger", default=os.environ.get("MOONSHADOW_QQ_TRIGGER", "mention_or_prefix"),
+                            choices=["mention", "prefix", "mention_or_prefix", "all"])
+    web_parser.add_argument("--qq-prefix", default=os.environ.get("MOONSHADOW_QQ_PREFIX", "/"))
+    web_parser.add_argument("--qq-webhook-secret",
+                            default=os.environ.get("MOONSHADOW_QQ_WEBHOOK_SECRET", ""),
+                            help="optional Bearer secret for the OneBot event callback")
 
     # ---------------------------------------------------------------- ingest
     ingest_parser = subparsers.add_parser("ingest", help="opt-in corpus ingest API for chat adapters")
@@ -433,13 +448,33 @@ def command_web(args: argparse.Namespace) -> int:
 
     from .web import serve
 
-    if args.port < 1 or args.port > 65535:
-        raise ValueError("--port must be in 1..65535")
+    if args.port < 0 or args.port > 65535:
+        raise ValueError("--port must be in 0..65535")
     token = (args.token or "").strip()
     if not token and args.host not in ("127.0.0.1", "localhost", "::1"):
         token = secrets.token_urlsafe(18)
         print("远程访问已启用，自动生成 token: %s" % token)
     model = _load_model(args.model)
+
+    from .qq import DEFAULT_API_BASE, QQConfig
+
+    qq_api = (args.qq_api or "").strip()
+    if not qq_api and args.qq:
+        qq_api = DEFAULT_API_BASE
+    qq_config = None
+    if qq_api:
+        qq_config = QQConfig.from_values(
+            api_base=qq_api,
+            access_token=args.qq_token,
+            groups=args.qq_groups,
+            trigger=args.qq_trigger,
+            prefix=args.qq_prefix,
+            webhook_secret=args.qq_webhook_secret,
+            rate_limit_seconds=os.environ.get("MOONSHADOW_QQ_RATE_LIMIT", "0.8"),
+            reply_max_chars=os.environ.get("MOONSHADOW_QQ_REPLY_CHARS", "900"),
+            story_tokens=os.environ.get("MOONSHADOW_QQ_STORY_TOKENS", "80"),
+        )
+
     return serve(
         model,
         model_path=args.model,
@@ -447,6 +482,7 @@ def command_web(args: argparse.Namespace) -> int:
         port=args.port,
         token=token,
         open_browser=args.open,
+        qq_config=qq_config,
     )
 
 

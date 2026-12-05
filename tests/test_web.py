@@ -145,6 +145,14 @@ class WebConsoleTest(unittest.TestCase):
             self.request("/api/chat", {"message": "", "mode": "assistant"})
         self.assertEqual(context.exception.code, 400)
 
+    def test_port_conflict_has_friendly_error(self):
+        port = self.server.server_address[1]
+        with self.assertRaises(RuntimeError) as context:
+            make_server(self.console, host="127.0.0.1", port=port)
+        message = str(context.exception)
+        self.assertIn("已被占用", message)
+        self.assertIn("--port", message)
+
     def test_corpus_endpoint(self):
         with self.request("/api/corpus") as response:
             corpus = json.loads(response.read().decode("utf-8"))
