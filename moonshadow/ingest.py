@@ -1,6 +1,6 @@
 """Opt-in corpus ingestion API for v2.
 
-AstrBot / other chat adapters can POST messages here.  The server is deliberately
+Chat adapters can POST messages here.  The server is deliberately
 small, dependency-free and privacy-first by default:
 
 * binds to 127.0.0.1 unless explicitly configured otherwise;

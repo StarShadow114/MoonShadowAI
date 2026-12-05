@@ -4,8 +4,8 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "moonshadowai-v1-fast"
-version = "2.0.0"
-description = "Arm32-friendly self-trained GRU language model, Textual tools and opt-in corpus collection"
+version = "2.1.0"
+description = "Arm32-friendly self-trained GRU language model with TUI, web console and opt-in corpus collection"
 readme = "README.md"
 requires-python = ">=3.8"
 license = { text = "MIT" }
@@ -23,3 +23,6 @@ moonshadow = "moonshadow.cli:main"
 
 [tool.setuptools.packages.find]
 include = ["moonshadow*"]
+
+[tool.setuptools.package-data]
+moonshadow = ["webui/*.html", "webui/*.css", "webui/*.js", "webui/*.svg"]

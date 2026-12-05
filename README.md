@@ -1,18 +1,24 @@
 # MoonShadowAI-v1-fast
 
-[![tests](https://github.com/StarShadow114/MoonShadowAI-v1-fast/actions/workflows/tests.yml/badge.svg)](https://github.com/StarShadow114/MoonShadowAI-v1-fast/actions/workflows/tests.yml)
+[![tests](https://github.com/StarShadow114/MoonShadowAI-v1-fast/actions/workflows/tests.yml/badge.svg)](https://github.com/StarShadow114/MoonShadowAI-v1-fast)
 
 仓库地址：<https://github.com/StarShadow114/MoonShadowAI-v1-fast>
 
-> **当前分支：`v2`，版本 `v2.0.0-astrbot`。** v2 把自研 GRU 从约 10 万参数扩到
+> **当前分支：`v2`，版本 `v2.1.0-webui`。** v2 把自研 GRU 从约 10 万参数扩到
 > 约 57.5 万参数，训练语料从 6.8 万字扩到约 121 万字，并加入 Textual 安装器、
-> AstrBot/QQ 语料采集接口。AstrBot 4.30.3（AGPL-3.0）已固定放在仓库
-> `vendor/astrbot/`。`main` 分支保留 v1.2 轻量版。
+> 终端界面、语料采集接口和项目自带的 Web 控制台。`main` 分支保留 v1.2 轻量版。
 
 **不使用 PyTorch，也不使用 TensorFlow / JAX。** 核心运行时只依赖 Python 标准库；
-NumPy 用于加速，Textual 只用于终端界面与安装器。
+Web 控制台使用标准库 `http.server`，没有 FastAPI、Node 构建或 CDN 依赖。
 
-## v2 做了什么
+## v2.1 做了什么
+
+- **自带 Web 控制台**：对话、流式输出、模型信息、语料统计和本机 API。
+- **移除 AstrBot**：不再 vendor AGPL 运行时，也不再需要额外安装 1 GB 依赖。
+- 控制台默认只监听 `127.0.0.1`；远程绑定时自动要求/生成访问 token。
+- 保留指令/续写双模式、Textual TUI、安装器和可选的语料接收服务。
+
+## v2 模型
 
 | 项目 | v1.2 | v2 |
 |---|---|---|
@@ -21,7 +27,8 @@ NumPy 用于加速，Textual 只用于终端界面与安装器。
 | 词表 | 512 | **1024** |
 | 架构 | GRU emb32/hidden96 | **GRU emb64/hidden256** |
 | 安装器 | 无 | **Textual 向导** |
-| 语料来源 | 本地文本 | **公版小说/诗词 + AstrBot/QQ 可选采集** |
+| 界面 | TUI | **TUI + 自带 Web 控制台** |
+| 语料来源 | 本地文本 | **公版小说/诗词 + 可选采集** |
 
 ```text
 字符 → Embedding(64) → 单层 GRU(256) → Linear(1024) → Softmax → 下一个字
@@ -51,12 +58,8 @@ python3 moonshadow.py generate --prompt "却说" --tokens 80
 python3 moonshadow.py chat
 python3 moonshadow.py tui
 
-# 本机测速
-python3 moonshadow.py bench --tokens 50
-
-# 安装并启动 AstrBot 网页控制台（首次自动安装依赖）
-python3 moonshadow.py astrbot --install
-python3 moonshadow.py astrbot
+# 启动自带 Web 控制台
+python3 moonshadow.py web
 # 默认地址：http://127.0.0.1:6185
 ```
 
@@ -66,52 +69,67 @@ python3 moonshadow.py astrbot
 2. 选择模型档位（nano / v2 / v2-large）；
 3. 安装 NumPy、Textual 等可选依赖；
 4. 构建合并语料并写入部署配置；
-5. 生成 QQ/AstrBot 采集配置（默认不启动采集）。
+5. 可选生成语料采集配置（默认不启动采集）。
 
 安装器配置在 `configs/install.json`；采集 Token 在 `configs/ingest.env`（600 权限，
 不会进入 git）。
 
-### AstrBot 网页控制台
-
-AstrBot 4.30.3 的官方 wheel 和 AGPL 许可证已经放在仓库 `vendor/astrbot/`，不需要
-另外克隆 AstrBot。入口命令会自动创建独立虚拟环境、安装依赖、初始化数据目录，
-并把本项目的语料采集插件复制进去：
+## Web 控制台
 
 ```bash
-# 安装/修复（默认使用清华 PyPI 镜像）
-python3 moonshadow.py astrbot --install
-
-# 只安装不启动
-python3 moonshadow.py astrbot --install-only
-
-# 启动网页控制台
-python3 moonshadow.py astrbot
-# 打开 http://127.0.0.1:6185
+python3 moonshadow.py web
 ```
 
-首次安装依赖较多，需要 Python 3.12+。QQ 登录、OneBot/NapCat 接入和 AstrBot 账号
-配置在网页控制台完成；本项目只提供插件和语料接收服务。
+打开 <http://127.0.0.1:6185>。控制台包含：
 
-### 安装器表单
+- **对话**：指令 / 续写模式，NDJSON 流式输出，可中途停止；
+- **会话参数**：temperature、top-p、top-k、最大生成长度和随机种子；
+- **模型**：参数量、词表、后端、检查点大小、训练元数据；
+- **语料**：已采集消息数、字符数、来源分布和接入命令；
+- **关于**：能力说明、本机 API 和版本信息。
 
-安装器会询问：
+### 远程访问与 Token
 
-- **PyPI 源**：清华大学镜像（默认）/ 官方 PyPI / 自定义镜像；
-- **模型档位**：nano / v2 / v2-large；
-- **依赖项**：NumPy、Textual；
-- **是否构建训练语料**；
-- **是否生成 QQ/AstrBot 语料采集配置**（端口、Token、数据目录）。
+默认只监听本机。绑定非回环地址时必须提供 token：
 
-点击“开始安装”后会弹出确认摘要，确认后才会执行 `pip`、语料构建和配置写入。首次
-没有 Textual 时，运行 `python3 install.py` 会先用一个最小提示询问清华源，安装
-Textual 后再进入完整 TUI。安装器不会自动开始 QQ 采集，也不会自动训练大模型。
+```bash
+# 手动指定
+python3 moonshadow.py web --host 0.0.0.0 --port 6185 --token 你的token
+
+# 不指定时会自动生成并打印
+python3 moonshadow.py web --host 0.0.0.0
+```
+
+Token 可以通过 URL 的 `?token=...` 传入，也可以在控制台弹出的登录框里填写；前端
+只会把它保存在本机 `localStorage`。
+
+### 本机 API
+
+控制台同时是一个可复用的本地聊天 API，外部 bot 适配器可以直接调用：
+
+```bash
+curl -s http://127.0.0.1:6185/api/chat \
+  -H 'Content-Type: application/json' \
+  -d '{"message":"1+1 等于几","mode":"assistant","stream":false}'
+```
+
+| 方法 | 路径 | 说明 |
+|---|---|---|
+| GET | `/api/health` | 健康检查（不需要 token） |
+| GET | `/api/status` | 模型、后端、引擎、检查点信息 |
+| GET | `/api/corpus` | 语料采集统计 |
+| POST | `/api/chat` | 聊天；默认 NDJSON 流式，`stream:false` 返回普通 JSON |
+
+`POST /api/chat` 支持 `mode`、`temperature`、`top_k`、`top_p`、`max_tokens`、`seed`；
+返回事件类型为 `start` / `delta` / `done` / `error`。控制台没有引入 FastAPI，
+也不会把 API key 写进前端。
 
 ## 训练 v2
 
 v2 使用公版《西游记》全文、唐诗宋词子集和原创短篇，合计约 121 万字：
 
 ```bash
-# 1. 合并语料（可选，把已同意采集的 QQ 语料也带上）
+# 1. 合并语料（可选，把已同意采集的语料也带上）
 python3 scripts/build_corpus.py --include-collected
 
 # 2. 训练约 57.5 万参数模型
@@ -144,25 +162,22 @@ python3 moonshadow.py train \
 
 预设参数也写在 `moonshadow/install.py` 的 `PROFILES` 中。
 
-## AstrBot / QQ 语料闭环
+## 可选语料采集
 
-v2 提供一个本地语料接收服务和 AstrBot 插件。它默认关闭，只接受群聊白名单和显式
-`consent=true`，并对 URL、邮箱、电话、长数字、原始 QQ 号做过滤/哈希。
+项目提供一个本地语料接收服务，默认关闭。它只接受带有 `consent=true` 的文本，并对
+URL、邮箱、电话、长数字、原始平台 ID 做过滤/哈希。AstrBot 已移除；任何聊天适配器
+都可以直接 POST 到该接口。
 
 ```bash
 # 启动本机接收服务（token 随机生成并打印）
 python3 moonshadow.py ingest --port 8765
+
+# 外部适配器请求示例
+curl -s http://127.0.0.1:8765/v1/ingest \
+  -H 'Authorization: Bearer <token>' \
+  -H 'Content-Type: application/json' \
+  -d '{"text":"这是一条明确同意采集的文本","source":"adapter","consent":true}'
 ```
-
-插件位置：
-
-```text
-integrations/astrbot/astrbot_plugin_moonshadow_collect/
-```
-
-把该目录复制到 AstrBot 的 `data/plugins/`，在 WebUI 中填写 endpoint、token 和群
-白名单。详细步骤与隐私边界见
-[integrations/astrbot/README.md](integrations/astrbot/README.md)。
 
 采集后的数据在本机 `data/collected/messages.jsonl`；训练时用：
 
@@ -192,12 +207,12 @@ python3 moonshadow.py tui
 
 ```text
 python3 moonshadow.py install     Textual 安装 / 部署向导
-python3 moonshadow.py astrbot     安装/启动 AstrBot 网页控制台
+python3 moonshadow.py web         本机 Web 控制台（对话 / 模型 / 语料）
 python3 moonshadow.py train       训练模型（支持 --resume 续训）
 python3 moonshadow.py generate    显式续写
 python3 moonshadow.py chat        指令对话（/mode story 切换续写）
 python3 moonshadow.py tui         TUI（对话 + Debug）
-python3 moonshadow.py ingest      QQ/AstrBot 语料接收服务
+python3 moonshadow.py ingest      可选语料接收服务
 python3 moonshadow.py eval        验证损失 / 困惑度 / 样本
 python3 moonshadow.py bench       测速
 python3 moonshadow.py info        检查点信息
@@ -238,7 +253,6 @@ Android aarch64、NumPy 后端，575,232 参数：
 ```text
 MoonShadowAI-v1-fast/
 ├── install.py                 # Textual 安装器 bootstrap（含清华源询问）
-├── vendor/astrbot/            # AstrBot 4.30.3 wheel + AGPL 许可证
 ├── moonshadow.py              # CLI 入口
 ├── moonshadow/
 │   ├── backend.py             # NumPy / 纯 Python 后端
@@ -247,8 +261,9 @@ MoonShadowAI-v1-fast/
 │   ├── trainer.py             # Adam / 训练 / 验证 / 续训
 │   ├── generate.py            # 采样与生成
 │   ├── assistant.py           # 本地指令层 / OpenAI 兼容后端
-│   ├── ingest.py              # QQ/AstrBot 语料接收 API
-│   ├── astrbot_runtime.py     # AstrBot 安装/网页控制台启动
+│   ├── ingest.py              # 可选语料接收 API
+│   ├── web.py                 # 标准库 Web 控制台 / JSON API
+│   ├── webui/                 # 控制台 HTML / CSS / JS（无构建步骤）
 │   ├── install.py             # 安装器核心逻辑
 │   ├── installer_tui.py       # Textual 安装向导
 │   ├── tui.py                 # Textual 对话 + Debug
@@ -258,7 +273,6 @@ MoonShadowAI-v1-fast/
 │   ├── poetry_subset.txt      # 公版唐诗宋词子集
 │   ├── sample_moon.txt
 │   └── README.md
-├── integrations/astrbot/      # AstrBot QQ 采集插件
 ├── scripts/
 │   ├── build_corpus.py
 │   └── ...
@@ -278,6 +292,7 @@ MoonShadowAI-v1-fast/
 - 续训：复用检查点字符表与模型结构，以旧验证损失为基线。
 - 采样：temperature、top-k、top-p、重复惩罚。
 - 安装器：Textual 表单 + 确认弹窗 + 线程化 pip/配置部署。
+- Web：`ThreadingHTTPServer` + 原生 HTML/CSS/JS，NDJSON 流式返回，无前端构建。
 - 语料：本地 JSONL，采集层去重与脱敏，不持有原始平台 ID。
 
 ## 限制
@@ -287,7 +302,7 @@ MoonShadowAI-v1-fast/
 - 字符级、1024 词表，生僻字会映射到 `<unk>`。
 - 121 万字语料主要是古典白话和诗词，现代口语/知识问答能力有限。
 - 训练主要在本机 CPU 上完成，速度受设备影响；小语料容易过拟合。
-- QQ 语料采集必须由使用者自行取得授权并承担合规责任。
+- 语料采集必须由使用者自行取得授权并承担合规责任。
 
 ## 测试
 
@@ -296,11 +311,12 @@ python3 -m unittest discover -s tests -v
 ```
 
 测试覆盖 GRU 数值梯度、dropout、top-p、检查点、续训、指令层、OpenAI 兼容接口、
-语料采集鉴权/脱敏/去重、安装器规划与无头 TUI 流程。CI 不下载语料、不训练模型。
+语料采集鉴权/脱敏/去重、安装器规划、无头 TUI，以及 Web 控制台的静态资源、鉴权、
+流式聊天和语料 API。CI 不下载语料、不训练模型。
 
 ## 数据与许可
 
 代码以 MIT 发布，见 [LICENSE](LICENSE)。语料来源与许可见
 [data/README.md](data/README.md)；第三方说明见 [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md)。
 
-模型名：**MoonShadowAI-v1-fast** · 分支：**v2** · 版本：**v2.0.0-astrbot**。
+模型名：**MoonShadowAI-v1-fast** · 分支：**v2** · 版本：**v2.1.0-webui**。

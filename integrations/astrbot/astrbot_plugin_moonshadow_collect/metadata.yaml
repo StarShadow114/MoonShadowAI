@@ -1,6 +1,0 @@
-name: astrbot_plugin_moonshadow_collect
-display_name: MoonShadow 语料采集
-desc: 将明确同意采集的 QQ 群文本转发到本地 MoonShadow 语料服务，用于后续训练。
-version: v1.0.0
-author: MoonShadowAI
-repo: https://github.com/StarShadow114/MoonShadowAI-v1-fast

@@ -1,6 +1,15 @@
 # Changelog
 
-## v2.0.0-astrbot
+## v2.1.0-webui
+
+- Add a dependency-free web console: chat, model details, corpus stats and local API.
+- Stream chat replies as NDJSON; support assistant and story modes from the browser.
+- Add `web` CLI (default http://127.0.0.1:6185), optional token auth for remote binding.
+- Remove the vendored AstrBot runtime, plugin and command entirely.
+- Replace the AstrBot-specific installer copy with the self-hosted console.
+- Add web console tests for assets, auth, streaming chat and corpus API.
+
+## v2.0.0-astrbot (removed in v2.1.0-webui)
 
 - Vendor the official AstrBot 4.30.3 wheel (AGPL-3.0) under `vendor/astrbot/`.
 - Add `astrbot` CLI to install an isolated runtime and launch the web console.

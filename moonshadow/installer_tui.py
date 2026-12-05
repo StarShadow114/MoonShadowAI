@@ -133,7 +133,7 @@ class InstallerApp(App):
                 yield Checkbox("NumPy 加速（推荐）", value=True, id="numpy")
                 yield Checkbox("Textual 终端界面", value=True, id="textual")
                 yield Checkbox("构建训练语料", value=True, id="build-corpus")
-                yield Label("语料采集（AstrBot / QQ，可选）", classes="section")
+                yield Label("语料采集（可选）", classes="section")
                 yield Checkbox(
                     "生成 QQ 语料采集配置（默认关闭采集，需手动启动服务）",
                     value=True,
@@ -153,7 +153,7 @@ class InstallerApp(App):
                 )
                 yield Static(
                     "隐私提示：QQ 采集默认关闭，只写入本机。必须获得群成员同意，"
-                    "并在 AstrBot 插件里填写群白名单。",
+                    "并在聊天适配器里填写白名单。",
                     classes="hint",
                 )
             yield RichLog(id="log", wrap=True, markup=False)
@@ -183,7 +183,7 @@ class InstallerApp(App):
     def action_help(self) -> None:
         self.query_one("#log", RichLog).write(
             "选择 PyPI 源和模型档位，确认后会自动执行 pip / 构建语料 / 写配置。\n"
-            "采集服务只生成配置，不会自动开始收集；需要你另外启动 ingest 和 AstrBot。"
+            "采集服务只生成配置，不会自动开始收集；需要你另外启动 ingest。"
         )
 
     def _read_options(self) -> InstallOptions:

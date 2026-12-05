@@ -1,4 +1,4 @@
-"""Tests for the opt-in QQ/AstrBot corpus ingest service."""
+"""Tests for the opt-in chat corpus ingest service."""
 
 from __future__ import annotations
 
@@ -56,7 +56,7 @@ class IngestServerTest(unittest.TestCase):
                 endpoint = "http://127.0.0.1:%d/v1/ingest" % port
                 payload = json.dumps({
                     "text": "这是一条明确同意采集的群聊消息",
-                    "source": "astrbot-qq",
+                    "source": "qq",
                     "group_id": "123456",
                     "sender_id": "654321",
                     "consent": True,

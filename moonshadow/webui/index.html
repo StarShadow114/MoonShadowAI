@@ -1,0 +1,295 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#070b16">
+  <meta name="color-scheme" content="dark">
+  <title>月光 · MoonShadow 控制台</title>
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="/app.css">
+</head>
+<body>
+  <div class="stars" aria-hidden="true"></div>
+  <div class="app">
+    <aside class="sidebar">
+      <a class="brand" href="#chat" data-view-link="chat" aria-label="MoonShadowAI">
+        <span class="brand-mark" aria-hidden="true">
+          <svg viewBox="0 0 48 48" role="img">
+            <defs>
+              <linearGradient id="brandGradient" x1="0" y1="0" x2="1" y2="1">
+                <stop offset="0" stop-color="#a78bfa"/>
+                <stop offset="1" stop-color="#38bdf8"/>
+              </linearGradient>
+            </defs>
+            <circle cx="24" cy="24" r="21" fill="none" stroke="url(#brandGradient)" stroke-width="1.4" opacity=".55"/>
+            <path d="M30.5 11.8a14 14 0 1 0 8.2 21.9A12.2 12.2 0 0 1 30.5 11.8Z" fill="url(#brandGradient)"/>
+            <circle cx="35" cy="14" r="1.7" fill="#e9d5ff"/>
+            <circle cx="15" cy="36" r="1.1" fill="#7dd3fc"/>
+          </svg>
+        </span>
+        <span class="brand-copy">
+          <strong>月光</strong>
+          <small>MoonShadow</small>
+        </span>
+      </a>
+
+      <nav class="nav" aria-label="主导航">
+        <button class="nav-item is-active" data-view="chat" type="button">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5.5h16v10H9l-5 4v-14Z"/></svg>
+          <span>对话</span>
+        </button>
+        <button class="nav-item" data-view="model" type="button">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3 3 8l9 5 9-5-9-5Zm-9 9 9 5 9-5M3 16l9 5 9-5"/></svg>
+          <span>模型</span>
+        </button>
+        <button class="nav-item" data-view="corpus" type="button">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 4h11l3 3v13H5V4Zm3 5h8M8 12h8M8 15h5"/></svg>
+          <span>语料</span>
+        </button>
+        <button class="nav-item" data-view="about" type="button">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7.5v.5"/></svg>
+          <span>关于</span>
+        </button>
+      </nav>
+
+      <div class="sidebar-foot">
+        <div class="conn" id="connState" data-state="loading">
+          <span class="conn-dot"></span>
+          <span id="connText">连接中…</span>
+        </div>
+        <div class="side-meta">
+          <span id="versionLabel">v2.1.0</span>
+          <span class="dot-sep">·</span>
+          <span>本地运行</span>
+        </div>
+      </div>
+    </aside>
+
+    <main class="main">
+      <header class="topbar">
+        <div class="page-title">
+          <span class="eyebrow">MOONSHADOW CONSOLE</span>
+          <h1 id="viewTitle">对话</h1>
+          <p id="viewSubtitle">本地小模型，也可以很好用</p>
+        </div>
+        <div class="top-actions">
+          <span class="pill" id="backendBadge" title="计算后端">—</span>
+          <span class="pill engine" id="engineBadge" title="指令引擎">—</span>
+          <button class="btn ghost" id="newChat" type="button" title="清空当前对话">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
+            新对话
+          </button>
+        </div>
+      </header>
+
+      <section class="view is-active" id="view-chat" aria-labelledby="viewTitle">
+        <div class="chat-layout">
+          <div class="chat-panel">
+            <div class="messages" id="messages" aria-live="polite"></div>
+
+            <div class="composer">
+              <div class="composer-top">
+                <div class="segmented" role="group" aria-label="回答模式">
+                  <button type="button" data-mode="assistant" class="is-active">指令</button>
+                  <button type="button" data-mode="story">续写</button>
+                </div>
+                <button class="icon-btn settings-toggle" id="settingsToggle" type="button" aria-label="打开参数面板">
+                  <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h10M18 7h2M4 17h2M10 17h10M14 4v6M8 14v6"/></svg>
+                </button>
+                <span class="mode-hint" id="modeHint">有限本地指令 / 外部模型</span>
+              </div>
+              <div class="input-shell">
+                <textarea id="prompt" rows="1" maxlength="4000"
+                  placeholder="输入指令，或切到续写让月光接着写……"></textarea>
+                <button class="send-btn" id="sendBtn" type="button" aria-label="发送">
+                  <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m4 12 16-8-6 16-2.5-6.5L4 12Z"/></svg>
+                </button>
+                <button class="send-btn stop-btn" id="stopBtn" type="button" aria-label="停止生成" hidden>
+                  <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="7" y="7" width="10" height="10" rx="2"/></svg>
+                </button>
+              </div>
+              <div class="composer-foot">
+                <span>Enter 发送 · Shift+Enter 换行</span>
+                <span id="charCount">0 / 4000</span>
+              </div>
+            </div>
+          </div>
+
+          <aside class="inspector" id="inspector" aria-label="会话参数">
+            <div class="inspector-head">
+              <div>
+                <span class="eyebrow">SESSION</span>
+                <h2>会话参数</h2>
+              </div>
+              <button class="icon-btn close-settings" id="closeSettings" type="button" aria-label="关闭参数面板">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"/></svg>
+              </button>
+            </div>
+
+            <div class="card settings-card">
+              <label class="range-row" for="temperature">
+                <span>温度 <small>temperature</small></span>
+                <output id="temperatureValue">0.80</output>
+              </label>
+              <input type="range" id="temperature" min="0" max="1.6" step="0.05" value="0.8">
+
+              <label class="range-row" for="topP">
+                <span>核采样 <small>top-p</small></span>
+                <output id="topPValue">1.00</output>
+              </label>
+              <input type="range" id="topP" min="0.1" max="1" step="0.01" value="1">
+
+              <label class="range-row" for="topK">
+                <span>候选数 <small>top-k</small></span>
+                <output id="topKValue">20</output>
+              </label>
+              <input type="range" id="topK" min="0" max="100" step="1" value="20">
+
+              <label class="range-row" for="maxTokens">
+                <span>最多生成 <small>tokens</small></span>
+                <output id="maxTokensValue">120</output>
+              </label>
+              <input type="range" id="maxTokens" min="16" max="512" step="8" value="120">
+
+              <label class="field-row" for="seed">
+                <span>随机种子 <small>seed</small></span>
+                <input type="number" id="seed" min="0" max="2147483647" step="1" value="7">
+              </label>
+
+              <button class="text-btn" id="resetSettings" type="button">恢复默认参数</button>
+            </div>
+
+            <div class="card compact">
+              <span class="eyebrow">ENGINE</span>
+              <strong id="inspectorEngine">本地指令层</strong>
+              <p id="inspectorEngineHint">只处理有限指令，不会假装是大模型。</p>
+            </div>
+
+            <div class="card compact">
+              <span class="eyebrow">快捷输入</span>
+              <div class="chips">
+                <button type="button" class="chip" data-prompt="/help">能做什么</button>
+                <button type="button" class="chip" data-prompt="现在几点">现在几点</button>
+                <button type="button" class="chip" data-prompt="计算 3*(4+2)">算一下</button>
+                <button type="button" class="chip" data-prompt="讲个笑话">笑话</button>
+              </div>
+            </div>
+
+            <p class="privacy-note">所有推理在本机完成。控制台默认仅监听 127.0.0.1。</p>
+          </aside>
+        </div>
+        <div class="backdrop" id="settingsBackdrop" hidden></div>
+      </section>
+
+      <section class="view" id="view-model" aria-labelledby="viewTitle">
+        <div class="stats-grid">
+          <div class="stat-card"><span>参数量</span><strong id="statParams">—</strong><small>手写 GRU</small></div>
+          <div class="stat-card"><span>词表</span><strong id="statVocab">—</strong><small>字符级</small></div>
+          <div class="stat-card"><span>计算后端</span><strong id="statBackend">—</strong><small id="statBackendHint">NumPy / 纯 Python</small></div>
+          <div class="stat-card"><span>检查点</span><strong id="statSize">—</strong><small id="statPath">—</small></div>
+        </div>
+
+        <div class="grid-2">
+          <div class="card">
+            <div class="card-head"><h2>模型规格</h2><span class="tag">gru-v1</span></div>
+            <dl class="detail-list" id="modelDetails">
+              <div><dt>隐藏维度</dt><dd>—</dd></div>
+            </dl>
+          </div>
+          <div class="card">
+            <div class="card-head"><h2>训练信息</h2><span class="tag">checkpoint</span></div>
+            <dl class="detail-list" id="trainingDetails">
+              <div><dt>状态</dt><dd>加载中…</dd></div>
+            </dl>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-head"><h2>数据流</h2><span class="tag">inference</span></div>
+          <div class="arch-flow">
+            <span>字符</span><i>→</i><span>Embedding</span><i>→</i><span>GRU</span><i>→</i><span>Linear</span><i>→</i><span>Softmax</span>
+          </div>
+          <p class="card-note">推理时只保留一个隐藏状态，不需要 KV cache；ARM32 上也能用纯 Python 运行。</p>
+        </div>
+      </section>
+
+      <section class="view" id="view-corpus" aria-labelledby="viewTitle">
+        <div class="stats-grid">
+          <div class="stat-card"><span>已采集消息</span><strong id="corpusMessages">—</strong><small>条</small></div>
+          <div class="stat-card"><span>字符数</span><strong id="corpusChars">—</strong><small>去重后</small></div>
+          <div class="stat-card"><span>来源</span><strong id="corpusSourcesCount">—</strong><small>个适配器</small></div>
+          <div class="stat-card"><span>最近写入</span><strong id="corpusLast">—</strong><small id="corpusPath">—</small></div>
+        </div>
+
+        <div class="grid-2">
+          <div class="card">
+            <div class="card-head">
+              <h2>来源分布</h2>
+              <button class="text-btn" id="refreshCorpus" type="button">刷新</button>
+            </div>
+            <div id="sourcesList" class="sources"></div>
+            <div id="corpusEmpty" class="empty-note">
+              还没有采集数据。这个功能默认关闭，只有显式 `consent=true` 的消息才会写入。
+            </div>
+          </div>
+          <div class="card">
+            <div class="card-head"><h2>接入方式</h2><span class="tag">opt-in</span></div>
+            <p class="card-note">启动本机接收服务，把获授权的聊天文本 POST 到接口；服务会过滤 URL、邮箱、电话和长数字，并哈希平台 ID。</p>
+            <div class="command"><code>python3 moonshadow.py ingest --port 8765</code><button class="copy-btn" data-copy="python3 moonshadow.py ingest --port 8765" type="button">复制</button></div>
+            <div class="command"><code>python3 scripts/build_corpus.py --include-collected</code><button class="copy-btn" data-copy="python3 scripts/build_corpus.py --include-collected" type="button">复制</button></div>
+            <p class="privacy-note">不要采集私聊；启用前取得群管理员和成员同意，并遵守当地法律与平台规则。</p>
+          </div>
+        </div>
+      </section>
+
+      <section class="view" id="view-about" aria-labelledby="viewTitle">
+        <div class="grid-2">
+          <div class="card">
+            <div class="card-head"><h2>MoonShadowAI</h2><span class="tag" id="aboutVersion">—</span></div>
+            <p class="card-note">一个不用 PyTorch 的手写 GRU 小模型，配套终端界面、安装器和本机 Web 控制台。</p>
+            <dl class="detail-list">
+              <div><dt>模型</dt><dd>MoonShadowAI-v1-fast</dd></div>
+              <div><dt>分支</dt><dd>v2</dd></div>
+              <div><dt>许可</dt><dd>MIT</dd></div>
+              <div><dt>依赖</dt><dd>核心仅标准库</dd></div>
+            </dl>
+          </div>
+          <div class="card">
+            <div class="card-head"><h2>当前指令能力</h2><span class="tag" id="aboutEngine">—</span></div>
+            <pre class="capabilities" id="capabilities">加载中…</pre>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-head"><h2>本机 API</h2><span class="tag">JSON</span></div>
+          <div class="api-list">
+            <div><code>GET /api/status</code><span>模型、后端、引擎信息</span></div>
+            <div><code>POST /api/chat</code><span>聊天；默认 NDJSON 流式返回</span></div>
+            <div><code>GET /api/corpus</code><span>语料采集统计</span></div>
+            <div><code>GET /api/health</code><span>健康检查</span></div>
+          </div>
+          <p class="card-note">`POST /api/chat` 传 <code>"stream": false</code> 可获得普通 JSON，方便外部 bot 适配器调用。</p>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+  <div class="modal" id="authModal" hidden>
+    <div class="modal-card" role="dialog" aria-modal="true" aria-labelledby="authTitle">
+      <span class="eyebrow">ACCESS</span>
+      <h2 id="authTitle">需要访问 token</h2>
+      <p>控制台监听了非本机地址，请输入启动时打印的 token。</p>
+      <form id="authForm">
+        <input id="authToken" type="password" autocomplete="current-password" placeholder="访问 token" required>
+        <p class="form-error" id="authError"></p>
+        <button class="btn primary" type="submit">进入控制台</button>
+      </form>
+    </div>
+  </div>
+
+  <script src="/app.js"></script>
+</body>
+</html>

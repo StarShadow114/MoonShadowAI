@@ -117,16 +117,18 @@ def build_parser() -> argparse.ArgumentParser:
     install_parser = subparsers.add_parser("install", help="Textual installer / deployment wizard")
     install_parser.add_argument("--dry-run", action="store_true", help="show the plan without changing anything")
 
-    # --------------------------------------------------------------- astrbot
-    astrbot_parser = subparsers.add_parser("astrbot", help="install/run the AstrBot web console")
-    _add_backend_argument(astrbot_parser)
-    astrbot_parser.add_argument("--install", action="store_true", help="install or repair the AstrBot runtime")
-    astrbot_parser.add_argument("--install-only", action="store_true")
-    astrbot_parser.add_argument("--port", type=int, default=6185)
-    astrbot_parser.add_argument("--mirror", choices=["tsinghua", "official"], default="tsinghua")
+    # ------------------------------------------------------------------ web
+    web_parser = subparsers.add_parser("web", help="local web console (chat, model, corpus)")
+    _add_backend_argument(web_parser)
+    web_parser.add_argument("--model", default=DEFAULT_CHECKPOINT)
+    web_parser.add_argument("--host", default="127.0.0.1")
+    web_parser.add_argument("--port", type=int, default=6185)
+    web_parser.add_argument("--token", default=os.environ.get("MOONSHADOW_WEB_TOKEN", ""),
+                            help="access token; required when binding a non-loopback host")
+    web_parser.add_argument("--open", action="store_true", help="open the console in a browser")
 
     # ---------------------------------------------------------------- ingest
-    ingest_parser = subparsers.add_parser("ingest", help="opt-in corpus ingest API for QQ/AstrBot")
+    ingest_parser = subparsers.add_parser("ingest", help="opt-in corpus ingest API for chat adapters")
     ingest_parser.add_argument("--host", default="127.0.0.1")
     ingest_parser.add_argument("--port", type=int, default=8765)
     ingest_parser.add_argument("--token", default=None, help="Bearer token (generated if omitted)")
@@ -426,14 +428,26 @@ def command_install(args: argparse.Namespace) -> int:
     return 0
 
 
-def command_astrbot(args: argparse.Namespace) -> int:
-    from .astrbot_runtime import ensure_install, installed, launch
+def command_web(args: argparse.Namespace) -> int:
+    import secrets
 
-    if args.install or not installed():
-        ensure_install(args.mirror)
-    if args.install_only:
-        return 0
-    return launch(args.port)
+    from .web import serve
+
+    if args.port < 1 or args.port > 65535:
+        raise ValueError("--port must be in 1..65535")
+    token = (args.token or "").strip()
+    if not token and args.host not in ("127.0.0.1", "localhost", "::1"):
+        token = secrets.token_urlsafe(18)
+        print("远程访问已启用，自动生成 token: %s" % token)
+    model = _load_model(args.model)
+    return serve(
+        model,
+        model_path=args.model,
+        host=args.host,
+        port=args.port,
+        token=token,
+        open_browser=args.open,
+    )
 
 
 def command_ingest(args: argparse.Namespace) -> int:
@@ -520,7 +534,7 @@ def command_doctor(args: argparse.Namespace) -> int:
         "data/poetry_subset.txt",
         "data/collected/messages.jsonl",
         "configs/install.json",
-        "vendor/astrbot/astrbot-4.30.3-py3-none-any.whl",
+        os.path.join("moonshadow", "webui", "index.html"),
     ):
         print("  %-29s %s" % (path + ":", "yes" if os.path.exists(path) else "no"))
     return 0
@@ -562,7 +576,7 @@ def main(argv: Optional[List[str]] = None) -> int:
         "chat": command_chat,
         "tui": command_tui,
         "bench": command_bench,
-        "astrbot": command_astrbot,
+        "web": command_web,
         "ingest": command_ingest,
         "install": command_install,
         "doctor": command_doctor,
