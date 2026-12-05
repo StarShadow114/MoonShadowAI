@@ -41,7 +41,7 @@ from .model import NeuralLM
 
 class MoonShadowTUI(App):
     TITLE = "MoonShadowAI-v1-fast"
-    SUB_TITLE = "instruction mode · debug tab"
+    SUB_TITLE = "v2 · instruction mode · debug tab"
 
     CSS = """
     Screen {

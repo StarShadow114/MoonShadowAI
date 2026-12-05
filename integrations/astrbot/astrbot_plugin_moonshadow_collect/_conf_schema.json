@@ -1,0 +1,37 @@
+{
+  "enabled": {
+    "type": "bool",
+    "default": false,
+    "description": "总开关。默认关闭；关闭时不会发送任何消息。"
+  },
+  "consent_confirmed": {
+    "type": "bool",
+    "default": false,
+    "description": "确认群管理员和成员已知情并同意用于模型训练。必须开启，否则不采集。"
+  },
+  "endpoint": {
+    "type": "string",
+    "default": "http://127.0.0.1:8765/v1/ingest",
+    "description": "MoonShadow 语料接收地址。"
+  },
+  "token": {
+    "type": "string",
+    "default": "",
+    "description": "MoonShadow ingest 服务的 Bearer Token。"
+  },
+  "group_allowlist": {
+    "type": "string",
+    "default": "",
+    "description": "允许采集的 QQ 群号，逗号分隔。必须填写，不支持采集私聊。"
+  },
+  "min_chars": {
+    "type": "int",
+    "default": 8,
+    "description": "最短文本长度。"
+  },
+  "max_chars": {
+    "type": "int",
+    "default": 500,
+    "description": "最长文本长度。"
+  }
+}

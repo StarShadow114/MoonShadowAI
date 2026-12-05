@@ -4,253 +4,181 @@
 
 仓库地址：<https://github.com/StarShadow114/MoonShadowAI-v1-fast>
 
-一个可以在低配 **ARM32** 设备上本地运行的字符级神经语言模型。  
-**不使用 PyTorch，也不使用 TensorFlow / JAX。核心只需要 Python 标准库；NumPy 是可选的加速项，Textual 只在终端界面里用到。**
+> **当前分支：`v2`。** v2 把自研 GRU 从约 10 万参数扩到约 57.5 万参数，训练语料从
+> 6.8 万字扩到约 121 万字，并加入 Textual 安装器、AstrBot/QQ 语料采集接口。
+> `main` 分支保留 v1.2 轻量版。v2 仍然是自研小模型，不是 DeepSeek，也不是通用
+> 大模型；开放问答能力仍有限。
 
-默认模型只有 **103,200 个参数**，检查点约 2 MB。它被设计成一个“能跑起来、能训练、能看懂”的小语言模型，而不是套壳 API，也不是聊天助手。
+**不使用 PyTorch，也不使用 TensorFlow / JAX。** 核心运行时只依赖 Python 标准库；
+NumPy 用于加速，Textual 只用于终端界面与安装器。
 
-**v1.2 新增**：默认指令模式（不再自动讲故事）、TUI Debug 标签页、输入框显示修复、
-可选 OpenAI 兼容指令后端。v1.1 已有续训 / 微调、dropout、top-p 采样和 `eval`。
+## v2 做了什么
+
+| 项目 | v1.2 | v2 |
+|---|---|---|
+| 参数量 | 103,200 | **575,232** |
+| 训练语料 | 约 6.8 万字 | **约 121 万字** |
+| 词表 | 512 | **1024** |
+| 架构 | GRU emb32/hidden96 | **GRU emb64/hidden256** |
+| 安装器 | 无 | **Textual 向导** |
+| 语料来源 | 本地文本 | **公版小说/诗词 + AstrBot/QQ 可选采集** |
 
 ```text
-字符 → Embedding(32) → 单层 GRU(96) → Linear(512) → Softmax → 下一个字符
+字符 → Embedding(64) → 单层 GRU(256) → Linear(1024) → Softmax → 下一个字
 ```
 
-字符级分词对语言没有限制：中文、英文或混合文本都可以，只要准备一份 UTF-8
-纯文本语料。
-
-## 为什么是 GRU，而不是 Transformer？
-
-| | 小型 Transformer | MoonShadowAI-v1-fast |
-|---|---|---|
-| 每生成一个字的计算 | 需要重算/缓存注意力 | 固定大小的一次 GRU 前向 |
-| 显存 / 内存 | KV cache 随上下文增长 | 只保留一个隐藏状态 |
-| 纯 Python 可行性 | 注意力矩阵 + 多层矩阵乘，较慢 | 小矩阵乘，适合纯 Python |
-| ARM32 适配 | 依赖多、计算重 | 无编译依赖，可选 NumPy |
-
-这是一个**字符级续写模型**：给一段开头，它按字符预测下一个字。它本身不是 ChatGPT 式的指令模型，没有对话记忆，也不会查资料。
-
-因此 v1.2 把交互拆成了两种明确模式：
-
-| 模式 | 使用什么 | 行为 |
-|---|---|---|
-| 指令模式（默认） | 本地指令层 / 可选外部 API | 处理明确指令；不懂的开放问题会直接说明，不乱编故事 |
-| 续写模式 | 本地 10 万参数 GRU | 把你输入的文字当作开头继续写，用 `/mode story` 显式切换 |
-
-本地指令层能处理时间、四则运算、反转/统计/大小写/重复文本、帮助等有限任务；真正的开放问答请配置
-[OpenAI 兼容接口](#开放问答可选外部模型)，或换用更大的指令微调模型。
+模型推理时只维护一个 GRU 隐藏状态，不需要 KV cache；纯 Python 路径在 ARM32 上
+仍然可以运行，只是新模型比 v1 慢。
 
 ## 快速开始
 
-需要 Python 3.8 或更高版本。
+需要 Python 3.8+。
 
 ```bash
 cd MoonShadowAI-v1-fast
 
-# 查看模型信息
-python3 moonshadow.py info --model checkpoints/moonshadow-v1-fast.json
+# 推荐：Textual 安装器（会询问是否切换清华 PyPI 镜像）
+python3 install.py
 
-# 续写
-python3 moonshadow.py generate --model checkpoints/moonshadow-v1-fast.json \
-  --prompt "却说" --tokens 80
+# 如果 Textual 已安装，也可以直接启动
+python3 moonshadow.py install
 
-# 指令对话（默认不会自动续写；输入 /help 查看能力）
-python3 moonshadow.py chat --model checkpoints/moonshadow-v1-fast.json
+# 查看 v2 模型
+python3 moonshadow.py info
 
-# Textual 终端界面（先安装 textual，见下节）
-python3 -m pip install textual
+# 续写 / 指令对话 / TUI
+python3 moonshadow.py generate --prompt "却说" --tokens 80
+python3 moonshadow.py chat
 python3 moonshadow.py tui
 
-# 在本机测速
-python3 moonshadow.py bench --model checkpoints/moonshadow-v1-fast.json --tokens 50
+# 本机测速
+python3 moonshadow.py bench --tokens 50
 ```
 
-`generate` 是显式续写命令，示例输出（`temperature=0.75`、`top-k=20`、`top-p=0.9`、`seed=7`）：
+安装器会：
+
+1. 让你选择 **清华 PyPI 镜像 / 官方 PyPI / 自定义镜像**；
+2. 选择模型档位（nano / v2 / v2-large）；
+3. 安装 NumPy、Textual 等可选依赖；
+4. 构建合并语料并写入部署配置；
+5. 生成 QQ/AstrBot 采集配置（默认不启动采集）。
+
+安装器配置在 `configs/install.json`；采集 Token 在 `configs/ingest.env`（600 权限，
+不会进入 git）。
+
+### 安装器表单
+
+安装器会询问：
+
+- **PyPI 源**：清华大学镜像（默认）/ 官方 PyPI / 自定义镜像；
+- **模型档位**：nano / v2 / v2-large；
+- **依赖项**：NumPy、Textual；
+- **是否构建训练语料**；
+- **是否生成 QQ/AstrBot 语料采集配置**（端口、Token、数据目录）。
+
+点击“开始安装”后会弹出确认摘要，确认后才会执行 `pip`、语料构建和配置写入。首次
+没有 Textual 时，运行 `python3 install.py` 会先用一个最小提示询问清华源，安装
+Textual 后再进入完整 TUI。安装器不会自动开始 QQ 采集，也不会自动训练大模型。
+
+## 训练 v2
+
+v2 使用公版《西游记》全文、唐诗宋词子集和原创短篇，合计约 121 万字：
+
+```bash
+# 1. 合并语料（可选，把已同意采集的 QQ 语料也带上）
+python3 scripts/build_corpus.py --include-collected
+
+# 2. 训练约 57.5 万参数模型
+OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 MKL_NUM_THREADS=1 \
+python3 moonshadow.py train \
+  --data data/v2_corpus.txt \
+  --out checkpoints/moonshadow-v2.json.gz \
+  --compress \
+  --steps 5000 \
+  --batch-size 16 \
+  --seq-len 32 \
+  --emb 64 \
+  --hidden 256 \
+  --max-vocab 1024 \
+  --lr 0.002 \
+  --dropout 0.1 \
+  --val-ratio 0.02
+```
+
+参数更多、语料更大，训练时间也明显变长。验证损失最低的检查点会自动保存；小语料
+容易过拟合，请用 `--resume` 做增量训练或调整 dropout。
+
+### 模型档位
+
+| 档位 | 参数 | 用途 |
+|---|---:|---|
+| nano | 约 0.10M | ARM32 快速推理 |
+| v2 | 约 0.58M | 当前默认 |
+| v2-large | 约 1.2M | 更强但训练/推理更慢 |
+
+预设参数也写在 `moonshadow/install.py` 的 `PROFILES` 中。
+
+## AstrBot / QQ 语料闭环
+
+v2 提供一个本地语料接收服务和 AstrBot 插件。它默认关闭，只接受群聊白名单和显式
+`consent=true`，并对 URL、邮箱、电话、长数字、原始 QQ 号做过滤/哈希。
+
+```bash
+# 启动本机接收服务（token 随机生成并打印）
+python3 moonshadow.py ingest --port 8765
+```
+
+插件位置：
 
 ```text
-却说了。”
-
-那大圣，又道：“哥哥，你且吃了这个和尚，不要回来，又是我一个一把。”行者道：“我师父到此，且不要吃。”
+integrations/astrbot/astrbot_plugin_moonshadow_collect/
 ```
 
-不安装 NumPy 也能运行：
+把该目录复制到 AstrBot 的 `data/plugins/`，在 WebUI 中填写 endpoint、token 和群
+白名单。详细步骤与隐私边界见
+[integrations/astrbot/README.md](integrations/astrbot/README.md)。
+
+采集后的数据在本机 `data/collected/messages.jsonl`；训练时用：
 
 ```bash
-python3 moonshadow.py generate --backend pure \
-  --model checkpoints/moonshadow-v1-fast.json \
-  --prompt "那大圣" --tokens 50
+python3 scripts/build_corpus.py --include-collected
 ```
 
-也可以固定环境变量：
+**重要：** 不要采集私聊，不要在成员不知情时启用；请先获得群管理员和成员同意，
+并遵守当地法律和平台规则。
+
+## TUI
 
 ```bash
-export MOONSHADOW_BACKEND=pure
-```
-
-NumPy 安装方式（可选，主要用于加快训练）：
-
-```bash
-python3 -m pip install numpy
-```
-
-> 在 32 位 ARM 上，NumPy 的 wheel 不一定齐全。装不上不需要折腾，加上
-> `--backend pure` 即可走纯 Python 路径。
-
-## 终端界面（Textual）
-
-项目内置一个类似 Dsh-tui 的终端界面：**对话**与**调试**两个标签页、顶部状态、
-可滚动对话记录、底部输入框和快捷键页脚。默认进入指令模式，不再自动讲故事。
-
-```bash
-python3 -m pip install textual
-python3 moonshadow.py tui --model checkpoints/moonshadow-v1-fast.json
-```
-
-也可以用项目 extras 安装：
-
-```bash
-python3 -m pip install -e ".[tui]"
-```
-
-快捷键和命令：
-
-| 操作 | 作用 |
-|---|---|
-| `Ctrl+Q` | 退出 |
-| `Ctrl+L` | 清屏 |
-| `F1` | 帮助 |
-| `F2` | 切换到 Debug 标签页 |
-| `Esc` | 回到输入框 |
-| `/help` | 查看本机指令能力 |
-| `/debug` | 切换到 Debug 标签页 |
-| `/mode assistant` | 切回指令模式 |
-| `/mode story` | 切换到续写模式 |
-| `/clear` | 清空对话 |
-| `/temp 0.9` | 设置温度（续写模式） |
-| `/topk 20` | 设置 top-k |
-| `/topp 0.95` | 设置 nucleus（top-p）采样 |
-| `/tokens 120` | 设置每轮续写字数 |
-| `/seed 7` | 设置随机种子 |
-| `/stats` | 查看模型状态 |
-| `/exit` | 退出 |
-
-Debug 标签页显示检查点路径、参数量、配置、dropout、续训来源、当前模式、后端、
-采样参数、终端尺寸、最近操作和事件日志。
-
-> 输入框已修复为独立的三行 `Input`，不再被水平容器压成 0 高度。
-
-### 开放问答（可选外部模型）
-
-本地 10 万参数模型无法可靠回答开放问题。需要真正的对话能力时，可以配置任意
-OpenAI 兼容的 chat/completions 接口：
-
-```bash
-export MOONSHADOW_API_BASE="https://api.deepseek.com/v1"
-export MOONSHADOW_API_KEY="你的密钥"
-export MOONSHADOW_API_MODEL="deepseek-chat"
-
 python3 moonshadow.py tui
 ```
 
-配置齐全后，指令模式会使用外部模型回答；Debug 标签页只显示“已配置”和模型名，
-不会显示密钥。密钥只从环境变量读取，不写入仓库和检查点。没有配置时自动回退到
-本地指令层。相关变量也适用于 `chat` 命令。
+- 默认指令模式：本地指令层处理时间、计算、文本变换、帮助等有限命令，不自动讲故事；
+- `/mode story`：切换到本地 GRU 续写；
+- `/mode assistant`：切回指令模式；
+- `F2`：打开 Debug 标签页（检查点、参数量、后端、采样参数、最近事件）；
+- `F1`：帮助；`Ctrl+Q`：退出。
 
-## 训练
-
-```bash
-# 用仓库自带的《西游记》前十回示例语料训练
-python3 moonshadow.py train \
-  --data data/xiyouji_excerpt.txt \
-  --out checkpoints/my-model.json \
-  --steps 1500 \
-  --batch-size 32 \
-  --seq-len 32 \
-  --emb 32 \
-  --hidden 96 \
-  --max-vocab 512 \
-  --dropout 0.1
-```
-
-训练结束后可以用自己的检查点生成：
-
-```bash
-python3 moonshadow.py generate \
-  --model checkpoints/my-model.json \
-  --prompt "月光" --tokens 100 --temperature 0.85 --top-k 20 --top-p 0.95
-```
-
-几点说明：
-
-- 每个 `--eval-every` 步会计算验证损失；**验证损失最低的检查点会自动保存**，所以不需要担心训练后期过拟合把最佳权重覆盖掉。
-- 示例语料只有 6.8 万字，模型在 1000 步左右就会开始过拟合。换成更大的语料、降低 `--hidden`，或减少训练步数都可以。
-- 纯 Python 训练也能跑，但会明显慢于 NumPy。建议在电脑上训练，把 `.json` / `.json.gz` 复制到手机上推理。
-- 默认使用 NumPy 后端；没有 NumPy 时自动回退，不需要改代码。
-- 加 `--compress` 会把检查点保存成 `.json.gz`，更省手机存储。
-- 训练默认带 `--dropout 0.1`；小语料可以调高到 `0.15` 或 `0.2`，大语料可设为 `0`。
-
-### 继续训练与个性化微调
-
-从已有检查点继续训练，不需要重新训练整个模型：
-
-```bash
-python3 moonshadow.py train \
-  --resume checkpoints/moonshadow-v1-fast.json \
-  --data my_style.txt \
-  --steps 600 \
-  --lr 0.0005 \
-  --dropout 0.1
-```
-
-默认输出为 `checkpoints/moonshadow-v1-fast-finetuned.json`，也可以用 `--out` 指定。
-续训会复用检查点里的字符表；训练日志会显示 OOV（未见字符）比例。OOV 很高时，
-建议用新语料从头训练，或只用包含常见汉字的文本微调。
-
-续训的优化器状态会重置，并先以当前检查点的验证损失作为基线。只有验证损失更低时，
-新检查点才会覆盖输出文件，所以微调失败不会破坏原模型。
-
-### 评估
-
-```bash
-python3 moonshadow.py eval \
-  --model checkpoints/moonshadow-v1-fast.json \
-  --data data/xiyouji_excerpt.txt \
-  --samples 3 --prompt "却说"
-```
-
-输出验证损失、困惑度（perplexity）和 OOV 比例；加 `--samples` 后会额外生成样本文本，
-方便比较不同检查点。
-
-降低 ARM32 推理压力的配置示例：
-
-```bash
-python3 moonshadow.py train \
-  --data data/sample_moon.txt \
-  --out checkpoints/nano.json \
-  --steps 800 --emb 16 --hidden 48 --max-vocab 192
-```
+本地 57.5 万参数模型无法替代 ChatGPT 式的开放问答；如果你需要真正的开放问答，
+可以配置 OpenAI 兼容接口（见 `.env.example`）。
 
 ## 命令行
 
 ```text
-python3 moonshadow.py train      训练模型
-python3 moonshadow.py generate   续写一段文字
-python3 moonshadow.py chat       指令对话（/mode story 切换续写）
-python3 moonshadow.py tui        Textual 终端界面（对话 + 调试）
-python3 moonshadow.py bench      测试本机生成速度
-python3 moonshadow.py eval       评估验证损失/困惑度
-python3 moonshadow.py info       查看检查点信息
+python3 moonshadow.py install     Textual 安装 / 部署向导
+python3 moonshadow.py train       训练模型（支持 --resume 续训）
+python3 moonshadow.py generate    显式续写
+python3 moonshadow.py chat        指令对话（/mode story 切换续写）
+python3 moonshadow.py tui         TUI（对话 + Debug）
+python3 moonshadow.py ingest      QQ/AstrBot 语料接收服务
+python3 moonshadow.py eval        验证损失 / 困惑度 / 样本
+python3 moonshadow.py bench       测速
+python3 moonshadow.py info        检查点信息
+python3 moonshadow.py doctor      检查本机环境
 ```
 
-`generate` 常用参数：
-
-- `--tokens`：生成多少个字。
-- `--temperature`：越高越随机，`0` 表示贪心。
-- `--top-k`：每步只在概率最高的 k 个字符里采样。
-- `--top-p`：nucleus 采样阈值，`0.95` 表示保留累计概率 95% 的字符；`1.0` 关闭。
-- `--repetition-penalty`：抑制最近重复用字。
-- `--stream`：边生成边输出。
-- `--seed`：采样随机种子。
+`generate` 支持 `--temperature`、`--top-k`、`--top-p`、`--repetition-penalty`、
+`--seed`、`--stream`。`train` 支持 `--dropout`、`--resume`、`--compress`。
 
 ## Python API
 
@@ -258,96 +186,79 @@ python3 moonshadow.py info       查看检查点信息
 from moonshadow.generate import generate
 from moonshadow.model import NeuralLM
 
-model = NeuralLM.load("checkpoints/moonshadow-v1-fast.json")
-
+model = NeuralLM.load("checkpoints/moonshadow-v2.json.gz")
 text = generate(
-    model,
-    model.tokenizer,
-    prompt="却说",
-    max_new_tokens=60,
-    temperature=0.8,
-    top_k=20,
-    top_p=0.95,
-    seed=7,
+    model, model.tokenizer, prompt="却说", max_new_tokens=60,
+    temperature=0.8, top_k=20, top_p=0.95, seed=7,
 )
 print("却说" + text)
 ```
 
-单步推理时，隐藏状态会被复用，所以每个新字符的成本是固定的：
+## 本机实测（v2）
 
-```python
-hidden = None
-for ch in "却说":
-    logits, hidden = model.step([model.tokenizer.encode(ch)[0]], hidden)
-```
-
-## 本机实测
-
-以下数据来自本项目的 Android aarch64 测试机，模型为 103,200 参数的默认检查点：
+Android aarch64、NumPy 后端，575,232 参数：
 
 | 后端 | 生成速度 | 单字耗时 |
 |---|---:|---:|
-| 纯 Python | 约 124 字/秒 | 约 8.1 ms |
-| NumPy | 约 2000 字/秒 | 约 0.5 ms |
+| NumPy | 约 905 字/秒 | 约 1.1 ms |
+| 纯 Python | 约 14 字/秒 | 约 70 ms |
 
-训练时约 7–20 个序列/秒（每条 32 字，batch=32，NumPy 后端）。ARM32 设备通常会更慢，请以 `bench` 的实测结果为准。
-
-纯 Python 路径没有线程池、BLAS 或 C 扩展，速度完全来自 Python 循环；这也是它能在各种 ARM 设备上运行的原因。
+训练 5,000 步约 967 秒。ARM32 的纯 Python 推理会明显更慢；如果只需要轻量模型，
+使用 `checkpoints/moonshadow-v1-fast.json`。
 
 ## 项目结构
 
 ```text
 MoonShadowAI-v1-fast/
-├── moonshadow.py              # 命令行入口
+├── install.py                 # Textual 安装器 bootstrap（含清华源询问）
+├── moonshadow.py              # CLI 入口
 ├── moonshadow/
-│   ├── backend.py             # NumPy / 纯 Python 计算后端
+│   ├── backend.py             # NumPy / 纯 Python 后端
 │   ├── tokenizer.py           # 字符级分词器
-│   ├── model.py               # GRU 前向、BPTT、检查点
-│   ├── trainer.py             # Adam、训练循环、验证
+│   ├── model.py               # GRU 前向 / BPTT / 检查点
+│   ├── trainer.py             # Adam / 训练 / 验证 / 续训
 │   ├── generate.py            # 采样与生成
-│   ├── assistant.py           # 本地指令层 / 可选 OpenAI 兼容后端
-│   ├── tui.py                 # Textual 界面（对话 + 调试标签页）
-│   └── cli.py                 # 命令行解析
+│   ├── assistant.py           # 本地指令层 / OpenAI 兼容后端
+│   ├── ingest.py              # QQ/AstrBot 语料接收 API
+│   ├── install.py             # 安装器核心逻辑
+│   ├── installer_tui.py       # Textual 安装向导
+│   ├── tui.py                 # Textual 对话 + Debug
+│   └── cli.py
 ├── data/
-│   ├── sample_moon.txt        # 原创中文短篇
-│   ├── xiyouji_excerpt.txt    # 公版《西游记》前十回
+│   ├── xiyouji_full.txt       # 公版《西游记》一百回
+│   ├── poetry_subset.txt      # 公版唐诗宋词子集
+│   ├── sample_moon.txt
 │   └── README.md
+├── integrations/astrbot/      # AstrBot QQ 采集插件
+├── scripts/
+│   ├── build_corpus.py
+│   └── ...
 ├── checkpoints/
-│   └── moonshadow-v1-fast.json
+│   ├── moonshadow-v1-fast.json
+│   └── moonshadow-v2.json.gz
 ├── tests/
-│   ├── test_smoke.py
-│   ├── test_assistant.py
-│   └── test_tui.py
-├── .env.example
-├── pyproject.toml
-├── CHANGELOG.md
+├── .github/workflows/tests.yml
 └── LICENSE
 ```
 
 ## 实现说明
 
-- 前向：GRU 的更新门、重置门、候选状态，以及输出 softmax，全部手写。
-- 反向：完整的 BPTT（时间反向传播），包括嵌入层梯度。
-- 优化器：Adam + 全局梯度裁剪 + 线性 warmup + cosine 衰减。
-- 正则化：输出层 inverted dropout（训练时启用，推理时关闭）。
-- 续训：复用检查点字符表与模型结构，重置优化器，以当前验证损失为基线。
+- 前向：手写 GRU 更新门/重置门/候选状态和 softmax。
+- 反向：完整 BPTT，包括嵌入层梯度；dropout 只在训练时启用。
+- 优化器：Adam + 梯度裁剪 + warmup/cosine 衰减。
+- 续训：复用检查点字符表与模型结构，以旧验证损失为基线。
 - 采样：temperature、top-k、top-p、重复惩罚。
-- 验证：按训练序列长度切块，计算每字符平均负对数似然。
-- 后端：同一套模型代码通过 `backend.py` 在 NumPy 数组和 Python 列表之间切换。
-- 检查点：UTF-8 JSON，包含配置、字符表、权重和训练元数据；可选 gzip。
-
-不依赖 PyTorch，也不依赖任何预训练权重。
+- 安装器：Textual 表单 + 确认弹窗 + 线程化 pip/配置部署。
+- 语料：本地 JSONL，采集层去重与脱敏，不持有原始平台 ID。
 
 ## 限制
 
-- 这是一个 **10 万参数级的玩具语言模型**，不是通用助手；不要用它做事实查询或生产决策。
-- 字符级、512 词表，生僻字会映射到 `<unk>`。
-- 本地“指令模式”只理解一小组明确指令，不是通用问答；开放问答需要配置外部模型。
-- 续写模式不会理解指令，也没有多轮对话记忆。
-- 长距离连贯性有限，可能重复或胡言乱语，这是模型容量和语料决定的。
-- 示例检查点主要学习古典白话风格。想要现代中文，请用现代文本重新训练。
-- 训练语料较小时容易过拟合；请关注验证损失，或增大语料、提高 dropout。
-- 续训复用原字符表，新语料中的生僻字会成为 `<unk>`；大量新字符请从头训练。
+- v2 仍只是约 57.5 万参数的自研小模型，**不是通义/DeepSeek 级模型**，不能可靠回答
+  开放问题；本地指令模式只是一层有限命令处理。
+- 字符级、1024 词表，生僻字会映射到 `<unk>`。
+- 121 万字语料主要是古典白话和诗词，现代口语/知识问答能力有限。
+- 训练主要在本机 CPU 上完成，速度受设备影响；小语料容易过拟合。
+- QQ 语料采集必须由使用者自行取得授权并承担合规责任。
 
 ## 测试
 
@@ -355,20 +266,12 @@ MoonShadowAI-v1-fast/
 python3 -m unittest discover -s tests -v
 ```
 
-测试覆盖分词往返、两种后端的数值梯度校验、dropout 梯度校验、top-p 采样、
-检查点保存/加载、gzip 检查点、续训/微调、跨后端加载和生成、本地指令层、
-OpenAI 兼容接口请求格式；Textual 已安装时会额外运行无头 TUI 测试
-（输入框可见性、指令响应、Debug 标签页、模式切换、快捷键）。
+测试覆盖 GRU 数值梯度、dropout、top-p、检查点、续训、指令层、OpenAI 兼容接口、
+语料采集鉴权/脱敏/去重、安装器规划与无头 TUI 流程。CI 不下载语料、不训练模型。
 
 ## 数据与许可
 
-代码以 **MIT** 许可发布，见 [LICENSE](LICENSE)。
+代码以 MIT 发布，见 [LICENSE](LICENSE)。语料来源与许可见
+[data/README.md](data/README.md)；第三方说明见 [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md)。
 
-- `data/sample_moon.txt`：本项目原创示例文本。
-- `data/xiyouji_excerpt.txt`：明代吴承恩《西游记》前十回，公有领域；转写来源 <https://github.com/gazhikaba/xiyouji_txt>。语料不自动继承代码的 MIT 许可，详见 [data/README.md](data/README.md)。
-
-示例检查点训练于公版《西游记》一百回（725,949 字符），仓库仅附带前十回语料；
-检查点本身可直接推理，不需要原始文本。更多细节见
-[checkpoints/README.md](checkpoints/README.md)。
-
-模型名：**MoonShadowAI-v1-fast**。当前版本：**1.2.0**。
+模型名：**MoonShadowAI-v1-fast** · 分支：**v2** · 版本：**2.0.0**。

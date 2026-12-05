@@ -1,5 +1,18 @@
 # Changelog
 
+## 2.0.0 (v2 branch)
+
+- Scale the in-house GRU from 103,200 to 575,232 parameters.
+- Expand training data to ~1.21M characters: full public-domain Journey to the West,
+  a Tang/Song poetry subset, and the original sample story.
+- Add a Textual installation/deployment wizard with PyPI mirror selection
+  (Tsinghua / official / custom), dependency installation, corpus build and config write.
+- Add an opt-in AstrBot/QQ corpus ingestion service with token auth, consent checks,
+  deduplication, privacy filtering and hashed platform IDs.
+- Add the AstrBot plugin and corpus builder.
+- Add installer, ingest and TUI tests.
+- Keep instruction mode and the tiny-model fallback; open-ended QA is still limited.
+
 ## 1.2.0
 
 - TUI and `chat` now default to instruction mode; `/mode story` opts into GRU continuation.

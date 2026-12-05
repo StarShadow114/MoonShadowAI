@@ -15,9 +15,18 @@ checkpoints/*.json
 checkpoints/*.json.gz
 !checkpoints/moonshadow-v1-fast.json
 !checkpoints/moonshadow-v1-fast.json.gz
+!checkpoints/moonshadow-v2.json.gz
 
 # Local secrets / API keys
 .env
 .env.*
 !.env.example
 *.token
+
+# Generated corpora / opt-in collected messages
+data/v2_corpus.txt
+data/collected/
+
+# Installer-generated deployment config / secrets
+configs/install.json
+configs/ingest.env

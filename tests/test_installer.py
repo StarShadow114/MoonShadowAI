@@ -1,0 +1,57 @@
+"""Tests for installer planning and the Textual install wizard."""
+
+from __future__ import annotations
+
+import importlib.util
+import tempfile
+import unittest
+
+from moonshadow.install import InstallOptions, build_plan, run_install
+
+
+class InstallerCoreTest(unittest.TestCase):
+    def test_dry_run_does_not_install_or_write(self):
+        logs = []
+        with tempfile.TemporaryDirectory() as directory:
+            options = InstallOptions(
+                profile="v2", mirror="tsinghua", dry_run=True,
+                collected_dir=directory, ingest_token="token",
+            )
+            result = run_install(options, logs.append)
+        self.assertTrue(result.ok)
+        self.assertTrue(result.dry_run)
+        self.assertTrue(any("清华" in line or "tuna" in line for line in logs))
+        self.assertTrue(any("5000" in line for line in logs))
+
+    def test_custom_mirror_requires_url(self):
+        options = InstallOptions(profile="v2", mirror="custom", custom_index="")
+        commands, plan = build_plan(options)
+        self.assertEqual(plan["index_url"], "https://pypi.org/simple")
+        self.assertIsInstance(commands, list)
+
+
+@unittest.skipUnless(importlib.util.find_spec("textual"), "Textual is not installed")
+class InstallerTUITest(unittest.IsolatedAsyncioTestCase):
+    async def test_confirm_and_dry_run(self):
+        from textual.widgets import RichLog, Static
+
+        from moonshadow.installer_tui import InstallerApp
+
+        app = InstallerApp(dry_run=True)
+        async with app.run_test(size=(100, 36)) as pilot:
+            await pilot.pause()
+            await pilot.click("#install")
+            await pilot.pause(0.1)
+            self.assertEqual(type(app.screen).__name__, "ConfirmScreen")
+            await pilot.click("#confirm-yes")
+            for _ in range(40):
+                await pilot.pause(0.05)
+                if not app._installing:
+                    break
+            self.assertFalse(app._installing)
+            self.assertIn("部署完成", str(app.query_one("#status", Static).content))
+            self.assertIn("train", str(app.query_one("#log", RichLog).lines))
+
+
+if __name__ == "__main__":
+    unittest.main()

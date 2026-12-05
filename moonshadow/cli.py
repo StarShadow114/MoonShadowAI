@@ -10,8 +10,12 @@ from typing import List, Optional
 
 from . import __version__, backend
 
-DEFAULT_CHECKPOINT = os.path.join("checkpoints", "moonshadow-v1-fast.json")
-DEFAULT_DATA = os.path.join("data", "xiyouji_excerpt.txt")
+_V2_CHECKPOINT = os.path.join("checkpoints", "moonshadow-v2.json.gz")
+_V1_CHECKPOINT = os.path.join("checkpoints", "moonshadow-v1-fast.json")
+DEFAULT_CHECKPOINT = _V2_CHECKPOINT if os.path.isfile(_V2_CHECKPOINT) else _V1_CHECKPOINT
+DEFAULT_DATA = (os.path.join("data", "v2_corpus.txt")
+                if os.path.isfile(os.path.join("data", "v2_corpus.txt"))
+                else os.path.join("data", "xiyouji_excerpt.txt"))
 
 
 def _add_backend_argument(parser: argparse.ArgumentParser) -> None:
@@ -109,6 +113,18 @@ def build_parser() -> argparse.ArgumentParser:
     bench_parser.add_argument("--top-k", type=int, default=20)
     bench_parser.add_argument("--top-p", type=float, default=1.0)
 
+    # --------------------------------------------------------------- install
+    install_parser = subparsers.add_parser("install", help="Textual installer / deployment wizard")
+    install_parser.add_argument("--dry-run", action="store_true", help="show the plan without changing anything")
+
+    # ---------------------------------------------------------------- ingest
+    ingest_parser = subparsers.add_parser("ingest", help="opt-in corpus ingest API for QQ/AstrBot")
+    ingest_parser.add_argument("--host", default="127.0.0.1")
+    ingest_parser.add_argument("--port", type=int, default=8765)
+    ingest_parser.add_argument("--token", default=None, help="Bearer token (generated if omitted)")
+    ingest_parser.add_argument("--data-file", default=os.path.join("data", "collected", "messages.jsonl"))
+    ingest_parser.add_argument("--salt", default=None, help="salt for hashing sender/group ids")
+
     # ----------------------------------------------------------------- eval
     eval_parser = subparsers.add_parser("eval", help="measure validation loss / perplexity")
     _add_backend_argument(eval_parser)
@@ -123,6 +139,10 @@ def build_parser() -> argparse.ArgumentParser:
     eval_parser.add_argument("--top-k", type=int, default=20)
     eval_parser.add_argument("--top-p", type=float, default=1.0)
     eval_parser.add_argument("--seed", type=int, default=7)
+
+    # ---------------------------------------------------------------- doctor
+    doctor_parser = subparsers.add_parser("doctor", help="check the local environment")
+    _add_backend_argument(doctor_parser)
 
     # ----------------------------------------------------------------- info
     info_parser = subparsers.add_parser("info", help="show checkpoint details")
@@ -388,6 +408,39 @@ def command_bench(args: argparse.Namespace) -> int:
     return 0
 
 
+def command_install(args: argparse.Namespace) -> int:
+    try:
+        from .installer_tui import run_installer
+    except ImportError:
+        print("error: Textual 未安装。请先运行：python3 install.py", file=sys.stderr)
+        return 2
+    run_installer(dry_run=args.dry_run)
+    return 0
+
+
+def command_ingest(args: argparse.Namespace) -> int:
+    from .ingest import IngestServer, new_token
+
+    token = args.token or new_token()
+    server = IngestServer(
+        host=args.host,
+        port=args.port,
+        token=token,
+        data_file=args.data_file,
+        salt=args.salt,
+    )
+    print("MoonShadow 语料接收服务（仅本地，需显式 consent=true）")
+    print("  endpoint: http://%s:%d/v1/ingest" % (args.host, args.port))
+    print("  token   : %s" % token)
+    print("  data    : %s" % args.data_file)
+    print("按 Ctrl+C 停止。")
+    try:
+        server.serve_forever()
+    finally:
+        server.stop()
+    return 0
+
+
 def command_eval(args: argparse.Namespace) -> int:
     import math
 
@@ -431,6 +484,29 @@ def command_eval(args: argparse.Namespace) -> int:
     return 0
 
 
+def command_doctor(args: argparse.Namespace) -> int:
+    import importlib.util
+    import platform
+
+    print("MoonShadowAI-v1-fast / doctor")
+    print("  python        : %s" % platform.python_version())
+    print("  platform      : %s %s" % (platform.system(), platform.machine()))
+    print("  backend       : %s" % backend.backend_name())
+    print("  numpy         : %s" % ("yes" if importlib.util.find_spec("numpy") else "no"))
+    print("  textual       : %s" % ("yes" if importlib.util.find_spec("textual") else "no"))
+    for path in (
+        "checkpoints/moonshadow-v2.json.gz",
+        "checkpoints/moonshadow-v1-fast.json",
+        "data/v2_corpus.txt",
+        "data/xiyouji_full.txt",
+        "data/poetry_subset.txt",
+        "data/collected/messages.jsonl",
+        "configs/install.json",
+    ):
+        print("  %-29s %s" % (path + ":", "yes" if os.path.exists(path) else "no"))
+    return 0
+
+
 def command_info(args: argparse.Namespace) -> int:
     model = _load_model(args.model)
     info = model.model_info
@@ -467,6 +543,9 @@ def main(argv: Optional[List[str]] = None) -> int:
         "chat": command_chat,
         "tui": command_tui,
         "bench": command_bench,
+        "ingest": command_ingest,
+        "install": command_install,
+        "doctor": command_doctor,
         "eval": command_eval,
         "info": command_info,
     }
