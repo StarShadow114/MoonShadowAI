@@ -30,3 +30,7 @@ data/collected/
 # Installer-generated deployment config / secrets
 configs/install.json
 configs/ingest.env
+
+# Local QQ bridge settings (contains OneBot token, never commit)
+configs/qq.json
+configs/.qq-*.json

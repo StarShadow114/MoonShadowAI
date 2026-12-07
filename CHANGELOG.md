@@ -1,5 +1,16 @@
 # Changelog
 
+## v2.3.0-qq-login
+
+- Add a web QQ login wizard: open the NapCat WebUI QR login page from the
+  console, then save OneBot settings from the same page.
+- Add `/api/qq/config` (GET/POST) to persist QQ settings and hot-start/stop the
+  bridge without restarting the console.
+- Store QQ settings in `configs/qq.json` with 0600 permissions; tokens are never
+  returned by the web API.
+- Add `--qq-webui` and `--qq-config` CLI options.
+- Add web configuration and persistence tests.
+
 ## v2.2.0-qq
 
 - Add a zero-dependency OneBot 11 HTTP adapter for NapCat / LLOneBot.

@@ -63,7 +63,7 @@
           <span id="connText">连接中…</span>
         </div>
         <div class="side-meta">
-          <span id="versionLabel">v2.1.0</span>
+          <span id="versionLabel">v2.3.0</span>
           <span class="dot-sep">·</span>
           <span>本地运行</span>
         </div>
@@ -196,39 +196,89 @@
 
         <div class="grid-2">
           <div class="card">
-            <div class="card-head">
-              <h2>连接配置</h2>
-              <button class="text-btn" id="qqRefresh" type="button">刷新</button>
+            <div class="card-head"><h2>登录 QQ</h2><span class="tag">NapCat</span></div>
+            <p class="card-note">网页控制台不直接接管 QQ 登录。先在 NapCat 的登录页扫码，再回到这里连接 OneBot；登录和扫码都在本机完成。</p>
+
+            <label class="form-field">
+              <span>NapCat WebUI 地址</span>
+              <input id="qqWebuiUrl" type="url" value="http://127.0.0.1:6099/webui" placeholder="http://127.0.0.1:6099/webui" autocomplete="off" spellcheck="false">
+            </label>
+            <label class="form-field">
+              <span>WebUI 访问 token</span>
+              <input id="qqWebuiToken" type="password" placeholder="NapCat 启动日志里 webui?token=... 的 token" autocomplete="new-password">
+            </label>
+
+            <div class="button-row">
+              <button class="primary-btn" id="qqOpenLogin" type="button">打开扫码登录页</button>
+              <button class="copy-btn" id="qqCopyLogin" type="button">复制链接</button>
             </div>
-            <dl class="detail-list">
-              <div><dt>OneBot API</dt><dd id="qqApi">—</dd></div>
-              <div><dt>事件回调</dt><dd id="qqWebhook">—</dd></div>
-              <div><dt>群聊触发</dt><dd id="qqTrigger">—</dd></div>
-              <div><dt>指令前缀</dt><dd id="qqPrefix">—</dd></div>
-              <div><dt>群白名单</dt><dd id="qqGroups">—</dd></div>
-              <div><dt>最近事件</dt><dd id="qqLastEvent">—</dd></div>
-              <div><dt>最近错误</dt><dd id="qqLastError">—</dd></div>
-            </dl>
+            <p class="form-status" id="qqLoginHint">点击后会在新标签页打开 NapCat，用手机 QQ 扫码登录。</p>
+
+            <ol class="step-list">
+              <li>启动 NapCat，确认它已经在 6099 端口打开 WebUI。</li>
+              <li>点“打开扫码登录页”，用手机 QQ 扫码并完成登录。</li>
+              <li>在 NapCat 里新建并启用 HTTP API（默认 3000）和 HTTP 事件上报。</li>
+              <li>回到右侧填写 OneBot 地址和 token，点“保存并连接”。</li>
+            </ol>
+            <p class="privacy-note">NapCat 由你自行安装；本项目不接收 QQ 密码、不保存 QQ 登录令牌。</p>
           </div>
 
           <div class="card">
-            <div class="card-head"><h2>接入 NapCat / OneBot 11</h2><span class="tag">HTTP</span></div>
-            <p class="card-note">先启动 NapCat 或 LLOneBot，开启 HTTP API 和 HTTP 事件上报，然后把事件地址填到适配器里。</p>
-            <div class="command">
-              <code>python3 moonshadow.py web --qq</code>
-              <button class="copy-btn" data-copy="python3 moonshadow.py web --qq" type="button">复制</button>
+            <div class="card-head">
+              <h2>连接 OneBot</h2>
+              <span class="tag" id="qqConfigBadge">未连接</span>
             </div>
-            <div class="command">
-              <code>python3 moonshadow.py web --qq-api http://127.0.0.1:3000</code>
-              <button class="copy-btn" data-copy="python3 moonshadow.py web --qq-api http://127.0.0.1:3000" type="button">复制</button>
+
+            <label class="check-row">
+              <input id="qqEnabled" type="checkbox">
+              <span>启用 QQ 桥（保存后立即生效）</span>
+            </label>
+
+            <div class="form-grid">
+              <label class="form-field">
+                <span>OneBot API 地址</span>
+                <input id="qqApiInput" type="url" placeholder="http://127.0.0.1:3000" autocomplete="off" spellcheck="false">
+              </label>
+              <label class="form-field">
+                <span>OneBot access token</span>
+                <input id="qqTokenInput" type="password" placeholder="留空表示不修改已保存的 token" autocomplete="new-password">
+              </label>
+              <label class="form-field">
+                <span>群白名单</span>
+                <input id="qqGroupsInput" type="text" placeholder="123456789,987654321（留空 = 所有群）" autocomplete="off" spellcheck="false">
+              </label>
+              <label class="form-field">
+                <span>群聊触发</span>
+                <select id="qqTriggerInput">
+                  <option value="mention_or_prefix">@ 或指令前缀</option>
+                  <option value="mention">仅 @ 机器人</option>
+                  <option value="prefix">仅指令前缀</option>
+                  <option value="all">所有群消息</option>
+                </select>
+              </label>
+              <label class="form-field">
+                <span>指令前缀</span>
+                <input id="qqPrefixInput" type="text" maxlength="8" value="/" autocomplete="off">
+              </label>
+              <label class="form-field">
+                <span>事件回调 secret（可选）</span>
+                <input id="qqSecretInput" type="password" placeholder="留空表示不修改" autocomplete="new-password">
+              </label>
             </div>
-            <p class="card-note">事件上报地址：<code id="qqWebhookInline">—</code></p>
-            <ol class="step-list">
-              <li>在 OneBot 侧配置 HTTP API 端口（默认 3000）和 access token。</li>
-              <li>把 HTTP 事件上报地址指向上面的回调地址。</li>
-              <li>群聊里 @ 机器人，或发送以 <code>/</code> 开头的指令。</li>
-            </ol>
-            <p class="privacy-note">QQ 接入需要自行安装 NapCat / LLOneBot，并遵守 QQ 平台规则；项目不附带 QQ 协议实现。</p>
+
+            <div class="button-row">
+              <button class="primary-btn" id="qqSave" type="button">保存并连接</button>
+              <button class="text-btn" id="qqDisable" type="button">停止 QQ 桥</button>
+              <button class="text-btn" id="qqRefresh" type="button">刷新状态</button>
+            </div>
+            <p class="form-status" id="qqFormStatus"></p>
+
+            <dl class="detail-list">
+              <div><dt>事件回调</dt><dd id="qqWebhook">—</dd></div>
+              <div><dt>最近事件</dt><dd id="qqLastEvent">—</dd></div>
+              <div><dt>最近错误</dt><dd id="qqLastError">—</dd></div>
+            </dl>
+            <p class="card-note">这些设置会保存到 <code>configs/qq.json</code>（仅本机，600 权限）。</p>
           </div>
         </div>
       </section>
@@ -319,6 +369,7 @@
             <div><code>POST /api/chat</code><span>聊天；默认 NDJSON 流式返回</span></div>
             <div><code>GET /api/corpus</code><span>语料采集统计</span></div>
             <div><code>GET /api/qq/status</code><span>OneBot 连接与事件状态</span></div>
+            <div><code>GET/POST /api/qq/config</code><span>QQ 配置与热启动</span></div>
             <div><code>POST /onebot/event</code><span>OneBot 11 事件回调</span></div>
             <div><code>GET /api/health</code><span>健康检查</span></div>
           </div>

@@ -3,6 +3,9 @@
 from __future__ import annotations
 
 import json
+import os
+import stat
+import tempfile
 import threading
 import unittest
 import urllib.error
@@ -174,10 +177,138 @@ class QQBridgeTest(unittest.TestCase):
         self.assertTrue(secured.webhook_authorized({"Authorization": "Bearer hook-secret"}))
         self.assertTrue(secured.webhook_authorized({"X-OneBot-Secret": "hook-secret"}))
 
+    def test_config_save_and_load(self):
+        with tempfile.TemporaryDirectory() as directory:
+            path = os.path.join(directory, "qq.json")
+            config = QQConfig.from_values(
+                api_base="http://127.0.0.1:3000",
+                access_token="secret-token",
+                groups="100, 101",
+                trigger="mention",
+                napcat_webui="http://127.0.0.1:6099/webui",
+                enabled=True,
+            )
+            config.save(path)
+            loaded = QQConfig.load(path)
+            self.assertIsNotNone(loaded)
+            self.assertTrue(loaded.enabled)
+            self.assertEqual(loaded.access_token, "secret-token")
+            self.assertEqual(loaded.groups, ("100", "101"))
+            self.assertEqual(loaded.trigger, "mention")
+            self.assertEqual(loaded.napcat_webui, "http://127.0.0.1:6099/webui")
+            self.assertEqual(stat.S_IMODE(os.stat(path).st_mode), 0o600)
+
     def test_client_token_header(self):
         client = OneBotClient(self.fake.url, "onebot-token")
         client.send_group_msg(100, "hello")
         self.assertEqual(self.fake.calls[-1]["auth"], "Bearer onebot-token")
+
+
+class QQConfigEndpointTest(unittest.TestCase):
+    def setUp(self):
+        self.fake = FakeOneBot()
+        self.model = tiny_model()
+        self.temp = tempfile.TemporaryDirectory()
+        self.config_path = os.path.join(self.temp.name, "qq.json")
+        self.console = WebConsole(
+            self.model,
+            model_path="",
+            token="console-token",
+            qq_config_path=self.config_path,
+        )
+        self.server = make_server(self.console, host="127.0.0.1", port=0)
+        self.thread = threading.Thread(target=self.server.serve_forever, daemon=True)
+        self.thread.start()
+        self.base = "http://127.0.0.1:%d" % self.server.server_address[1]
+
+    def tearDown(self):
+        self.server.shutdown()
+        self.server.server_close()
+        self.thread.join(timeout=2)
+        self.fake.close()
+        self.temp.cleanup()
+
+    def post_config(self, payload):
+        request = urllib.request.Request(
+            self.base + "/api/qq/config",
+            data=json.dumps(payload, ensure_ascii=False).encode("utf-8"),
+            headers={
+                "Content-Type": "application/json",
+                "Authorization": "Bearer console-token",
+            },
+            method="POST",
+        )
+        with urllib.request.urlopen(request, timeout=10) as response:
+            return json.loads(response.read().decode("utf-8"))
+
+    def test_web_can_start_and_stop_qq_bridge(self):
+        result = self.post_config({
+            "enabled": True,
+            "api_base": self.fake.url,
+            "access_token": "onebot-secret",
+            "groups": "100",
+            "trigger": "mention_or_prefix",
+            "prefix": "/",
+            "napcat_webui": "http://127.0.0.1:6099/webui",
+        })
+        self.assertTrue(result["ok"])
+        self.assertTrue(result["config"]["enabled"])
+        self.assertTrue(result["config"]["access_token_set"])
+        self.assertNotIn("access_token", result["config"])
+        self.assertIsNotNone(self.console.qq)
+
+        request = urllib.request.Request(
+            self.base + "/api/qq/config",
+            headers={"Authorization": "Bearer console-token"},
+        )
+        with urllib.request.urlopen(request, timeout=10) as response:
+            public = json.loads(response.read().decode("utf-8"))
+        self.assertTrue(public["enabled"])
+        self.assertEqual(public["groups"], ["100"])
+        self.assertEqual(public["napcat_webui"], "http://127.0.0.1:6099/webui")
+        self.assertNotIn("access_token", public)
+
+        self.assertEqual(stat.S_IMODE(os.stat(self.config_path).st_mode), 0o600)
+        with open(self.config_path, encoding="utf-8") as handle:
+            saved = json.load(handle)
+        self.assertEqual(saved["access_token"], "onebot-secret")
+        self.assertTrue(saved["enabled"])
+
+        event = group_event("1+1 等于几", at=True)
+        request = urllib.request.Request(
+            self.base + "/onebot/event",
+            data=json.dumps(event).encode("utf-8"),
+            headers={"Content-Type": "application/json"},
+            method="POST",
+        )
+        with urllib.request.urlopen(request, timeout=10) as response:
+            self.assertEqual(json.loads(response.read().decode("utf-8"))["sent"], 1)
+
+        result = self.post_config({
+            "enabled": False,
+            "api_base": self.fake.url,
+            "groups": "100",
+            "trigger": "mention_or_prefix",
+            "prefix": "/",
+            "napcat_webui": "http://127.0.0.1:6099/webui",
+        })
+        self.assertFalse(result["config"]["enabled"])
+        self.assertIsNone(self.console.qq)
+        self.assertEqual(self.console.qq_status()["enabled"], False)
+
+    def test_web_config_requires_api_when_enabled(self):
+        request = urllib.request.Request(
+            self.base + "/api/qq/config",
+            data=json.dumps({"enabled": True, "api_base": ""}).encode("utf-8"),
+            headers={
+                "Content-Type": "application/json",
+                "Authorization": "Bearer console-token",
+            },
+            method="POST",
+        )
+        with self.assertRaises(urllib.error.HTTPError) as context:
+            urllib.request.urlopen(request, timeout=10)
+        self.assertEqual(context.exception.code, 400)
 
 
 class QQWebhookTest(unittest.TestCase):

@@ -158,6 +158,8 @@ class WebConsole:
         assistant: Any = None,
         corpus_path: str = DEFAULT_CORPUS,
         qq: Optional[QQBridge] = None,
+        qq_config: Optional[QQConfig] = None,
+        qq_config_path: Optional[str] = None,
     ):
         self.model = model
         self.model_path = model_path
@@ -165,6 +167,8 @@ class WebConsole:
         self.assistant = assistant if assistant is not None else create_assistant()
         self.corpus_path = corpus_path
         self.qq = qq
+        self.qq_config = qq.config if qq is not None else qq_config
+        self.qq_config_path = qq_config_path
         self.started_at = time.time()
         self.lock = threading.Lock()
         self.turns = 0
@@ -214,8 +218,10 @@ class WebConsole:
         }
 
     def qq_status(self) -> Dict[str, Any]:
-        if self.qq is None:
-            return {
+        if self.qq is not None:
+            data = self.qq.status()
+        else:
+            data = {
                 "enabled": False,
                 "connected": False,
                 "api_base": "",
@@ -232,8 +238,61 @@ class WebConsole:
                 "last_error": "",
                 "access_token_set": False,
                 "webhook_secret_set": False,
+                "napcat_webui": QQConfig.from_values().napcat_webui,
             }
-        return self.qq.status()
+        if self.qq_config is not None:
+            data.update(self.qq_config.public_dict())
+            if self.qq is None:
+                data["enabled"] = False
+                data["connected"] = False
+                data["webhook_path"] = "/onebot/event"
+        return data
+
+    def qq_config_view(self) -> Dict[str, Any]:
+        if self.qq_config is not None:
+            return self.qq_config.public_dict()
+        return QQConfig.from_values().public_dict()
+
+    def configure_qq(self, payload: Dict[str, Any]) -> Dict[str, Any]:
+        if not isinstance(payload, dict):
+            raise ValueError("QQ 配置格式错误。")
+        current = self.qq_config
+        api_base = str(payload.get("api_base", current.api_base if current else "") or "").strip()
+        groups_value = payload.get("groups", current.groups if current else "")
+        trigger = payload.get("trigger", current.trigger if current else "mention_or_prefix")
+        prefix = payload.get("prefix", current.prefix if current else "/")
+        napcat_webui = payload.get("napcat_webui", current.napcat_webui if current else "")
+        enabled = bool(payload.get("enabled", True))
+        if enabled and not api_base:
+            raise ValueError("启用 QQ 桥前需要填写 OneBot API 地址。")
+        token_value = payload.get("access_token")
+        if token_value is None or str(token_value) == "":
+            access_token = current.access_token if current else ""
+        else:
+            access_token = str(token_value)
+        secret_value = payload.get("webhook_secret")
+        if secret_value is None or str(secret_value) == "":
+            webhook_secret = current.webhook_secret if current else ""
+        else:
+            webhook_secret = str(secret_value)
+        new_config = QQConfig.from_values(
+            api_base=api_base,
+            access_token=access_token,
+            groups=groups_value,
+            trigger=trigger,
+            prefix=prefix,
+            webhook_secret=webhook_secret,
+            napcat_webui=napcat_webui,
+            enabled=enabled,
+        )
+        if new_config.enabled:
+            self.qq = QQBridge(new_config, model=self.model, assistant=self.assistant).start()
+        else:
+            self.qq = None
+        self.qq_config = new_config
+        if self.qq_config_path:
+            new_config.save(self.qq_config_path)
+        return self.qq_status()
 
     def corpus(self) -> Dict[str, Any]:
         data = _corpus_stats(self.corpus_path)
@@ -442,7 +501,7 @@ class WebConsole:
                         "version": __version__,
                     })
                     return
-                if route in ("/api/status", "/api/corpus", "/api/qq/status"):
+                if route in ("/api/status", "/api/corpus", "/api/qq/status", "/api/qq/config"):
                     if not console._authorized(self, query):
                         _send_json(self, 401, {"ok": False, "error": "unauthorized"})
                         return
@@ -451,6 +510,8 @@ class WebConsole:
                             payload = console.status()
                         elif route == "/api/corpus":
                             payload = console.corpus()
+                        elif route == "/api/qq/config":
+                            payload = console.qq_config_view()
                         else:
                             payload = console.qq_status()
                     except Exception as exc:
@@ -482,6 +543,24 @@ class WebConsole:
                         _send_json(self, 500, {"ok": False, "error": str(exc)})
                         return
                     _send_json(self, 200, {"ok": True, "sent": sent})
+                    return
+                if route == "/api/qq/config":
+                    if not console._authorized(self, query):
+                        _send_json(self, 401, {"ok": False, "error": "unauthorized"})
+                        return
+                    payload = _read_json(self)
+                    if payload is None:
+                        _send_json(self, 400, {"ok": False, "error": "invalid_json"})
+                        return
+                    try:
+                        status = console.configure_qq(payload)
+                    except ValueError as exc:
+                        _send_json(self, 400, {"ok": False, "error": str(exc)})
+                        return
+                    except Exception as exc:
+                        _send_json(self, 500, {"ok": False, "error": str(exc)})
+                        return
+                    _send_json(self, 200, {"ok": True, "config": console.qq_config_view(), "status": status})
                     return
                 if route != "/api/chat":
                     _send_json(self, 404, {"ok": False, "error": "not_found"})
@@ -540,11 +619,20 @@ def serve(
     token: str = "",
     open_browser: bool = False,
     qq_config: Optional[QQConfig] = None,
+    qq_config_path: Optional[str] = None,
 ) -> int:
     """Run the web console until Ctrl+C."""
     if not _is_loopback(host) and not token:
         raise ValueError("绑定非本机地址时必须设置访问 token。")
-    console = WebConsole(model=model, model_path=model_path, token=token)
+    if qq_config is None and qq_config_path:
+        qq_config = QQConfig.load(qq_config_path)
+    console = WebConsole(
+        model=model,
+        model_path=model_path,
+        token=token,
+        qq_config=qq_config,
+        qq_config_path=qq_config_path,
+    )
     server = make_server(console, host=host, port=port)
     if qq_config is not None and qq_config.enabled:
         console.qq = QQBridge(qq_config, model=model, assistant=console.assistant).start()

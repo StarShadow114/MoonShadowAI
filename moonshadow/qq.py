@@ -30,6 +30,7 @@ from .generate import generate
 from .model import NeuralLM
 
 DEFAULT_API_BASE = "http://127.0.0.1:3000"
+DEFAULT_NAPCAT_WEBUI = "http://127.0.0.1:6099/webui"
 TRIGGERS = ("mention", "prefix", "mention_or_prefix", "all")
 _CQ_RE = re.compile(r"\[CQ:[^\]]+\]")
 _AT_CQ_RE = re.compile(r"\[CQ:at,qq=([^,\]]+)[^\]]*\]")
@@ -46,13 +47,11 @@ class QQConfig:
     trigger: str = "mention_or_prefix"
     prefix: str = "/"
     webhook_secret: str = ""
+    napcat_webui: str = DEFAULT_NAPCAT_WEBUI
+    enabled: bool = False
     rate_limit_seconds: float = 0.8
     reply_max_chars: int = 900
     story_tokens: int = 80
-
-    @property
-    def enabled(self) -> bool:
-        return bool(self.api_base.strip())
 
     @classmethod
     def from_values(
@@ -63,6 +62,8 @@ class QQConfig:
         trigger: str = "mention_or_prefix",
         prefix: str = "/",
         webhook_secret: str = "",
+        napcat_webui: str = DEFAULT_NAPCAT_WEBUI,
+        enabled: Any = None,
         rate_limit_seconds: Any = 0.8,
         reply_max_chars: Any = 900,
         story_tokens: Any = 80,
@@ -91,6 +92,7 @@ class QQConfig:
             tokens = max(8, min(400, int(story_tokens)))
         except (TypeError, ValueError):
             tokens = 80
+        active = bool(base) if enabled is None else bool(enabled) and bool(base)
         return cls(
             api_base=base,
             access_token=str(access_token or "").strip(),
@@ -98,9 +100,81 @@ class QQConfig:
             trigger=trigger_value,
             prefix=prefix_value,
             webhook_secret=str(webhook_secret or "").strip(),
+            napcat_webui=str(napcat_webui or DEFAULT_NAPCAT_WEBUI).strip() or DEFAULT_NAPCAT_WEBUI,
+            enabled=active,
             rate_limit_seconds=rate,
             reply_max_chars=max_chars,
             story_tokens=tokens,
+        )
+
+    def public_dict(self) -> Dict[str, Any]:
+        """Safe view for the web console; never includes secrets."""
+        return {
+            "enabled": self.enabled,
+            "api_base": self.api_base,
+            "groups": list(self.groups),
+            "trigger": self.trigger,
+            "prefix": self.prefix,
+            "napcat_webui": self.napcat_webui,
+            "access_token_set": bool(self.access_token),
+            "webhook_secret_set": bool(self.webhook_secret),
+            "rate_limit_seconds": self.rate_limit_seconds,
+            "reply_max_chars": self.reply_max_chars,
+            "story_tokens": self.story_tokens,
+        }
+
+    def save(self, path: str) -> None:
+        """Persist QQ settings; the file contains secrets and must be 600."""
+        import tempfile
+
+        target = os.path.abspath(os.path.expanduser(path))
+        directory = os.path.dirname(target)
+        if directory:
+            os.makedirs(directory, exist_ok=True)
+        payload = {
+            "enabled": self.enabled,
+            "api_base": self.api_base,
+            "access_token": self.access_token,
+            "groups": list(self.groups),
+            "trigger": self.trigger,
+            "prefix": self.prefix,
+            "webhook_secret": self.webhook_secret,
+            "napcat_webui": self.napcat_webui,
+            "rate_limit_seconds": self.rate_limit_seconds,
+            "reply_max_chars": self.reply_max_chars,
+            "story_tokens": self.story_tokens,
+        }
+        fd, temporary = tempfile.mkstemp(prefix=".qq-", suffix=".json", dir=directory or ".")
+        try:
+            with os.fdopen(fd, "w", encoding="utf-8") as handle:
+                json.dump(payload, handle, ensure_ascii=False, indent=2)
+            os.chmod(temporary, 0o600)
+            os.replace(temporary, target)
+        finally:
+            if os.path.exists(temporary):
+                os.unlink(temporary)
+
+    @classmethod
+    def load(cls, path: str, fallback: Optional["QQConfig"] = None) -> Optional["QQConfig"]:
+        try:
+            with open(os.path.expanduser(path), "r", encoding="utf-8") as handle:
+                data = json.load(handle)
+        except (OSError, ValueError):
+            return fallback
+        if not isinstance(data, dict):
+            return fallback
+        return cls.from_values(
+            api_base=data.get("api_base", ""),
+            access_token=data.get("access_token", ""),
+            groups=data.get("groups", ""),
+            trigger=data.get("trigger", "mention_or_prefix"),
+            prefix=data.get("prefix", "/"),
+            webhook_secret=data.get("webhook_secret", ""),
+            napcat_webui=data.get("napcat_webui", DEFAULT_NAPCAT_WEBUI),
+            enabled=data.get("enabled", True),
+            rate_limit_seconds=data.get("rate_limit_seconds", 0.8),
+            reply_max_chars=data.get("reply_max_chars", 900),
+            story_tokens=data.get("story_tokens", 80),
         )
 
 
@@ -238,6 +312,7 @@ class QQBridge:
             "last_error": self.last_error,
             "access_token_set": bool(self.config.access_token),
             "webhook_secret_set": bool(self.config.webhook_secret),
+            "napcat_webui": self.config.napcat_webui,
         }
 
     def webhook_authorized(self, headers: Any) -> bool:

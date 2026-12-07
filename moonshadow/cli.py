@@ -141,6 +141,12 @@ def build_parser() -> argparse.ArgumentParser:
     web_parser.add_argument("--qq-webhook-secret",
                             default=os.environ.get("MOONSHADOW_QQ_WEBHOOK_SECRET", ""),
                             help="optional Bearer secret for the OneBot event callback")
+    web_parser.add_argument("--qq-webui",
+                            default=os.environ.get("MOONSHADOW_NAPCAT_WEBUI", "http://127.0.0.1:6099/webui"),
+                            help="NapCat/LLOneBot WebUI URL used by the QQ login wizard")
+    web_parser.add_argument("--qq-config",
+                            default=os.environ.get("MOONSHADOW_QQ_CONFIG", "configs/qq.json"),
+                            help="saved QQ settings path (secrets, chmod 600)")
 
     # ---------------------------------------------------------------- ingest
     ingest_parser = subparsers.add_parser("ingest", help="opt-in corpus ingest API for chat adapters")
@@ -470,6 +476,7 @@ def command_web(args: argparse.Namespace) -> int:
             trigger=args.qq_trigger,
             prefix=args.qq_prefix,
             webhook_secret=args.qq_webhook_secret,
+            napcat_webui=args.qq_webui,
             rate_limit_seconds=os.environ.get("MOONSHADOW_QQ_RATE_LIMIT", "0.8"),
             reply_max_chars=os.environ.get("MOONSHADOW_QQ_REPLY_CHARS", "900"),
             story_tokens=os.environ.get("MOONSHADOW_QQ_STORY_TOKENS", "80"),
@@ -483,6 +490,7 @@ def command_web(args: argparse.Namespace) -> int:
         token=token,
         open_browser=args.open,
         qq_config=qq_config,
+        qq_config_path=args.qq_config,
     )
 
 
