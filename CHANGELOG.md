@@ -1,5 +1,12 @@
 # Changelog
 
+## v2.4.1-qqbot
+
+- Fix multi-chunk QQ group replies by assigning a unique `msg_seq` per chunk.
+- Log incoming QQ messages and reply failures to the console (`[QQ] ...`) so
+  platform permission/at-mention issues are visible.
+- Document that QQ official group bots only receive @ messages.
+
 ## v2.4.0-qqbot
 
 - Replace the NapCat/OneBot bridge with the QQ official bot SDK (`qq-botpy`).

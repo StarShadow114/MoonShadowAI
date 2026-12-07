@@ -199,6 +199,7 @@ class QQBotService:
         try:
             import botpy
         except Exception as exc:
+            print("[QQ] 处理消息异常：%s" % exc, flush=True)
             self._record_error(exc)
             self.running = False
             return
@@ -251,7 +252,9 @@ class QQBotService:
         try:
             text = _clean_content(getattr(message, "content", "") or "")
             if not text:
+                print("[QQ] 收到 %s 消息，但没有文本内容" % kind, flush=True)
                 return
+            print("[QQ] 收到 %s 消息（%d 字）" % (kind, len(text)), flush=True)
             key = _chat_key(message, kind)
             if self._rate_limited(key):
                 return
@@ -263,13 +266,15 @@ class QQBotService:
             reply = await loop.run_in_executor(None, self._reply_text, text)
             if not reply:
                 return
-            for chunk in self._split_reply(reply):
+            for index, chunk in enumerate(self._split_reply(reply), start=1):
                 try:
-                    await message.reply(content=chunk)
+                    await message.reply(content=chunk, msg_seq=index)
+                    print("[QQ] 回复成功（%d 字）" % len(chunk), flush=True)
                     with self.lock:
                         self.replies += 1
                         self.last_error = ""
                 except Exception as exc:
+                    print("[QQ] 回复失败：%s" % exc, flush=True)
                     self._record_error(exc)
                     break
         except Exception as exc:

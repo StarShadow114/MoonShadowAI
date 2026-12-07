@@ -4,7 +4,7 @@
 
 仓库地址：<https://github.com/StarShadow114/MoonShadowAI-v1-fast>
 
-> **当前分支：`v2`，版本 `v2.4.0-qqbot`。** v2 把自研 GRU 从约 10 万参数扩到
+> **当前分支：`v2`，版本 `v2.4.1-qqbot`。** v2 把自研 GRU 从约 10 万参数扩到
 > 约 57.5 万参数，训练语料从 6.8 万字扩到约 121 万字，并加入 Textual 安装器、
 > 终端界面、语料采集接口、项目自带的 Web 控制台和 QQ 官方机器人控制台。
 > `main` 分支保留 v1.2 轻量版。
@@ -184,7 +184,7 @@ python3 moonshadow.py web
 
 ### 4. 使用方式
 
-- 群聊：@ 机器人；
+- 群聊：**必须 @ 机器人**；QQ 官方平台只推送群 @ 消息，普通群消息不会发给机器人；
 - 私聊：直接发消息；
 - `/help`：能力说明；
 - `/status`：模型和机器人状态；
@@ -409,4 +409,4 @@ CI 不下载语料、不训练模型、不连接真实 QQ。
 代码以 MIT 发布，见 [LICENSE](LICENSE)。语料来源与许可见
 [data/README.md](data/README.md)；第三方说明见 [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md)。
 
-模型名：**MoonShadowAI-v1-fast** · 分支：**v2** · 版本：**v2.4.0-qqbot**。
+模型名：**MoonShadowAI-v1-fast** · 分支：**v2** · 版本：**v2.4.1-qqbot**。
