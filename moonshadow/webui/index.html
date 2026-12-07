@@ -63,7 +63,7 @@
           <span id="connText">连接中…</span>
         </div>
         <div class="side-meta">
-          <span id="versionLabel">v2.3.0</span>
+          <span id="versionLabel">v2.4.0</span>
           <span class="dot-sep">·</span>
           <span>本地运行</span>
         </div>
@@ -188,97 +188,59 @@
 
       <section class="view" id="view-qq" aria-labelledby="viewTitle">
         <div class="stats-grid">
-          <div class="stat-card"><span>QQ 桥</span><strong id="qqState">—</strong><small id="qqStateHint">检查中…</small></div>
-          <div class="stat-card"><span>收到事件</span><strong id="qqEvents">—</strong><small>条</small></div>
-          <div class="stat-card"><span>已回复</span><strong id="qqReplies">—</strong><small>条消息</small></div>
-          <div class="stat-card"><span>机器人 QQ</span><strong id="qqSelfId">—</strong><small>OneBot login</small></div>
+          <div class="stat-card"><span>QQ 机器人</span><strong id="qqState">—</strong><small id="qqStateHint">检查中…</small></div>
+          <div class="stat-card"><span>收到消息</span><strong id="qqEvents">—</strong><small>条</small></div>
+          <div class="stat-card"><span>已回复</span><strong id="qqReplies">—</strong><small>条</small></div>
+          <div class="stat-card"><span>AppID</span><strong id="qqSelfId">—</strong><small>QQ 开放平台</small></div>
         </div>
 
         <div class="grid-2">
           <div class="card">
-            <div class="card-head"><h2>登录 QQ</h2><span class="tag">NapCat</span></div>
-            <p class="card-note">网页控制台不直接接管 QQ 登录。先在 NapCat 的登录页扫码，再回到这里连接 OneBot；登录和扫码都在本机完成。</p>
+            <div class="card-head"><h2>QQ 官方机器人</h2><span class="tag">qq-botpy</span></div>
+            <p class="card-note">使用 QQ 开放平台机器人，不再是 NapCat/OneBot。机器人和控制台共用当前端口，机器人通过 WebSocket 出站连接，不额外开端口。</p>
 
             <label class="form-field">
-              <span>NapCat WebUI 地址</span>
-              <input id="qqWebuiUrl" type="url" value="http://127.0.0.1:6099/webui" placeholder="http://127.0.0.1:6099/webui" autocomplete="off" spellcheck="false">
+              <span>AppID</span>
+              <input id="qqAppIdInput" type="text" placeholder="QQ 开放平台机器人 AppID" autocomplete="off" spellcheck="false">
             </label>
             <label class="form-field">
-              <span>WebUI 访问 token</span>
-              <input id="qqWebuiToken" type="password" placeholder="NapCat 启动日志里 webui?token=... 的 token" autocomplete="new-password">
+              <span>AppSecret</span>
+              <input id="qqAppSecretInput" type="password" placeholder="留空表示不修改已保存的 Secret" autocomplete="new-password">
             </label>
-
-            <div class="button-row">
-              <button class="primary-btn" id="qqOpenLogin" type="button">打开扫码登录页</button>
-              <button class="copy-btn" id="qqCopyLogin" type="button">复制链接</button>
-            </div>
-            <p class="form-status" id="qqLoginHint">点击后会在新标签页打开 NapCat，用手机 QQ 扫码登录。</p>
-
-            <ol class="step-list">
-              <li>启动 NapCat，确认它已经在 6099 端口打开 WebUI。</li>
-              <li>点“打开扫码登录页”，用手机 QQ 扫码并完成登录。</li>
-              <li>在 NapCat 里新建并启用 HTTP API（默认 3000）和 HTTP 事件上报。</li>
-              <li>回到右侧填写 OneBot 地址和 token，点“保存并连接”。</li>
-            </ol>
-            <p class="privacy-note">NapCat 由你自行安装；本项目不接收 QQ 密码、不保存 QQ 登录令牌。</p>
-          </div>
-
-          <div class="card">
-            <div class="card-head">
-              <h2>连接 OneBot</h2>
-              <span class="tag" id="qqConfigBadge">未连接</span>
-            </div>
-
+            <label class="check-row">
+              <input id="qqSandbox" type="checkbox">
+              <span>使用 QQ 沙箱环境</span>
+            </label>
             <label class="check-row">
               <input id="qqEnabled" type="checkbox">
-              <span>启用 QQ 桥（保存后立即生效）</span>
+              <span>启用 QQ 机器人（保存后立即连接）</span>
             </label>
-
-            <div class="form-grid">
-              <label class="form-field">
-                <span>OneBot API 地址</span>
-                <input id="qqApiInput" type="url" placeholder="http://127.0.0.1:3000" autocomplete="off" spellcheck="false">
-              </label>
-              <label class="form-field">
-                <span>OneBot access token</span>
-                <input id="qqTokenInput" type="password" placeholder="留空表示不修改已保存的 token" autocomplete="new-password">
-              </label>
-              <label class="form-field">
-                <span>群白名单</span>
-                <input id="qqGroupsInput" type="text" placeholder="123456789,987654321（留空 = 所有群）" autocomplete="off" spellcheck="false">
-              </label>
-              <label class="form-field">
-                <span>群聊触发</span>
-                <select id="qqTriggerInput">
-                  <option value="mention_or_prefix">@ 或指令前缀</option>
-                  <option value="mention">仅 @ 机器人</option>
-                  <option value="prefix">仅指令前缀</option>
-                  <option value="all">所有群消息</option>
-                </select>
-              </label>
-              <label class="form-field">
-                <span>指令前缀</span>
-                <input id="qqPrefixInput" type="text" maxlength="8" value="/" autocomplete="off">
-              </label>
-              <label class="form-field">
-                <span>事件回调 secret（可选）</span>
-                <input id="qqSecretInput" type="password" placeholder="留空表示不修改" autocomplete="new-password">
-              </label>
-            </div>
 
             <div class="button-row">
               <button class="primary-btn" id="qqSave" type="button">保存并连接</button>
-              <button class="text-btn" id="qqDisable" type="button">停止 QQ 桥</button>
+              <button class="text-btn" id="qqDisable" type="button">停止 QQ 机器人</button>
               <button class="text-btn" id="qqRefresh" type="button">刷新状态</button>
             </div>
             <p class="form-status" id="qqFormStatus"></p>
 
             <dl class="detail-list">
-              <div><dt>事件回调</dt><dd id="qqWebhook">—</dd></div>
-              <div><dt>最近事件</dt><dd id="qqLastEvent">—</dd></div>
+              <div><dt>依赖</dt><dd id="qqDependency">—</dd></div>
+              <div><dt>最近消息</dt><dd id="qqLastEvent">—</dd></div>
               <div><dt>最近错误</dt><dd id="qqLastError">—</dd></div>
             </dl>
-            <p class="card-note">这些设置会保存到 <code>configs/qq.json</code>（仅本机，600 权限）。</p>
+            <p class="card-note">配置保存在 <code>configs/qq.json</code>（仅本机，600 权限，不入 git）。</p>
+          </div>
+
+          <div class="card">
+            <div class="card-head"><h2>申请与接入</h2><span class="tag">官方</span></div>
+            <p class="card-note">如果没有 AppID/AppSecret，需要先到 QQ 开放平台申请机器人。流程和 AstrBot 的 QQ 官方机器人配置一致。</p>
+            <ol class="step-list">
+              <li>打开 <a href="https://q.qq.com/" target="_blank" rel="noopener noreferrer">q.qq.com</a>，创建机器人应用。</li>
+              <li>在“开发设置”里复制 AppID 和 AppSecret。</li>
+              <li>按需在沙箱环境测试；正式发布前完成平台审核。</li>
+              <li>回到左侧填写并保存，机器人会通过同一个 Web 控制台连接。</li>
+            </ol>
+            <p class="privacy-note">AppSecret 只保存在本机 configs/qq.json；网页接口不会回传明文。QQ 官方机器人需要平台申请和审核，项目不绕过平台流程。</p>
           </div>
         </div>
       </section>
@@ -355,6 +317,7 @@
               <div><dt>许可</dt><dd>MIT</dd></div>
               <div><dt>依赖</dt><dd>核心仅标准库</dd></div>
             </dl>
+            <div class="button-row"><a class="primary-btn" href="/qq">打开 QQ 控制台</a></div>
           </div>
           <div class="card">
             <div class="card-head"><h2>当前指令能力</h2><span class="tag" id="aboutEngine">—</span></div>
@@ -368,9 +331,9 @@
             <div><code>GET /api/status</code><span>模型、后端、引擎信息</span></div>
             <div><code>POST /api/chat</code><span>聊天；默认 NDJSON 流式返回</span></div>
             <div><code>GET /api/corpus</code><span>语料采集统计</span></div>
-            <div><code>GET /api/qq/status</code><span>OneBot 连接与事件状态</span></div>
+            <div><code>GET /api/qq/status</code><span>QQ 官方机器人状态</span></div>
             <div><code>GET/POST /api/qq/config</code><span>QQ 配置与热启动</span></div>
-            <div><code>POST /onebot/event</code><span>OneBot 11 事件回调</span></div>
+            <div><code>GET /qq</code><span>QQ 控制台同端口入口</span></div>
             <div><code>GET /api/health</code><span>健康检查</span></div>
           </div>
           <p class="card-note">`POST /api/chat` 传 <code>"stream": false</code> 可获得普通 JSON，方便外部 bot 适配器调用。</p>

@@ -3,7 +3,6 @@
 
   const STORAGE_KEY = "moonshadow.console.v1";
   const TOKEN_KEY = "moonshadow.console.token";
-  const NAPCAT_TOKEN_KEY = "moonshadow.napcat.token";
   const MAX_MESSAGES = 60;
   const DEFAULT_SETTINGS = {
     temperature: 0.8,
@@ -14,7 +13,7 @@
   };
   const VIEW_META = {
     chat: ["对话", "本地小模型，也可以很好用"],
-    qq: ["QQ", "OneBot 11 / NapCat 接入"],
+    qq: ["QQ", "官方机器人控制台"],
     model: ["模型", "检查点、参数和训练信息"],
     corpus: ["语料", "可选的、明确同意的聊天语料"],
     about: ["关于", "项目信息与本机 API"],
@@ -123,6 +122,9 @@
       const clean = window.location.pathname + (params.toString() ? "?" + params.toString() : "");
       window.history.replaceState({}, "", clean);
     }
+
+    const initialView = params.get("view") || (window.location.hash || "").replace(/^#/, "");
+    if (VIEW_META[initialView]) switchView(initialView);
 
     loadStatus();
     loadCorpus();
@@ -260,12 +262,9 @@
       loadQQStatus();
       loadQQConfig(true);
     });
-    $("qqOpenLogin").addEventListener("click", openNapcatLogin);
-    $("qqCopyLogin").addEventListener("click", copyNapcatLogin);
     $("qqSave").addEventListener("click", () => saveQQConfig());
     $("qqDisable").addEventListener("click", () => saveQQConfig(false));
     document.querySelectorAll("#view-qq input, #view-qq select").forEach((field) => {
-      if (field.id === "qqWebuiToken") return;
       field.addEventListener("input", () => { state.qqDirty = true; });
       field.addEventListener("change", () => { state.qqDirty = true; });
     });
@@ -484,6 +483,7 @@
   async function loadQQConfig(force) {
     try {
       const data = await apiJSON("/api/qq/config");
+      state.qqConfig = data;
       state.qqConfigLoaded = true;
       if (force || !state.qqDirty) renderQQConfig(data);
     } catch (error) {
@@ -493,22 +493,13 @@
 
   function renderQQConfig(data) {
     const config = data || {};
-    $("qqWebuiUrl").value = config.napcat_webui || "http://127.0.0.1:6099/webui";
-    $("qqWebuiToken").value = safeStorageGet(NAPCAT_TOKEN_KEY, "");
+    $("qqAppIdInput").value = config.app_id || "";
+    $("qqAppSecretInput").value = "";
+    $("qqAppSecretInput").placeholder = config.app_secret_set
+      ? "已保存，留空不修改"
+      : "QQ 开放平台 AppSecret";
+    $("qqSandbox").checked = Boolean(config.sandbox);
     $("qqEnabled").checked = Boolean(config.enabled);
-    $("qqApiInput").value = config.api_base || "";
-    $("qqGroupsInput").value = (config.groups || []).join(",");
-    $("qqTriggerInput").value = config.trigger || "mention_or_prefix";
-    $("qqPrefixInput").value = config.prefix || "/";
-    $("qqTokenInput").value = "";
-    $("qqTokenInput").placeholder = config.access_token_set
-      ? "已保存，留空不修改"
-      : "OneBot access token（可留空）";
-    $("qqSecretInput").value = "";
-    $("qqSecretInput").placeholder = config.webhook_secret_set
-      ? "已保存，留空不修改"
-      : "留空表示不修改";
-    $("qqConfigBadge").textContent = config.enabled ? "已保存" : "未启用";
     state.qqDirty = false;
   }
 
@@ -520,82 +511,42 @@
 
   function renderQQ(data) {
     const enabled = Boolean(data.enabled);
+    const running = Boolean(data.running);
     const connected = Boolean(data.connected);
-    $("qqState").textContent = enabled ? (connected ? "已连接" : "等待中") : "未启用";
-    $("qqStateHint").textContent = enabled
-      ? (connected ? "OneBot API 可达" : "等待登录或连接")
-      : "在右侧保存并连接";
-    $("qqConfigBadge").textContent = enabled ? (connected ? "已连接" : "已启用") : "未启用";
+    const installed = Boolean(data.dependencies_installed);
+    $("qqState").textContent = !enabled
+      ? "未启用"
+      : connected ? "已连接" : running ? "连接中" : "待连接";
+    $("qqStateHint").textContent = !installed
+      ? "缺少 qq-botpy"
+      : connected ? "QQ 官方机器人在线" : "保存后通过 WebSocket 连接";
     $("qqEvents").textContent = formatNumber(data.events);
     $("qqReplies").textContent = formatNumber(data.replies);
-    $("qqSelfId").textContent = data.self_id || "—";
-    const webhook = window.location.origin + (data.webhook_path || "/onebot/event");
-    $("qqWebhook").textContent = webhook;
-    $("qqWebhook").title = webhook;
-    $("qqWebhook").dataset.copy = webhook;
+    $("qqSelfId").textContent = data.app_id || "—";
+    $("qqDependency").textContent = installed ? "qq-botpy 已安装" : "qq-botpy 未安装";
     $("qqLastEvent").textContent = data.last_event_at
-      ? (data.last_event_type || "event") + " · " + formatDate(data.last_event_at)
+      ? (data.last_event_type || "message") + " · " + formatDate(data.last_event_at)
       : "—";
     $("qqLastError").textContent = data.last_error || "无";
     $("qqLastError").title = data.last_error || "";
-    if (data.napcat_webui && !state.qqDirty) {
-      $("qqWebuiUrl").value = data.napcat_webui;
-    }
-  }
-
-  function napcatLoginUrl() {
-    const raw = $("qqWebuiUrl").value.trim() || "http://127.0.0.1:6099/webui";
-    let url;
-    try {
-      url = new URL(raw, window.location.origin);
-    } catch (error) {
-      return null;
-    }
-    const token = $("qqWebuiToken").value.trim();
-    if (token) url.searchParams.set("token", token);
-    return url.toString();
-  }
-
-  function openNapcatLogin() {
-    const url = napcatLoginUrl();
-    if (!url) {
-      setQQFormStatus("NapCat WebUI 地址格式不正确。", true);
-      return;
-    }
-    safeStorageSet(NAPCAT_TOKEN_KEY, $("qqWebuiToken").value.trim());
-    window.open(url, "_blank", "noopener,noreferrer");
-    $("qqLoginHint").textContent = "已打开 NapCat 登录页。扫码登录后，回到这里保存 OneBot 配置。";
-  }
-
-  async function copyNapcatLogin() {
-    const url = napcatLoginUrl();
-    if (!url) {
-      setQQFormStatus("NapCat WebUI 地址格式不正确。", true);
-      return;
-    }
-    safeStorageSet(NAPCAT_TOKEN_KEY, $("qqWebuiToken").value.trim());
-    await copyText(url);
   }
 
   async function saveQQConfig(enabledOverride) {
     const enabled = enabledOverride === undefined
       ? $("qqEnabled").checked
       : Boolean(enabledOverride);
-    const apiBase = $("qqApiInput").value.trim();
-    if (enabled && !apiBase) {
-      setQQFormStatus("启用 QQ 桥前需要填写 OneBot API 地址。", true);
-      $("qqApiInput").focus();
+    const appId = $("qqAppIdInput").value.trim();
+    const secret = $("qqAppSecretInput").value;
+    const hasSavedSecret = Boolean(state.qqConfig && state.qqConfig.app_secret_set);
+    if (enabled && (!appId || (!secret && !hasSavedSecret))) {
+      setQQFormStatus("启用 QQ 机器人前需要填写 AppID 和 AppSecret。", true);
       return;
     }
     const payload = {
       enabled,
-      api_base: apiBase,
-      access_token: $("qqTokenInput").value,
-      groups: $("qqGroupsInput").value,
-      trigger: $("qqTriggerInput").value,
-      prefix: $("qqPrefixInput").value || "/",
-      webhook_secret: $("qqSecretInput").value,
-      napcat_webui: $("qqWebuiUrl").value.trim(),
+      app_id: appId,
+      app_secret: secret,
+      sandbox: $("qqSandbox").checked,
     };
     $("qqSave").disabled = true;
     setQQFormStatus(enabled ? "正在保存并连接…" : "正在停止…");
@@ -605,11 +556,17 @@
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(payload),
       });
+      state.qqConfig = result.config || {};
       state.qqDirty = false;
       renderQQConfig(result.config || {});
-      renderQQ(result.status || {});
-      setQQFormStatus(enabled ? "已保存，QQ 桥已启动。" : "已停止 QQ 桥。");
-      showToast(enabled ? "QQ 配置已保存" : "QQ 桥已停止");
+      const status = result.status || {};
+      renderQQ(status);
+      if (enabled && status.dependencies_installed === false) {
+        setQQFormStatus("已保存，但未安装 qq-botpy：python3 -m pip install qq-botpy", true);
+      } else {
+        setQQFormStatus(enabled ? "已保存，QQ 官方机器人已启动。" : "已停止 QQ 机器人。");
+      }
+      showToast(enabled ? "QQ 机器人已保存" : "QQ 机器人已停止");
       loadQQStatus();
     } catch (error) {
       if (error.status !== 401) setQQFormStatus("保存失败：" + error.message, true);

@@ -30,7 +30,7 @@ from . import __version__, backend
 from .assistant import CAPABILITIES, create_assistant
 from .generate import generate
 from .model import NeuralLM
-from .qq import QQBridge, QQConfig
+from .qqbot import QQBotConfig, QQBotService, botpy_available
 
 WEB_ROOT = Path(__file__).resolve().parent / "webui"
 DEFAULT_HOST = "127.0.0.1"
@@ -157,8 +157,8 @@ class WebConsole:
         token: str = "",
         assistant: Any = None,
         corpus_path: str = DEFAULT_CORPUS,
-        qq: Optional[QQBridge] = None,
-        qq_config: Optional[QQConfig] = None,
+        qq: Optional[QQBotService] = None,
+        qq_config: Optional[QQBotConfig] = None,
         qq_config_path: Optional[str] = None,
     ):
         self.model = model
@@ -223,70 +223,59 @@ class WebConsole:
         else:
             data = {
                 "enabled": False,
+                "configured": False,
                 "connected": False,
-                "api_base": "",
-                "webhook_path": "/onebot/event",
-                "trigger": "mention_or_prefix",
-                "prefix": "/",
-                "groups": [],
-                "self_id": "",
+                "running": False,
+                "app_id": "",
+                "app_secret_set": False,
+                "sandbox": False,
+                "dependencies_installed": botpy_available(),
+                "dependency": "qq-botpy",
                 "events": 0,
                 "replies": 0,
                 "errors": 0,
                 "last_event_at": None,
                 "last_event_type": "",
-                "last_error": "",
-                "access_token_set": False,
-                "webhook_secret_set": False,
-                "napcat_webui": QQConfig.from_values().napcat_webui,
+                "last_error": "" if botpy_available() else "未安装 qq-botpy，请运行：python3 -m pip install qq-botpy",
             }
         if self.qq_config is not None:
             data.update(self.qq_config.public_dict())
             if self.qq is None:
                 data["enabled"] = False
                 data["connected"] = False
-                data["webhook_path"] = "/onebot/event"
+                data["running"] = False
         return data
 
     def qq_config_view(self) -> Dict[str, Any]:
         if self.qq_config is not None:
             return self.qq_config.public_dict()
-        return QQConfig.from_values().public_dict()
+        return QQBotConfig.from_values().public_dict()
 
     def configure_qq(self, payload: Dict[str, Any]) -> Dict[str, Any]:
         if not isinstance(payload, dict):
             raise ValueError("QQ 配置格式错误。")
         current = self.qq_config
-        api_base = str(payload.get("api_base", current.api_base if current else "") or "").strip()
-        groups_value = payload.get("groups", current.groups if current else "")
-        trigger = payload.get("trigger", current.trigger if current else "mention_or_prefix")
-        prefix = payload.get("prefix", current.prefix if current else "/")
-        napcat_webui = payload.get("napcat_webui", current.napcat_webui if current else "")
-        enabled = bool(payload.get("enabled", True))
-        if enabled and not api_base:
-            raise ValueError("启用 QQ 桥前需要填写 OneBot API 地址。")
-        token_value = payload.get("access_token")
-        if token_value is None or str(token_value) == "":
-            access_token = current.access_token if current else ""
-        else:
-            access_token = str(token_value)
-        secret_value = payload.get("webhook_secret")
+        app_id = str(payload.get("app_id", current.app_id if current else "") or "").strip()
+        secret_value = payload.get("app_secret")
         if secret_value is None or str(secret_value) == "":
-            webhook_secret = current.webhook_secret if current else ""
+            app_secret = current.app_secret if current else ""
         else:
-            webhook_secret = str(secret_value)
-        new_config = QQConfig.from_values(
-            api_base=api_base,
-            access_token=access_token,
-            groups=groups_value,
-            trigger=trigger,
-            prefix=prefix,
-            webhook_secret=webhook_secret,
-            napcat_webui=napcat_webui,
+            app_secret = str(secret_value)
+        sandbox = bool(payload.get("sandbox", current.sandbox if current else False))
+        enabled = bool(payload.get("enabled", True))
+        if enabled and not (app_id and app_secret):
+            raise ValueError("启用 QQ 官方机器人前需要填写 AppID 和 AppSecret。")
+        new_config = QQBotConfig.from_values(
+            app_id=app_id,
+            app_secret=app_secret,
+            sandbox=sandbox,
             enabled=enabled,
         )
+        old = self.qq
+        if old is not None:
+            old.stop()
         if new_config.enabled:
-            self.qq = QQBridge(new_config, model=self.model, assistant=self.assistant).start()
+            self.qq = QQBotService(new_config, model=self.model, assistant=self.assistant).start()
         else:
             self.qq = None
         self.qq_config = new_config
@@ -494,6 +483,16 @@ class WebConsole:
                     self.send_response(204)
                     self.end_headers()
                     return
+                if route in ("/qq", "/qq/"):
+                    target = "/?view=qq"
+                    supplied = query.get("token", [""])
+                    if isinstance(supplied, list) and supplied and supplied[0]:
+                        target += "&token=" + urllib.parse.quote(str(supplied[0]))
+                    self.send_response(302)
+                    self.send_header("Location", target)
+                    self.send_header("Content-Length", "0")
+                    self.end_headers()
+                    return
                 if route == "/api/health":
                     _send_json(self, 200, {
                         "ok": True,
@@ -526,24 +525,6 @@ class WebConsole:
 
             def do_POST(self):
                 route, query = self._route()
-                if route == "/onebot/event":
-                    if console.qq is None:
-                        _send_json(self, 404, {"ok": False, "error": "qq_disabled"})
-                        return
-                    if not console.qq.webhook_authorized(self.headers):
-                        _send_json(self, 401, {"ok": False, "error": "unauthorized"})
-                        return
-                    payload = _read_json(self)
-                    if payload is None:
-                        _send_json(self, 400, {"ok": False, "error": "invalid_json"})
-                        return
-                    try:
-                        sent = console.qq.handle_event(payload)
-                    except Exception as exc:
-                        _send_json(self, 500, {"ok": False, "error": str(exc)})
-                        return
-                    _send_json(self, 200, {"ok": True, "sent": sent})
-                    return
                 if route == "/api/qq/config":
                     if not console._authorized(self, query):
                         _send_json(self, 401, {"ok": False, "error": "unauthorized"})
@@ -618,14 +599,14 @@ def serve(
     port: int = DEFAULT_PORT,
     token: str = "",
     open_browser: bool = False,
-    qq_config: Optional[QQConfig] = None,
+    qq_config: Optional[QQBotConfig] = None,
     qq_config_path: Optional[str] = None,
 ) -> int:
     """Run the web console until Ctrl+C."""
     if not _is_loopback(host) and not token:
         raise ValueError("绑定非本机地址时必须设置访问 token。")
     if qq_config is None and qq_config_path:
-        qq_config = QQConfig.load(qq_config_path)
+        qq_config = QQBotConfig.load(qq_config_path)
     console = WebConsole(
         model=model,
         model_path=model_path,
@@ -635,7 +616,7 @@ def serve(
     )
     server = make_server(console, host=host, port=port)
     if qq_config is not None and qq_config.enabled:
-        console.qq = QQBridge(qq_config, model=model, assistant=console.assistant).start()
+        console.qq = QQBotService(qq_config, model=model, assistant=console.assistant).start()
     actual_port = server.server_address[1]
     url_host = host
     if url_host in ("0.0.0.0", "::"):
@@ -650,10 +631,10 @@ def serve(
     print("  引擎   : %s" % console.assistant.describe())
     print("  后端   : %s" % backend.backend_name())
     if console.qq is not None:
-        print("  QQ     : %s" % console.qq.config.api_base)
-        print("  回调   : %sonebot/event" % url.split("?")[0])
+        print("  QQ     : 官方机器人 AppID %s" % (console.qq.config.app_id or "(未配置)"))
+        print("  状态   : %s" % ("连接中" if console.qq.running else "未连接"))
     else:
-        print("  QQ     : 未启用（--qq-api 或 --qq 开启）")
+        print("  QQ     : 未启用（在 Web 控制台 QQ 页签配置）")
     if token:
         print("  访问   : 已启用 token（URL 已附带；也可手动填写）")
     print("按 Ctrl+C 停止。")

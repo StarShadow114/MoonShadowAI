@@ -128,22 +128,14 @@ def build_parser() -> argparse.ArgumentParser:
                             help="access token; required when binding a non-loopback host")
     web_parser.add_argument("--open", action="store_true", help="open the console in a browser")
     web_parser.add_argument("--qq", action="store_true",
-                            help="enable the OneBot 11 QQ bridge (default API: 127.0.0.1:3000)")
-    web_parser.add_argument("--qq-api", default=os.environ.get("MOONSHADOW_QQ_API_BASE", ""),
-                            help="OneBot 11 HTTP API base, e.g. http://127.0.0.1:3000")
-    web_parser.add_argument("--qq-token", default=os.environ.get("MOONSHADOW_QQ_ACCESS_TOKEN", ""),
-                            help="OneBot HTTP API access token")
-    web_parser.add_argument("--qq-groups", default=os.environ.get("MOONSHADOW_QQ_GROUPS", ""),
-                            help="comma-separated group allowlist (empty = all groups)")
-    web_parser.add_argument("--qq-trigger", default=os.environ.get("MOONSHADOW_QQ_TRIGGER", "mention_or_prefix"),
-                            choices=["mention", "prefix", "mention_or_prefix", "all"])
-    web_parser.add_argument("--qq-prefix", default=os.environ.get("MOONSHADOW_QQ_PREFIX", "/"))
-    web_parser.add_argument("--qq-webhook-secret",
-                            default=os.environ.get("MOONSHADOW_QQ_WEBHOOK_SECRET", ""),
-                            help="optional Bearer secret for the OneBot event callback")
-    web_parser.add_argument("--qq-webui",
-                            default=os.environ.get("MOONSHADOW_NAPCAT_WEBUI", "http://127.0.0.1:6099/webui"),
-                            help="NapCat/LLOneBot WebUI URL used by the QQ login wizard")
+                            help="enable QQ official bot (qq-botpy) if credentials are saved")
+    web_parser.add_argument("--qq-appid", default=os.environ.get("MOONSHADOW_QQ_APPID", ""),
+                            help="QQ Open Platform AppID")
+    web_parser.add_argument("--qq-secret", default=os.environ.get("MOONSHADOW_QQ_SECRET", ""),
+                            help="QQ Open Platform AppSecret")
+    web_parser.add_argument("--qq-sandbox", action="store_true",
+                            default=os.environ.get("MOONSHADOW_QQ_SANDBOX", "").lower() in ("1", "true", "yes", "on"),
+                            help="connect to the QQ sandbox environment")
     web_parser.add_argument("--qq-config",
                             default=os.environ.get("MOONSHADOW_QQ_CONFIG", "configs/qq.json"),
                             help="saved QQ settings path (secrets, chmod 600)")
@@ -462,24 +454,19 @@ def command_web(args: argparse.Namespace) -> int:
         print("远程访问已启用，自动生成 token: %s" % token)
     model = _load_model(args.model)
 
-    from .qq import DEFAULT_API_BASE, QQConfig
+    from .qqbot import QQBotConfig
 
-    qq_api = (args.qq_api or "").strip()
-    if not qq_api and args.qq:
-        qq_api = DEFAULT_API_BASE
     qq_config = None
-    if qq_api:
-        qq_config = QQConfig.from_values(
-            api_base=qq_api,
-            access_token=args.qq_token,
-            groups=args.qq_groups,
-            trigger=args.qq_trigger,
-            prefix=args.qq_prefix,
-            webhook_secret=args.qq_webhook_secret,
-            napcat_webui=args.qq_webui,
-            rate_limit_seconds=os.environ.get("MOONSHADOW_QQ_RATE_LIMIT", "0.8"),
-            reply_max_chars=os.environ.get("MOONSHADOW_QQ_REPLY_CHARS", "900"),
-            story_tokens=os.environ.get("MOONSHADOW_QQ_STORY_TOKENS", "80"),
+    qq_app_id = (args.qq_appid or "").strip()
+    qq_secret = (args.qq_secret or "").strip()
+    if qq_app_id or qq_secret:
+        if not (qq_app_id and qq_secret):
+            raise ValueError("--qq-appid 和 --qq-secret 必须同时提供。")
+        qq_config = QQBotConfig.from_values(
+            app_id=qq_app_id,
+            app_secret=qq_secret,
+            sandbox=args.qq_sandbox,
+            enabled=True,
         )
 
     return serve(

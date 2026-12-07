@@ -1,0 +1,380 @@
+"""QQ official bot adapter built on qq-botpy.
+
+Unlike the removed OneBot/NapCat bridge, this module talks to the QQ Open
+Platform through qq-botpy's outbound WebSocket. It does not open a second port:
+the QQ console lives in the same web server as MoonShadow.
+
+The botpy dependency is optional. If it is missing, the web console still starts
+and shows an install hint instead of crashing.
+"""
+
+from __future__ import annotations
+
+import asyncio
+import importlib.util
+import json
+import os
+import re
+import tempfile
+import threading
+import time
+from dataclasses import dataclass
+from typing import Any, Dict, List, Optional
+
+from . import __version__, backend
+from .assistant import CAPABILITIES, create_assistant
+from .generate import generate
+from .model import NeuralLM
+
+DEFAULT_CONFIG_PATH = "configs/qq.json"
+_MENTION_RE = re.compile(r"<@!?[0-9A-Za-z_-]+>")
+
+
+@dataclass
+class QQBotConfig:
+    app_id: str = ""
+    app_secret: str = ""
+    sandbox: bool = False
+    enabled: bool = False
+    rate_limit_seconds: float = 0.8
+    reply_max_chars: int = 900
+    story_tokens: int = 80
+
+    @property
+    def configured(self) -> bool:
+        return bool(self.app_id.strip() and self.app_secret.strip())
+
+    @classmethod
+    def from_values(
+        cls,
+        app_id: str = "",
+        app_secret: str = "",
+        sandbox: Any = False,
+        enabled: Any = None,
+        rate_limit_seconds: Any = 0.8,
+        reply_max_chars: Any = 900,
+        story_tokens: Any = 80,
+    ) -> "QQBotConfig":
+        app_id_value = str(app_id or "").strip()
+        secret_value = str(app_secret or "").strip()
+        active = bool(app_id_value and secret_value) if enabled is None else bool(enabled) and bool(app_id_value and secret_value)
+        try:
+            rate = max(0.0, min(30.0, float(rate_limit_seconds)))
+        except (TypeError, ValueError):
+            rate = 0.8
+        try:
+            chars = max(200, min(2000, int(reply_max_chars)))
+        except (TypeError, ValueError):
+            chars = 900
+        try:
+            tokens = max(8, min(400, int(story_tokens)))
+        except (TypeError, ValueError):
+            tokens = 80
+        return cls(
+            app_id=app_id_value,
+            app_secret=secret_value,
+            sandbox=bool(sandbox),
+            enabled=active,
+            rate_limit_seconds=rate,
+            reply_max_chars=chars,
+            story_tokens=tokens,
+        )
+
+    def public_dict(self) -> Dict[str, Any]:
+        return {
+            "enabled": self.enabled,
+            "configured": self.configured,
+            "app_id": self.app_id,
+            "app_secret_set": bool(self.app_secret),
+            "sandbox": self.sandbox,
+            "rate_limit_seconds": self.rate_limit_seconds,
+            "reply_max_chars": self.reply_max_chars,
+            "story_tokens": self.story_tokens,
+        }
+
+    def save(self, path: str) -> None:
+        target = os.path.abspath(os.path.expanduser(path))
+        directory = os.path.dirname(target)
+        if directory:
+            os.makedirs(directory, exist_ok=True)
+        payload = {
+            "enabled": self.enabled,
+            "app_id": self.app_id,
+            "app_secret": self.app_secret,
+            "sandbox": self.sandbox,
+            "rate_limit_seconds": self.rate_limit_seconds,
+            "reply_max_chars": self.reply_max_chars,
+            "story_tokens": self.story_tokens,
+        }
+        fd, temporary = tempfile.mkstemp(prefix=".qq-", suffix=".json", dir=directory or ".")
+        try:
+            with os.fdopen(fd, "w", encoding="utf-8") as handle:
+                json.dump(payload, handle, ensure_ascii=False, indent=2)
+            os.chmod(temporary, 0o600)
+            os.replace(temporary, target)
+        finally:
+            if os.path.exists(temporary):
+                os.unlink(temporary)
+
+    @classmethod
+    def load(cls, path: str, fallback: Optional["QQBotConfig"] = None) -> Optional["QQBotConfig"]:
+        try:
+            with open(os.path.expanduser(path), "r", encoding="utf-8") as handle:
+                data = json.load(handle)
+        except (OSError, ValueError):
+            return fallback
+        if not isinstance(data, dict):
+            return fallback
+        return cls.from_values(
+            app_id=data.get("app_id", ""),
+            app_secret=data.get("app_secret", ""),
+            sandbox=data.get("sandbox", False),
+            enabled=data.get("enabled", True),
+            rate_limit_seconds=data.get("rate_limit_seconds", 0.8),
+            reply_max_chars=data.get("reply_max_chars", 900),
+            story_tokens=data.get("story_tokens", 80),
+        )
+
+
+def botpy_available() -> bool:
+    return importlib.util.find_spec("botpy") is not None
+
+
+class QQBotService:
+    """Run a qq-botpy client in a background thread and expose status to the web UI."""
+
+    def __init__(
+        self,
+        config: QQBotConfig,
+        model: Optional[NeuralLM] = None,
+        assistant: Any = None,
+    ):
+        self.config = config
+        self.model = model
+        self.assistant = assistant if assistant is not None else create_assistant()
+        self.lock = threading.Lock()
+        self._thread: Optional[threading.Thread] = None
+        self._loop: Optional[asyncio.AbstractEventLoop] = None
+        self.client: Any = None
+        self.running = False
+        self.connected = False
+        self.events = 0
+        self.replies = 0
+        self.errors = 0
+        self.last_event_at = 0.0
+        self.last_event_type = ""
+        self.last_error = ""
+        self._last_reply_at: Dict[str, float] = {}
+
+    # ------------------------------------------------------------------
+    # Lifecycle / status
+    # ------------------------------------------------------------------
+
+    def start(self) -> "QQBotService":
+        if not self.config.enabled or not self.config.configured:
+            return self
+        if self.running:
+            return self
+        if not botpy_available():
+            self._record_error("未安装 qq-botpy。请运行：python3 -m pip install qq-botpy")
+            return self
+        self.running = True
+        self._thread = threading.Thread(target=self._run, daemon=True, name="moonshadow-qqbot")
+        self._thread.start()
+        return self
+
+    def stop(self) -> None:
+        client = self.client
+        loop = self._loop
+        if client is not None and loop is not None and loop.is_running():
+            try:
+                future = asyncio.run_coroutine_threadsafe(client.close(), loop)
+                future.result(timeout=3)
+            except Exception as exc:
+                self._record_error(exc)
+        self.running = False
+        self.connected = False
+
+    def _run(self) -> None:
+        try:
+            import botpy
+        except Exception as exc:
+            self._record_error(exc)
+            self.running = False
+            return
+        loop = asyncio.new_event_loop()
+        asyncio.set_event_loop(loop)
+        self._loop = loop
+        service = self
+
+        class Client(botpy.Client):
+            async def on_ready(self):
+                service.connected = True
+                service.last_error = ""
+
+            async def on_at_message_create(self, message):
+                await service._handle(message, "guild")
+
+            async def on_group_at_message_create(self, message):
+                await service._handle(message, "group")
+
+            async def on_c2c_message_create(self, message):
+                await service._handle(message, "c2c")
+
+            async def on_error(self, event_method, *args, **kwargs):
+                service._record_error("%s: %s" % (event_method, args[0] if args else "error"))
+
+        try:
+            intents = botpy.Intents(
+                public_messages=True,
+                public_guild_messages=True,
+                direct_message=True,
+            )
+            self.client = Client(intents=intents, is_sandbox=self.config.sandbox)
+            self.client.run(appid=self.config.app_id, secret=self.config.app_secret)
+        except Exception as exc:
+            self._record_error(exc)
+        finally:
+            self.running = False
+            self.connected = False
+            self.client = None
+            try:
+                loop.close()
+            except Exception:
+                pass
+
+    # ------------------------------------------------------------------
+    # Message handling
+    # ------------------------------------------------------------------
+
+    async def _handle(self, message: Any, kind: str) -> None:
+        try:
+            text = _clean_content(getattr(message, "content", "") or "")
+            if not text:
+                return
+            key = _chat_key(message, kind)
+            if self._rate_limited(key):
+                return
+            with self.lock:
+                self.events += 1
+                self.last_event_at = time.time()
+                self.last_event_type = kind
+            loop = asyncio.get_running_loop()
+            reply = await loop.run_in_executor(None, self._reply_text, text)
+            if not reply:
+                return
+            for chunk in self._split_reply(reply):
+                try:
+                    await message.reply(content=chunk)
+                    with self.lock:
+                        self.replies += 1
+                        self.last_error = ""
+                except Exception as exc:
+                    self._record_error(exc)
+                    break
+        except Exception as exc:
+            self._record_error(exc)
+
+    def _reply_text(self, text: str) -> str:
+        command = text.strip()
+        if command.startswith("/"):
+            command = command[1:].strip()
+        lowered = command.lower()
+        if lowered in ("help", "菜单", "帮助", "你能做什么"):
+            return CAPABILITIES
+        if lowered in ("status", "状态"):
+            params = self.model.param_count if self.model is not None else 0
+            return "MoonShadowAI %s\n模型参数：%d\n后端：%s\nQQ：官方机器人（qq-botpy）" % (
+                __version__, params, backend.backend_name())
+        if lowered in ("ping", "在吗"):
+            return "pong"
+        if lowered.startswith("story ") or lowered.startswith("续写 "):
+            prompt = command.split(None, 1)[1].strip() if len(command.split(None, 1)) > 1 else ""
+            if not prompt:
+                return "用法：/story 开头文字"
+            return self._story_reply(prompt)
+        try:
+            return str(self.assistant.respond(command)).strip()
+        except Exception as exc:
+            self._record_error(exc)
+            return ""
+
+    def _story_reply(self, prompt: str) -> str:
+        if self.model is None:
+            return "续写功能不可用：没有加载模型。"
+        try:
+            continuation = generate(
+                self.model,
+                self.model.tokenizer,
+                prompt=prompt[:1200],
+                max_new_tokens=self.config.story_tokens,
+                temperature=0.8,
+                top_k=20,
+                top_p=1.0,
+                repetition_penalty=1.05,
+                seed=7,
+            )
+        except Exception as exc:
+            self._record_error(exc)
+            return ""
+        return (prompt + continuation).strip()
+
+    def _rate_limited(self, key: str) -> bool:
+        now = time.time()
+        with self.lock:
+            previous = self._last_reply_at.get(key, 0.0)
+            if now - previous < self.config.rate_limit_seconds:
+                return True
+            self._last_reply_at[key] = now
+        return False
+
+    def _split_reply(self, text: str) -> List[str]:
+        cleaned = str(text or "").strip()
+        if not cleaned:
+            return []
+        limit = max(200, self.config.reply_max_chars)
+        chunks: List[str] = []
+        while cleaned and len(chunks) < 4:
+            chunks.append(cleaned[:limit])
+            cleaned = cleaned[limit:]
+        return chunks
+
+    def _record_error(self, exc: Any) -> None:
+        with self.lock:
+            self.errors += 1
+            self.last_error = str(exc or "").replace("\n", " ").strip()[:240]
+
+    def status(self) -> Dict[str, Any]:
+        installed = botpy_available()
+        data = self.config.public_dict()
+        data.update({
+            "connected": self.connected,
+            "running": self.running,
+            "dependencies_installed": installed,
+            "dependency": "qq-botpy",
+            "events": self.events,
+            "replies": self.replies,
+            "errors": self.errors,
+            "last_event_at": self.last_event_at or None,
+            "last_event_type": self.last_event_type,
+            "last_error": self.last_error,
+            "version": __version__,
+        })
+        if not installed:
+            data["enabled"] = False
+            data["last_error"] = self.last_error or "未安装 qq-botpy，请运行：python3 -m pip install qq-botpy"
+        return data
+
+
+def _clean_content(value: Any) -> str:
+    text = _MENTION_RE.sub("", str(value or ""))
+    return " ".join(text.split())
+
+
+def _chat_key(message: Any, kind: str) -> str:
+    if kind == "group":
+        return "group:" + str(getattr(message, "group_openid", "") or getattr(message, "group_id", ""))
+    if kind == "c2c":
+        author = getattr(message, "author", None)
+        return "c2c:" + str(getattr(author, "user_openid", "") or "")
+    return "guild:" + str(getattr(message, "channel_id", "") or "")

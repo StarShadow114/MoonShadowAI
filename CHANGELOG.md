@@ -1,5 +1,18 @@
 # Changelog
 
+## v2.4.0-qqbot
+
+- Replace the NapCat/OneBot bridge with the QQ official bot SDK (`qq-botpy`).
+- Add a QQ official-bot console at the same web port (`/qq` and the QQ tab);
+  configure AppID/AppSecret, sandbox and start/stop live.
+- Persist QQ official-bot settings in `configs/qq.json` with 0600 permissions;
+  the web API never returns the AppSecret.
+- Remove the OneBot HTTP adapter, `/onebot/event`, NapCat WebUI wizard, and
+  related CLI options/env vars.
+- Make NumPy optional in the installer (pure-Python backend by default).
+- Add optional `qq-botpy` installer dependency and `qq` extra in pyproject.
+- Add QQ bot config/message/web tests.
+
 ## v2.3.0-qq-login
 
 - Add a web QQ login wizard: open the NapCat WebUI QR login page from the

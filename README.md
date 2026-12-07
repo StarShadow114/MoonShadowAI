@@ -4,23 +4,22 @@
 
 仓库地址：<https://github.com/StarShadow114/MoonShadowAI-v1-fast>
 
-> **当前分支：`v2`，版本 `v2.3.0-qq-login`。** v2 把自研 GRU 从约 10 万参数扩到
+> **当前分支：`v2`，版本 `v2.4.0-qqbot`。** v2 把自研 GRU 从约 10 万参数扩到
 > 约 57.5 万参数，训练语料从 6.8 万字扩到约 121 万字，并加入 Textual 安装器、
-> 终端界面、语料采集接口、项目自带的 Web 控制台和 OneBot 11 QQ 接入。
+> 终端界面、语料采集接口、项目自带的 Web 控制台和 QQ 官方机器人控制台。
 > `main` 分支保留 v1.2 轻量版。
 
 **不使用 PyTorch，也不使用 TensorFlow / JAX。** 核心运行时只依赖 Python 标准库；
 Web 控制台使用标准库 `http.server`，没有 FastAPI、Node 构建或 CDN 依赖。
 
-## v2.3 做了什么
+## v2.4 做了什么
 
-- **网页 QQ 登录向导**：QQ 页签可以打开 NapCat 扫码登录页，登录后在网页内保存 OneBot 配置并立即启动。
-- **QQ 配置热加载**：OneBot 地址、token、群白名单、触发方式在网页内修改，不再需要重启控制台。
-- **接入 QQ**：OneBot 11 HTTP 适配器，支持 NapCat / LLOneBot。
-- 群聊 @ 或 `/` 前缀触发；私聊直接回复；支持群白名单、限流和长消息拆分。
-- Web 控制台新增 **QQ 面板**：登录入口、连接状态、事件/回复计数、回调地址和错误信息。
+- **改用 QQ 官方机器人**：接入 `qq-botpy`，删除 NapCat/OneBot 适配器和扫码向导。
+- **QQ 与 Web 控制台同端口**：QQ 控制台是 Web 控制台里的页签，机器人走 WebSocket 出站，不额外监听端口。
+- **网页配置 AppID/AppSecret**：保存后热启动/停止机器人，配置写入 `configs/qq.json`（600 权限）。
+- **安装器可选 NumPy**：NumPy 不再强制安装；不装时使用纯 Python 后端。
+- **安装器可选 qq-botpy**：QQ 依赖作为可选项，不勾选也能运行核心功能。
 - **移除 AstrBot**：不再 vendor AGPL 运行时，也不需要额外安装 1 GB 依赖。
-- 控制台默认只监听 `127.0.0.1`；远程绑定时自动要求/生成访问 token。
 
 ## v2 模型
 
@@ -62,19 +61,17 @@ python3 moonshadow.py generate --prompt "却说" --tokens 80
 python3 moonshadow.py chat
 python3 moonshadow.py tui
 
-# 启动自带 Web 控制台
+# 启动自带 Web 控制台（QQ 官方机器人也在同一端口）
 python3 moonshadow.py web
 # 默认地址：http://127.0.0.1:6185
-
-# 打开控制台的 QQ 页签：打开 NapCat 扫码登录，保存 OneBot 配置
-python3 moonshadow.py web
+# QQ 控制台入口：http://127.0.0.1:6185/qq
 ```
 
 安装器会：
 
 1. 让你选择 **清华 PyPI 镜像 / 官方 PyPI / 自定义镜像**；
 2. 选择模型档位（nano / v2 / v2-large）；
-3. 安装 NumPy、Textual 等可选依赖；
+3. 可选安装 NumPy、Textual、qq-botpy；NumPy 不勾选时使用纯 Python；
 4. 构建合并语料并写入部署配置；
 5. 可选生成语料采集配置（默认不启动采集）。
 
@@ -94,7 +91,7 @@ python3 moonshadow.py web
 - **会话参数**：temperature、top-p、top-k、最大生成长度和随机种子；
 - **模型**：参数量、词表、后端、检查点大小、训练元数据；
 - **语料**：已采集消息数、字符数、来源分布和接入命令；
-- **QQ**：NapCat 扫码登录入口、OneBot 配置保存、连接状态和错误；
+- **QQ**：官方机器人控制台、AppID/AppSecret 配置、连接状态和错误；
 - **关于**：能力说明、本机 API 和版本信息。
 
 ### 远程访问与 Token
@@ -131,103 +128,87 @@ curl -s http://127.0.0.1:6185/api/chat \
 | GET | `/api/qq/config` | 当前 QQ 配置，不返回 token |
 | POST | `/api/qq/config` | 保存并热启动/停止 QQ 桥 |
 | POST | `/api/chat` | 聊天；默认 NDJSON 流式，`stream:false` 返回普通 JSON |
-| POST | `/onebot/event` | OneBot 11 事件回调；用独立 webhook secret 鉴权 |
+| GET | `/qq` | QQ 控制台同端口入口（跳转到控制台的 QQ 页签） |
 
 `POST /api/chat` 支持 `mode`、`temperature`、`top_k`、`top_p`、`max_tokens`、`seed`；
 返回事件类型为 `start` / `delta` / `done` / `error`。控制台没有引入 FastAPI，
 也不会把 API key 写进前端。
 
 
-## 接入 QQ（OneBot 11 / NapCat）
+## 接入 QQ（qq-botpy / QQ 官方机器人）
 
-项目不捆绑 QQ 协议，也不接触 QQ 密码。QQ 扫码由 **NapCat** 完成，MoonShadow
-负责在网页里引导登录、保存 OneBot 配置并回复消息：
-
-```text
-网页 QQ 页签 → 打开 NapCat 登录页 → 手机 QQ 扫码
-                                      ↓
-NapCat HTTP API + 事件上报 ←→ MoonShadow QQ 桥
-```
-
-### 1. 启动 NapCat
-
-先安装并启动 NapCat / LLOneBot，用它的 WebUI 登录 QQ。默认地址是：
+项目不再使用 NapCat/OneBot。QQ 官方机器人通过 `qq-botpy` 的 WebSocket 出站连接，
+和 Web 控制台共用当前端口，不额外监听 6099/3000：
 
 ```text
-http://127.0.0.1:6099/webui
+浏览器 → MoonShadow Web 控制台（6185，同时是 QQ 控制台）
+                     ↕ WebSocket 出站
+              QQ 开放平台机器人
 ```
 
-访问 token 在 NapCat 启动日志里的 `webui?token=...`，或 `webui.json` 中。
+### 1. 申请机器人
 
-### 2. 在网页里登录
+如果没有 AppID/AppSecret，需要先到 [QQ 开放平台](https://q.qq.com/) 创建机器人应用。
+流程和 AstrBot 的 QQ 官方机器人适配一致：
 
-打开 MoonShadow 控制台，进入 **QQ** 页签：
+1. 创建机器人应用；
+2. 在开发设置中复制 **AppID** 和 **AppSecret**；
+3. 先在沙箱环境测试；
+4. 正式使用前按平台要求完成审核。
 
-1. 填写 NapCat WebUI 地址和 token；
-2. 点 **打开扫码登录页**，用手机 QQ 扫码登录；
-3. 在 NapCat 里新建并启用 **HTTP API**（默认 3000）和 **HTTP 事件上报**；
-4. 回到网页，填写 OneBot API 地址、token 和群白名单，点 **保存并连接**。
-
-NapCat 的 HTTP 事件上报地址填：
-
-```text
-http://127.0.0.1:6185/onebot/event
-```
-
-如果设置了事件 secret，在请求头带
-`Authorization: Bearer <MOONSHADOW_QQ_WEBHOOK_SECRET>`。
-
-网页保存的配置在 `configs/qq.json`（600 权限，不入 git）；下次启动会自动加载。
-
-### 3. 也可以使用命令行
+### 2. 安装依赖
 
 ```bash
-python3 moonshadow.py web \
-  --qq-api http://127.0.0.1:3000 \
-  --qq-token 你的OneBotToken \
-  --qq-groups 123456789,987654321
+python3 -m pip install qq-botpy
 ```
 
-或者使用环境变量：
+也可以使用项目安装器，在“安装项”中勾选 **QQ 官方机器人（qq-botpy）**；
+不勾选也不影响控制台、模型和 TUI。
+
+### 3. 在网页里配置
 
 ```bash
-export MOONSHADOW_QQ_API_BASE=http://127.0.0.1:3000
-export MOONSHADOW_QQ_ACCESS_TOKEN=你的OneBotToken
-export MOONSHADOW_QQ_GROUPS=123456789
 python3 moonshadow.py web
 ```
 
+打开 <http://127.0.0.1:6185>，进入 **QQ** 页签，或直接访问
+<http://127.0.0.1:6185/qq>：
+
+- 填写 AppID / AppSecret；
+- 需要时勾选沙箱环境；
+- 勾选“启用 QQ 机器人”；
+- 点击 **保存并连接**。
+
+配置保存到 `configs/qq.json`（600 权限，不入 git）；网页接口不返回 AppSecret。
+保存后机器人立即连接，不需要重启控制台，也不会新增监听端口。
+
 ### 4. 使用方式
 
-- 群聊：@ 机器人，或发送以 `/` 开头的指令；
+- 群聊：@ 机器人；
 - 私聊：直接发消息；
 - `/help`：能力说明；
-- `/status`：模型和 QQ 状态；
+- `/status`：模型和机器人状态；
 - `/story 开头文字`：显式切换 GRU 续写；
 - 普通文本走本地指令层（或配置好的 OpenAI 兼容接口）。
 
-默认群白名单为空时回复所有群；建议显式填写 `--qq-groups`。群聊默认只响应 @ 或
-`/` 前缀，避免刷屏；可通过 `--qq-trigger mention|prefix|mention_or_prefix|all` 调整。
-同一群/私聊默认 0.8 秒内只回复一次。
+QQ 官方机器人需要在平台侧配置可用范围和权限；项目不绕过申请、审核和平台限制。
 
 ### 环境变量
 
 | 变量 | 说明 |
 |---|---|
-| `MOONSHADOW_QQ_API_BASE` | OneBot HTTP API，例如 `http://127.0.0.1:3000` |
-| `MOONSHADOW_NAPCAT_WEBUI` | NapCat WebUI，默认 `http://127.0.0.1:6099/webui` |
-| `MOONSHADOW_QQ_CONFIG` | QQ 配置保存路径，默认 `configs/qq.json` |
-| `MOONSHADOW_QQ_ACCESS_TOKEN` | OneBot API access token |
-| `MOONSHADOW_QQ_GROUPS` | 群白名单，逗号分隔；空 = 所有群 |
-| `MOONSHADOW_QQ_TRIGGER` | `mention` / `prefix` / `mention_or_prefix` / `all` |
-| `MOONSHADOW_QQ_PREFIX` | 指令前缀，默认 `/` |
-| `MOONSHADOW_QQ_WEBHOOK_SECRET` | 可选，保护 `/onebot/event` |
-| `MOONSHADOW_QQ_RATE_LIMIT` | 同会话最小回复间隔，默认 `0.8` 秒 |
-| `MOONSHADOW_QQ_STORY_TOKENS` | `/story` 最多生成字数，默认 `80` |
+| `MOONSHADOW_QQ_APPID` | QQ 开放平台 AppID |
+| `MOONSHADOW_QQ_SECRET` | QQ 开放平台 AppSecret |
+| `MOONSHADOW_QQ_SANDBOX` | `1`/`true` 时使用沙箱环境 |
+| `MOONSHADOW_QQ_CONFIG` | 配置保存路径，默认 `configs/qq.json` |
 
-QQ 扫码登录、协议实现和账号风控由 NapCat/LLOneBot 负责；MoonShadow 不接收 QQ
-密码，也不直接保存 QQ 登录令牌。请遵守 QQ 平台规则，不要用主账号做高风险自动化。
-项目只处理 OneBot 11 HTTP 事件，不包含 AGPL QQ 协议代码。
+命令行也可以直接传：
+
+```bash
+python3 moonshadow.py web \
+  --qq-appid 你的AppID \
+  --qq-secret 你的AppSecret
+```
 
 ## 训练 v2
 
@@ -369,7 +350,7 @@ MoonShadowAI-v1-fast/
 │   ├── ingest.py              # 可选语料接收 API
 │   ├── web.py                 # 标准库 Web 控制台 / JSON API
 │   ├── webui/                 # 控制台 HTML / CSS / JS（无构建步骤）
-│   ├── qq.py                  # OneBot 11 HTTP QQ 适配器
+│   ├── qqbot.py               # qq-botpy QQ 官方机器人适配器
 │   ├── install.py             # 安装器核心逻辑
 │   ├── installer_tui.py       # Textual 安装向导
 │   ├── tui.py                 # Textual 对话 + Debug
@@ -399,7 +380,7 @@ MoonShadowAI-v1-fast/
 - 采样：temperature、top-k、top-p、重复惩罚。
 - 安装器：Textual 表单 + 确认弹窗 + 线程化 pip/配置部署。
 - Web：`ThreadingHTTPServer` + 原生 HTML/CSS/JS，NDJSON 流式返回，无前端构建。
-- QQ：OneBot 11 HTTP 事件回调 + HTTP API 回复，零第三方依赖，支持触发/白名单/限流。
+- QQ：qq-botpy 官方机器人 WebSocket，网页配置 AppID/Secret，和控制台共用端口。
 - 语料：本地 JSONL，采集层去重与脱敏，不持有原始平台 ID。
 
 ## 限制
@@ -410,7 +391,7 @@ MoonShadowAI-v1-fast/
 - 121 万字语料主要是古典白话和诗词，现代口语/知识问答能力有限。
 - 训练主要在本机 CPU 上完成，速度受设备影响；小语料容易过拟合。
 - 语料采集必须由使用者自行取得授权并承担合规责任。
-- QQ 接入依赖外部 NapCat/LLOneBot；网页可以引导 NapCat 扫码登录，但项目本身不提供 QQ 协议实现。
+- QQ 接入使用 qq-botpy 官方机器人，需要 QQ 开放平台申请、审核和可用权限；不是个人 QQ 协议登录。
 
 ## 测试
 
@@ -420,7 +401,7 @@ python3 -m unittest discover -s tests -v
 
 测试覆盖 GRU 数值梯度、dropout、top-p、检查点、续训、指令层、OpenAI 兼容接口、
 语料采集鉴权/脱敏/去重、安装器规划、无头 TUI，Web 控制台的静态资源、鉴权、
-流式聊天和语料 API，以及 OneBot 事件解析、群聊触发/白名单、私聊、Webhook 集成和网页 QQ 配置保存。
+流式聊天和语料 API，以及 QQ 官方机器人配置保存、消息处理和网页热启动/停止。
 CI 不下载语料、不训练模型、不连接真实 QQ。
 
 ## 数据与许可
@@ -428,4 +409,4 @@ CI 不下载语料、不训练模型、不连接真实 QQ。
 代码以 MIT 发布，见 [LICENSE](LICENSE)。语料来源与许可见
 [data/README.md](data/README.md)；第三方说明见 [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md)。
 
-模型名：**MoonShadowAI-v1-fast** · 分支：**v2** · 版本：**v2.3.0-qq-login**。
+模型名：**MoonShadowAI-v1-fast** · 分支：**v2** · 版本：**v2.4.0-qqbot**。

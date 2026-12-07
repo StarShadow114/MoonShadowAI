@@ -1088,3 +1088,4 @@ input[type="range"]::-moz-range-thumb { width: 10px; height: 10px; border: 2px s
 @media (max-width: 760px) {
   .form-grid { grid-template-columns: 1fr; }
 }
+a.primary-btn { display: inline-flex; align-items: center; text-decoration: none; }

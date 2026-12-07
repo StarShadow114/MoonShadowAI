@@ -56,8 +56,9 @@ class InstallOptions:
     profile: str = "v2"
     mirror: str = "tsinghua"
     custom_index: str = ""
-    install_numpy: bool = True
+    install_numpy: bool = False
     install_textual: bool = True
+    install_qqbot: bool = True
     build_corpus: bool = True
     enable_ingest: bool = True
     ingest_port: int = 8765
@@ -97,6 +98,8 @@ def build_plan(options: InstallOptions) -> Tuple[List[Tuple[str, List[str]]], Di
         packages.append("numpy")
     if options.install_textual and not _has_module("textual"):
         packages.append("textual")
+    if options.install_qqbot and not _has_module("botpy"):
+        packages.append("qq-botpy")
     if packages:
         commands.append((
             "安装 Python 依赖：" + ", ".join(packages),
@@ -228,7 +231,7 @@ def run_install(
     next_steps.append("python3 moonshadow.py tui")
     if options.enable_ingest:
         next_steps.append("python3 moonshadow.py ingest  # 可选：QQ 语料接收")
-    next_steps.append("python3 moonshadow.py web  # 打开控制台，QQ 页签扫码登录")
+    next_steps.append("python3 moonshadow.py web  # 打开控制台，QQ 页签配置官方机器人")
 
     ok = not errors
     log("")

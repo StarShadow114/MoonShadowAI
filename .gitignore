@@ -31,6 +31,6 @@ data/collected/
 configs/install.json
 configs/ingest.env
 
-# Local QQ bridge settings (contains OneBot token, never commit)
+# Local QQ official-bot settings (contains AppSecret, never commit)
 configs/qq.json
 configs/.qq-*.json

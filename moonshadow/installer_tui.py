@@ -130,8 +130,9 @@ class InstallerApp(App):
                     allow_blank=False,
                 )
                 yield Label("安装项", classes="section")
-                yield Checkbox("NumPy 加速（推荐）", value=True, id="numpy")
+                yield Checkbox("NumPy 加速（可选；不勾选则用纯 Python，较慢）", value=False, id="numpy")
                 yield Checkbox("Textual 终端界面", value=True, id="textual")
+                yield Checkbox("QQ 官方机器人（qq-botpy，可选）", value=True, id="qqbot")
                 yield Checkbox("构建训练语料", value=True, id="build-corpus")
                 yield Label("语料采集（可选）", classes="section")
                 yield Checkbox(
@@ -204,6 +205,7 @@ class InstallerApp(App):
             custom_index=custom,
             install_numpy=bool(self.query_one("#numpy", Checkbox).value),
             install_textual=bool(self.query_one("#textual", Checkbox).value),
+            install_qqbot=bool(self.query_one("#qqbot", Checkbox).value),
             build_corpus=bool(self.query_one("#build-corpus", Checkbox).value),
             enable_ingest=enabled,
             ingest_port=port,

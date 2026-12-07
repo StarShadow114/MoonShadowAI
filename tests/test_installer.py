@@ -6,6 +6,8 @@ import importlib.util
 import tempfile
 import unittest
 
+from unittest import mock
+
 from moonshadow.install import InstallOptions, build_plan, run_install
 
 
@@ -22,6 +24,24 @@ class InstallerCoreTest(unittest.TestCase):
         self.assertTrue(result.dry_run)
         self.assertTrue(any("清华" in line or "tuna" in line for line in logs))
         self.assertTrue(any("5000" in line for line in logs))
+
+    def test_numpy_is_optional(self):
+        with mock.patch("moonshadow.install._has_module", return_value=False):
+            commands, _ = build_plan(InstallOptions(install_numpy=False, install_qqbot=False))
+            labels = " ".join(label for label, _ in commands)
+            self.assertNotIn("numpy", labels)
+            commands, _ = build_plan(InstallOptions(install_numpy=True, install_qqbot=False))
+            labels = " ".join(label for label, _ in commands)
+            self.assertIn("numpy", labels)
+
+    def test_qqbot_dependency_is_optional(self):
+        with mock.patch("moonshadow.install._has_module", return_value=False):
+            commands, _ = build_plan(InstallOptions(install_numpy=False, install_qqbot=True))
+            packages = " ".join(label for label, _ in commands)
+            self.assertIn("qq-botpy", packages)
+            commands, _ = build_plan(InstallOptions(install_numpy=False, install_qqbot=False))
+            packages = " ".join(label for label, _ in commands)
+            self.assertNotIn("qq-botpy", packages)
 
     def test_custom_mirror_requires_url(self):
         options = InstallOptions(profile="v2", mirror="custom", custom_index="")

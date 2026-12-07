@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import http.client
 import json
 import os
 import tempfile
@@ -152,6 +153,16 @@ class WebConsoleTest(unittest.TestCase):
         message = str(context.exception)
         self.assertIn("已被占用", message)
         self.assertIn("--port", message)
+
+    def test_qq_console_entry_uses_same_port(self):
+        connection = http.client.HTTPConnection("127.0.0.1", self.server.server_address[1], timeout=10)
+        try:
+            connection.request("GET", "/qq")
+            response = connection.getresponse()
+            self.assertEqual(response.status, 302)
+            self.assertEqual(response.getheader("Location"), "/?view=qq")
+        finally:
+            connection.close()
 
     def test_corpus_endpoint(self):
         with self.request("/api/corpus") as response:
