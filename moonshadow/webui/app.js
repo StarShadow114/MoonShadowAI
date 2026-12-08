@@ -208,7 +208,7 @@
   // --------------------------------------------------------------------
 
   function bindEvents() {
-    document.querySelectorAll(".nav-item").forEach((button) => {
+    document.querySelectorAll(".nav-item[data-view]").forEach((button) => {
       button.addEventListener("click", () => switchView(button.dataset.view));
     });
     document.querySelectorAll("[data-view-link]").forEach((link) => {
@@ -685,7 +685,7 @@
 
   function switchView(view) {
     if (!VIEW_META[view]) view = "chat";
-    document.querySelectorAll(".nav-item").forEach((button) => {
+    document.querySelectorAll(".nav-item[data-view]").forEach((button) => {
       button.classList.toggle("is-active", button.dataset.view === view);
     });
     document.querySelectorAll(".view").forEach((section) => {

@@ -1,0 +1,218 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#070b16">
+  <meta name="color-scheme" content="dark">
+  <title>API 文档 · MoonShadow</title>
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="/platform.css">
+</head>
+<body>
+  <div class="stars" aria-hidden="true"></div>
+  <header class="p-header">
+    <a class="p-brand" href="/">
+      <span class="p-mark">月</span>
+      <span><strong>MoonShadow API</strong><small>文档</small></span>
+    </a>
+    <nav class="p-nav">
+      <a href="/">控制台</a>
+      <a href="/platform">开放平台</a>
+    </nav>
+  </header>
+
+  <main class="p-main doc-wrap">
+    <aside class="doc-nav" aria-label="文档目录">
+      <a href="#intro">介绍</a>
+      <a href="#quickstart">快速开始</a>
+      <a href="#auth">认证</a>
+      <a href="#chat">对话接口</a>
+      <a href="#stream">流式响应</a>
+      <a href="#models">模型列表</a>
+      <a href="#pricing">计费</a>
+      <a href="#errors">错误码</a>
+      <a href="#register">注册与登录</a>
+    </aside>
+
+    <article class="doc-body">
+      <section id="intro">
+        <span class="eyebrow">MOONSHADOW API · V1</span>
+        <h1>API 文档</h1>
+        <p class="lead">MoonShadow 的 HTTP API 兼容 OpenAI Chat Completions 的常见字段。你可以用 curl、Python 或任何 OpenAI SDK 指向本服务。</p>
+        <div class="callout">
+          <strong>只对 HTTP API 计费。</strong> 本地 Web 控制台和 QQ 官方机器人免费。新用户注册送 10 元测试额度。
+        </div>
+        <div class="info-grid">
+          <div><span>Base URL</span><code>http://127.0.0.1:6185</code></div>
+          <div><span>协议</span><code>HTTP / JSON</code></div>
+          <div><span>价格</span><code>0.00000001 元 / token</code></div>
+          <div><span>初始额度</span><code>10 元</code></div>
+        </div>
+      </section>
+
+      <section id="quickstart">
+        <h2>快速开始</h2>
+        <p>1. 打开 <a href="/platform">开放平台</a> 注册并登录。</p>
+        <p>2. 在“API 密钥”里生成密钥（只会显示一次）。</p>
+        <p>3. 用下面的命令调用：</p>
+        <pre class="code-block"><code>curl http://127.0.0.1:6185/v1/chat/completions \
+  -H "Authorization: Bearer msk_你的密钥" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "model": "moonshadow-v2",
+    "messages": [{"role": "user", "content": "1+1 等于几"}],
+    "stream": false
+  }'</code></pre>
+        <p>Python（OpenAI SDK）：</p>
+        <pre class="code-block"><code>from openai import OpenAI
+
+client = OpenAI(
+    base_url="http://127.0.0.1:6185/v1",
+    api_key="msk_你的密钥",
+)
+
+reply = client.chat.completions.create(
+    model="moonshadow-v2",
+    messages=[{"role": "user", "content": "讲个笑话"}],
+)
+print(reply.choices[0].message.content)</code></pre>
+      </section>
+
+      <section id="auth">
+        <h2>认证</h2>
+        <p>所有 <code>/v1/*</code> 请求都需要 API 密钥：</p>
+        <pre class="code-block"><code>Authorization: Bearer msk_...</code></pre>
+        <p>密钥只在创建时明文显示一次；数据库只保存 SHA-256 哈希。撤销后立即失效。也可以删除密钥重新生成。</p>
+        <p>注册/登录接口使用 HttpOnly 会话 Cookie（<code>ms_session</code>），不要把它当作 API Key 使用。</p>
+      </section>
+
+      <section id="chat">
+        <h2>对话接口</h2>
+        <p><code>POST /v1/chat/completions</code></p>
+        <h3>请求字段</h3>
+        <div class="table-wrap">
+          <table class="usage-table doc-table">
+            <thead><tr><th>字段</th><th>类型</th><th>说明</th></tr></thead>
+            <tbody>
+              <tr><td>model</td><td>string</td><td><code>moonshadow-v2</code>（默认）、<code>moonshadow-instruction</code>、<code>moonshadow-story</code></td></tr>
+              <tr><td>messages</td><td>array</td><td>至少一条 <code>user</code> 消息；取最后一条 user 内容</td></tr>
+              <tr><td>mode</td><td>string</td><td><code>assistant</code>（指令）或 <code>story</code>（续写）；默认 assistant</td></tr>
+              <tr><td>stream</td><td>boolean</td><td>true 返回 SSE；默认 false</td></tr>
+              <tr><td>max_tokens</td><td>number</td><td>生成上限，1–1024，默认 256</td></tr>
+              <tr><td>temperature</td><td>number</td><td>0–2，默认 0.8</td></tr>
+              <tr><td>top_p</td><td>number</td><td>0.05–1，默认 1</td></tr>
+              <tr><td>top_k</td><td>number</td><td>0–200，默认 20</td></tr>
+              <tr><td>seed</td><td>number</td><td>随机种子</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <h3>非流式响应</h3>
+        <pre class="code-block"><code>{
+  "id": "chatcmpl-...",
+  "object": "chat.completion",
+  "created": 1760000000,
+  "model": "moonshadow-v2",
+  "choices": [{
+    "index": 0,
+    "message": {"role": "assistant", "content": "结果是 2。"},
+    "finish_reason": "stop"
+  }],
+  "usage": {
+    "prompt_tokens": 9,
+    "completion_tokens": 8,
+    "total_tokens": 17,
+    "cost_yuan": "0.00000017",
+    "balance_yuan": "9.99999983"
+  },
+  "request_id": "req_..."
+}</code></pre>
+        <h3>续写示例</h3>
+        <pre class="code-block"><code>curl http://127.0.0.1:6185/v1/chat/completions \
+  -H "Authorization: Bearer msk_你的密钥" \
+  -H "Content-Type: application/json" \
+  -d '{"model":"moonshadow-story","mode":"story","max_tokens":80,
+       "messages":[{"role":"user","content":"月光下"}]}'</code></pre>
+      </section>
+
+      <section id="stream">
+        <h2>流式响应</h2>
+        <p>设置 <code>"stream": true</code>，服务返回 <code>text/event-stream</code>。每一行以 <code>data: </code> 开头，最后发送 <code>[DONE]</code>：</p>
+        <pre class="code-block"><code>data: {"id":"chatcmpl-...","object":"chat.completion.chunk","choices":[{"delta":{"content":"结果"},"finish_reason":null}]}
+
+data: {"id":"chatcmpl-...","object":"chat.completion.chunk","choices":[{"delta":{},"finish_reason":"stop"}],"usage":{...}}
+
+data: [DONE]</code></pre>
+        <p>服务会在生成完成后一次性扣除本次 usage；如果客户端中途断开，费用仍按已生成内容结算。</p>
+      </section>
+
+      <section id="models">
+        <h2>模型列表</h2>
+        <p><code>GET /v1/models</code>（需要 API Key）</p>
+        <pre class="code-block"><code>curl http://127.0.0.1:6185/v1/models \
+  -H "Authorization: Bearer msk_你的密钥"</code></pre>
+        <p>返回 <code>moonshadow-v2</code>、<code>moonshadow-instruction</code>、<code>moonshadow-story</code>。当前服务由一个本地 GRU 字符模型和本地指令层组成，不是生成式大模型。</p>
+      </section>
+
+      <section id="pricing">
+        <h2>计费</h2>
+        <div class="price-box doc-price">
+          <strong>0.00000001 元</strong><span>/ token</span>
+          <small>0.01 元 / 百万 tokens · 注册送 10 元 = 1,000,000,000 tokens</small>
+        </div>
+        <p>计费单位与接口返回的 <code>usage.total_tokens</code> 一致：输入 tokens + 输出 tokens。当前模型按字符级规则估算 token（中文/标点约 1 字 1 token，英文约 4 字符 1 token），文档和用量页都会显示实际扣费。</p>
+        <p>请求前会检查余额是否足够覆盖 <code>输入 + max_tokens</code>；不足返回 <code>402</code>。调用成功后从余额扣除，并写入用量明细。</p>
+        <p>10 元测试额度由本机数据库直接发放，不涉及真实支付或外部钱包扣款。</p>
+      </section>
+
+      <section id="errors">
+        <h2>错误码</h2>
+        <div class="table-wrap">
+          <table class="usage-table doc-table">
+            <thead><tr><th>HTTP</th><th>code</th><th>说明</th></tr></thead>
+            <tbody>
+              <tr><td>400</td><td>invalid_messages</td><td>messages 为空或缺少 user 内容</td></tr>
+              <tr><td>400</td><td>prompt_too_long</td><td>输入过长</td></tr>
+              <tr><td>401</td><td>invalid_api_key</td><td>密钥无效或已撤销</td></tr>
+              <tr><td>402</td><td>insufficient_balance</td><td>余额不足</td></tr>
+              <tr><td>404</td><td>not_found</td><td>路径不存在</td></tr>
+              <tr><td>500</td><td>generation_failed</td><td>服务端生成失败</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <p>错误响应格式：</p>
+        <pre class="code-block"><code>{"error":{"message":"余额不足","type":"invalid_request_error","code":"insufficient_balance"}}</code></pre>
+      </section>
+
+      <section id="register">
+        <h2>注册与登录接口</h2>
+        <p>开放平台页面已经封装了这些接口；如果要做自己的前端，可以按下面调用。</p>
+        <div class="table-wrap">
+          <table class="usage-table doc-table">
+            <thead><tr><th>接口</th><th>说明</th></tr></thead>
+            <tbody>
+              <tr><td><code>POST /api/auth/register/request</code></td><td>{email, username, password}：发送 6 位验证码</td></tr>
+              <tr><td><code>POST /api/auth/register/verify</code></td><td>{email, code}：验证并创建账户，发 10 元额度</td></tr>
+              <tr><td><code>POST /api/auth/resend</code></td><td>{email}：重发验证码</td></tr>
+              <tr><td><code>POST /api/auth/login</code></td><td>{identifier, password}：登录，设置 Cookie</td></tr>
+              <tr><td><code>POST /api/auth/logout</code></td><td>退出当前会话</td></tr>
+              <tr><td><code>GET /api/auth/me</code></td><td>当前登录用户</td></tr>
+              <tr><td><code>GET /api/platform/overview</code></td><td>余额、消费、密钥数量</td></tr>
+              <tr><td><code>GET/POST /api/platform/keys</code></td><td>列出 / 生成密钥</td></tr>
+              <tr><td><code>DELETE /api/platform/keys/&lt;id&gt;</code></td><td>撤销密钥</td></tr>
+              <tr><td><code>GET /api/platform/usage</code></td><td>最近调用明细</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <p>SMTP 邮件服务通过环境变量配置。监听本机且未配置 SMTP 时自动使用开发模式，验证码打印在启动控制台的终端里；远程绑定必须配置 SMTP，或显式设置 <code>MOONSHADOW_SMTP_DEV_LOG=1</code>（不要用于公网）。</p>
+        <pre class="code-block"><code>export MOONSHADOW_SMTP_HOST=smtp.example.com
+export MOONSHADOW_SMTP_PORT=587
+export MOONSHADOW_SMTP_USER=no-reply@example.com
+export MOONSHADOW_SMTP_PASSWORD=邮箱授权码
+export MOONSHADOW_SMTP_FROM=no-reply@example.com
+python3 moonshadow.py web</code></pre>
+      </section>
+    </article>
+  </main>
+</body>
+</html>

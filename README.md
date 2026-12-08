@@ -4,13 +4,21 @@
 
 仓库地址：<https://github.com/StarShadow114/MoonShadowAI-v1-fast>
 
-> **当前分支：`v2`，版本 `v2.4.1-qqbot`。** v2 把自研 GRU 从约 10 万参数扩到
+> **当前分支：`v2`，版本 `v2.5.0-api`。** v2 把自研 GRU 从约 10 万参数扩到
 > 约 57.5 万参数，训练语料从 6.8 万字扩到约 121 万字，并加入 Textual 安装器、
 > 终端界面、语料采集接口、项目自带的 Web 控制台和 QQ 官方机器人控制台。
 > `main` 分支保留 v1.2 轻量版。
 
 **不使用 PyTorch，也不使用 TensorFlow / JAX。** 核心运行时只依赖 Python 标准库；
 Web 控制台使用标准库 `http.server`，没有 FastAPI、Node 构建或 CDN 依赖。
+
+## v2.5 做了什么
+
+- **API 开放平台**：邮箱验证码注册、登录、API 密钥生成/撤销、余额和用量面板。
+- **OpenAI 兼容 API**：`/v1/chat/completions`（含 SSE 流式）和 `/v1/models`。
+- **按量计费**：新用户送 10 元测试额度，`0.00000001 元/token`（0.01 元/百万 tokens），仅 HTTP API 收费。
+- **API 文档**：内置 `/docs`，包含认证、请求字段、流式、计费和错误码。
+- **QQ 群问题排查**：增加 `[QQ]` 事件日志和平台配置指引。
 
 ## v2.4 做了什么
 
@@ -65,6 +73,8 @@ python3 moonshadow.py tui
 python3 moonshadow.py web
 # 默认地址：http://127.0.0.1:6185
 # QQ 控制台入口：http://127.0.0.1:6185/qq
+# API 开放平台：http://127.0.0.1:6185/platform
+# API 文档：http://127.0.0.1:6185/docs
 ```
 
 安装器会：
@@ -92,6 +102,8 @@ python3 moonshadow.py web
 - **模型**：参数量、词表、后端、检查点大小、训练元数据；
 - **语料**：已采集消息数、字符数、来源分布和接入命令；
 - **QQ**：官方机器人控制台、AppID/AppSecret 配置、连接状态和错误；
+- **API 平台**：注册/登录、API 密钥、余额、计费和用量明细；
+- **API 文档**：`/docs`，可直接用 curl / OpenAI SDK 接入；
 - **关于**：能力说明、本机 API 和版本信息。
 
 ### 远程访问与 Token
@@ -134,6 +146,99 @@ curl -s http://127.0.0.1:6185/api/chat \
 返回事件类型为 `start` / `delta` / `done` / `error`。控制台没有引入 FastAPI，
 也不会把 API key 写进前端。
 
+## API 开放平台
+
+启动 `python3 moonshadow.py web` 后：
+
+- 开放平台：<http://127.0.0.1:6185/platform>
+- API 文档：<http://127.0.0.1:6185/docs>
+- OpenAI 兼容 Base URL：`http://127.0.0.1:6185/v1`
+
+### 注册、登录和密钥
+
+1. 打开开放平台，填写邮箱、用户名、密码；
+2. 服务端发送 6 位验证码邮件（10 分钟有效，最多尝试 5 次）；
+3. 验证成功后创建账户，立即发放 **10 元测试额度**（1,000,000,000 tokens）；
+4. 登录后在“API 密钥”生成密钥；密钥只显示一次，服务端只保存 SHA-256 哈希。
+
+账户、会话、密钥哈希和用量保存在 `data/api.sqlite3`（已加入 `.gitignore`）。
+密码使用 PBKDF2-HMAC-SHA256（200,000 次迭代），不保存明文。
+
+### 邮件配置
+
+真实发送验证码需要 SMTP。启动前设置：
+
+```bash
+export MOONSHADOW_SMTP_HOST=smtp.example.com
+export MOONSHADOW_SMTP_PORT=587
+export MOONSHADOW_SMTP_USER=no-reply@example.com
+export MOONSHADOW_SMTP_PASSWORD=邮箱授权码
+export MOONSHADOW_SMTP_FROM=no-reply@example.com
+# 465 端口 SSL 时可选：
+# export MOONSHADOW_SMTP_SSL=1
+# 关闭 STARTTLS（一般不需要）：
+# export MOONSHADOW_SMTP_STARTTLS=0
+python3 moonshadow.py web
+```
+
+没有 SMTP 时也可以直接在本机测试：监听 `127.0.0.1` 且未配置 SMTP 时自动进入
+开发模式，验证码打印在启动控制台的终端里，并在注册页显示。远程绑定必须配置
+SMTP，或显式设置 `MOONSHADOW_SMTP_DEV_LOG=1`；**不要在公网环境开启开发模式**。
+
+```bash
+export MOONSHADOW_SMTP_DEV_LOG=1
+python3 moonshadow.py web
+```
+SMTP 发件人支持 QQ 邮箱、Gmail 应用专用密码或任意标准 SMTP 服务。
+
+### 计费和调用
+
+价格：**0.00000001 元 / token**，即 **0.01 元 / 百万 tokens**。只对 HTTP API 计费；
+本地 Web 控制台和 QQ 机器人免费。调用前会检查余额是否足够覆盖“输入 + max_tokens”，
+成功后按 `usage.total_tokens` 扣费；余额不足返回 `402`。
+
+```bash
+curl http://127.0.0.1:6185/v1/chat/completions \
+  -H "Authorization: Bearer msk_你的密钥" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "model": "moonshadow-v2",
+    "messages": [{"role": "user", "content": "1+1 等于几"}],
+    "stream": false
+  }'
+```
+
+Python OpenAI SDK：
+
+```python
+from openai import OpenAI
+
+client = OpenAI(base_url="http://127.0.0.1:6185/v1", api_key="msk_你的密钥")
+result = client.chat.completions.create(
+    model="moonshadow-v2",
+    messages=[{"role": "user", "content": "讲个笑话"}],
+)
+print(result.choices[0].message.content)
+```
+
+`stream: true` 返回 SSE；支持 `assistant`（本地指令层）和 `story`（GRU 续写）两种模式。
+完整字段、响应示例和错误码见 `/docs`。
+
+| 方法 | 路径 | 说明 |
+|---|---|---|
+| POST | `/api/auth/register/request` | 发送注册验证码 |
+| POST | `/api/auth/register/verify` | 校验验证码并创建账户 |
+| POST | `/api/auth/resend` | 重发验证码 |
+| POST | `/api/auth/login` | 登录并设置会话 Cookie |
+| POST | `/api/auth/logout` | 退出登录 |
+| GET | `/api/auth/me` | 当前用户 |
+| GET | `/api/platform/overview` | 余额、消费、密钥数 |
+| GET/POST | `/api/platform/keys` | 列出/生成 API 密钥 |
+| DELETE | `/api/platform/keys/<id>` | 撤销密钥 |
+| GET | `/api/platform/usage` | 调用明细 |
+| GET | `/v1/models` | OpenAI 兼容模型列表 |
+| POST | `/v1/chat/completions` | OpenAI 兼容对话（需 API Key） |
+
 
 ## 接入 QQ（qq-botpy / QQ 官方机器人）
 
@@ -153,8 +258,10 @@ curl -s http://127.0.0.1:6185/api/chat \
 
 1. 创建机器人应用；
 2. 在开发设置中复制 **AppID** 和 **AppSecret**；
-3. 先在沙箱环境测试；
-4. 正式使用前按平台要求完成审核。
+3. 在“机器人 / 功能配置”中开启群聊能力；群消息只会以 @ 机器人的事件推送；
+4. 在群设置 → 群机器人里添加你的机器人（只邀请“机器人Q群管家”不会让本机器人进群）；
+5. 若勾选沙箱，必须在开放平台“沙箱配置”里把测试群加进去，否则群事件不会到达；
+6. 正式使用前按平台要求完成审核。
 
 ### 2. 安装依赖
 
@@ -193,6 +300,13 @@ python3 moonshadow.py web
 
 QQ 官方机器人需要在平台侧配置可用范围和权限；项目不绕过申请、审核和平台限制。
 
+排查“连上了但不回话”：
+
+- 终端出现 `[QQ] 已连接`：只表示 WebSocket 网关连上了；
+- 出现 `[QQ] 收到 group 消息`：平台真的把群事件推送过来了；
+- 没有任何“收到”日志：先确认是 @ 机器人、机器人已加入群、群聊能力已开启，以及沙箱群配置正确；
+- 有“收到”但“回复失败”：把终端错误发出来，通常是平台权限或被动回复窗口问题。
+
 ### 环境变量
 
 | 变量 | 说明 |
@@ -201,6 +315,7 @@ QQ 官方机器人需要在平台侧配置可用范围和权限；项目不绕�
 | `MOONSHADOW_QQ_SECRET` | QQ 开放平台 AppSecret |
 | `MOONSHADOW_QQ_SANDBOX` | `1`/`true` 时使用沙箱环境 |
 | `MOONSHADOW_QQ_CONFIG` | 配置保存路径，默认 `configs/qq.json` |
+| `MOONSHADOW_QQ_DEBUG` | `1`/`true` 时输出 botpy 网关事件调试日志 |
 
 命令行也可以直接传：
 
@@ -409,4 +524,4 @@ CI 不下载语料、不训练模型、不连接真实 QQ。
 代码以 MIT 发布，见 [LICENSE](LICENSE)。语料来源与许可见
 [data/README.md](data/README.md)；第三方说明见 [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md)。
 
-模型名：**MoonShadowAI-v1-fast** · 分支：**v2** · 版本：**v2.4.1-qqbot**。
+模型名：**MoonShadowAI-v1-fast** · 分支：**v2** · 版本：**v2.5.0-api**。

@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "moonshadowai-v1-fast"
-version = "2.4.1"
+version = "2.5.0"
 description = "Arm32-friendly self-trained GRU language model with TUI, web console and opt-in corpus collection"
 readme = "README.md"
 requires-python = ">=3.8"

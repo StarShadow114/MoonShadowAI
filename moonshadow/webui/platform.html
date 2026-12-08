@@ -1,0 +1,132 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#070b16">
+  <meta name="color-scheme" content="dark">
+  <title>MoonShadow API · 开放平台</title>
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="/platform.css">
+</head>
+<body>
+  <div class="stars" aria-hidden="true"></div>
+  <header class="p-header">
+    <a class="p-brand" href="/">
+      <span class="p-mark">月</span>
+      <span><strong>MoonShadow API</strong><small>开放平台</small></span>
+    </a>
+    <nav class="p-nav" aria-label="平台导航">
+      <a href="/">控制台</a>
+      <a href="/docs">API 文档</a>
+      <button id="logoutBtn" type="button" hidden>退出登录</button>
+    </nav>
+  </header>
+
+  <main class="p-main">
+    <section id="authView" class="auth-wrap" hidden>
+      <div class="auth-copy">
+        <span class="eyebrow">MOONSHADOW API</span>
+        <h1>把本地小模型<br>接进你的应用</h1>
+        <p>注册即送 <strong>10 元</strong>测试额度。仅 HTTP API 按量计费：<br><code>0.00000001 元 / token</code>（0.01 元 / 百万 tokens）。</p>
+        <ul class="tick-list">
+          <li>OpenAI 兼容的 <code>/v1/chat/completions</code></li>
+          <li>邮箱验证码注册，密码和密钥都只存哈希</li>
+          <li>本地控制台和 QQ 机器人不收费</li>
+        </ul>
+        <a class="text-link" href="/docs">先看 API 文档 →</a>
+      </div>
+
+      <div class="auth-card">
+        <div class="auth-tabs" role="tablist">
+          <button class="is-active" data-auth-tab="login" type="button">登录</button>
+          <button data-auth-tab="register" type="button">注册</button>
+        </div>
+
+        <form id="loginForm" class="p-form" autocomplete="on">
+          <label>邮箱或用户名<input id="loginIdentifier" type="text" autocomplete="username" required></label>
+          <label>密码<input id="loginPassword" type="password" autocomplete="current-password" required></label>
+          <p class="form-msg error" id="loginError"></p>
+          <button class="primary-btn" type="submit">登录</button>
+        </form>
+
+        <form id="registerForm" class="p-form" autocomplete="on" hidden>
+          <label>邮箱<input id="regEmail" type="email" autocomplete="email" placeholder="you@example.com" required></label>
+          <label>用户名<input id="regUsername" type="text" autocomplete="username" placeholder="3-24 位" required></label>
+          <label>密码<input id="regPassword" type="password" autocomplete="new-password" placeholder="至少 8 位" required></label>
+          <p class="form-msg" id="registerError"></p>
+          <button class="primary-btn" type="submit">发送验证码</button>
+          <p class="privacy-note">注册即表示你同意仅将 API 用于合法用途。新账户赠送 10 元测试额度。</p>
+        </form>
+
+        <form id="verifyForm" class="p-form" hidden>
+          <p class="verify-hint">验证码已发送到 <strong id="verifyEmail">—</strong>，10 分钟内有效。</p>
+          <label>邮箱验证码<input id="verifyCode" type="text" inputmode="numeric" autocomplete="one-time-code" maxlength="6" placeholder="6 位数字" required></label>
+          <p class="form-msg error" id="verifyError"></p>
+          <button class="primary-btn" type="submit">验证并完成注册</button>
+          <button class="text-btn" id="resendCode" type="button">重新发送验证码</button>
+        </form>
+      </div>
+    </section>
+
+    <section id="dashboard" hidden>
+      <div class="dash-head">
+        <div><span class="eyebrow">DASHBOARD</span><h1>你好，<span id="dashUsername">—</span></h1><p id="dashEmail" class="muted">—</p></div>
+        <a class="ghost-btn" href="/docs">API 文档</a>
+      </div>
+
+      <div class="stat-grid">
+        <div class="stat"><span>可用余额</span><strong id="statBalance">—</strong><small id="statBalanceTokens">—</small></div>
+        <div class="stat"><span>累计消费</span><strong id="statSpent">—</strong><small id="statCalls">—</small></div>
+        <div class="stat"><span>本月消费</span><strong id="statMonth">—</strong><small id="statMonthCalls">—</small></div>
+        <div class="stat"><span>活跃密钥</span><strong id="statKeys">—</strong><small>API Keys</small></div>
+      </div>
+
+      <div class="dash-grid">
+        <div class="panel">
+          <div class="panel-head"><h2>API 密钥</h2><a href="/docs#auth" class="text-link">如何使用</a></div>
+          <p class="panel-note">密钥只在创建时显示一次，服务端只保存 SHA-256 哈希。请不要把密钥写进前端代码或公开仓库。</p>
+          <div class="key-form">
+            <input id="keyName" type="text" maxlength="40" placeholder="密钥备注，例如：测试脚本">
+            <button class="primary-btn" id="createKeyBtn" type="button">生成密钥</button>
+          </div>
+          <div id="newKeyBox" class="new-key" hidden>
+            <span>新密钥（只显示这一次）</span>
+            <code id="newKeyValue"></code>
+            <button class="text-btn" id="copyKeyBtn" type="button">复制</button>
+          </div>
+          <div id="keysList" class="key-list"></div>
+        </div>
+
+        <div class="panel">
+          <div class="panel-head"><h2>计费规则</h2><span class="tag">仅 API</span></div>
+          <div class="price-box">
+            <strong>0.00000001 元</strong><span>/ token</span>
+            <small>0.01 元 / 百万 tokens · 新用户送 10 元测试额度</small>
+          </div>
+          <ul class="info-list">
+            <li><span>计费范围</span><b>HTTP API</b></li>
+            <li><span>免费范围</span><b>本地控制台 / QQ</b></li>
+            <li><span>扣费方式</span><b>按 usage tokens</b></li>
+            <li><span>余额不足</span><b>402 错误</b></li>
+          </ul>
+          <p class="panel-note">web 控制台和 QQ 官方机器人不扣 API 额度。测试额度由本地数据库发放，不涉及真实支付。</p>
+        </div>
+      </div>
+
+      <div class="panel">
+        <div class="panel-head"><h2>最近调用</h2><button class="text-btn" id="refreshUsage" type="button">刷新</button></div>
+        <div class="table-wrap">
+          <table class="usage-table">
+            <thead><tr><th>时间</th><th>模型</th><th>输入</th><th>输出</th><th>费用</th><th>状态</th></tr></thead>
+            <tbody id="usageBody"><tr><td colspan="6" class="muted">加载中…</td></tr></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+  <script src="/platform.js"></script>
+</body>
+</html>

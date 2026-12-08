@@ -13,6 +13,7 @@ from __future__ import annotations
 import asyncio
 import importlib.util
 import json
+import logging
 import os
 import re
 import tempfile
@@ -199,7 +200,7 @@ class QQBotService:
         try:
             import botpy
         except Exception as exc:
-            print("[QQ] 处理消息异常：%s" % exc, flush=True)
+            print("[QQ] 启动失败：%s" % exc, flush=True)
             self._record_error(exc)
             self.running = False
             return
@@ -212,6 +213,7 @@ class QQBotService:
             async def on_ready(self):
                 service.connected = True
                 service.last_error = ""
+                print("[QQ] 已连接，等待群 @ / 私聊消息", flush=True)
 
             async def on_at_message_create(self, message):
                 await service._handle(message, "guild")
@@ -231,7 +233,10 @@ class QQBotService:
                 public_guild_messages=True,
                 direct_message=True,
             )
+            if os.environ.get("MOONSHADOW_QQ_DEBUG", "").strip().lower() in ("1", "true", "yes", "on"):
+                logging.getLogger("botpy").setLevel(logging.DEBUG)
             self.client = Client(intents=intents, is_sandbox=self.config.sandbox)
+            print("[QQ] 连接中（sandbox=%s，群消息需 @ 机器人）" % self.config.sandbox, flush=True)
             self.client.run(appid=self.config.app_id, secret=self.config.app_secret)
         except Exception as exc:
             self._record_error(exc)
@@ -278,6 +283,7 @@ class QQBotService:
                     self._record_error(exc)
                     break
         except Exception as exc:
+            print("[QQ] 处理消息异常：%s" % exc, flush=True)
             self._record_error(exc)
 
     def _reply_text(self, text: str) -> str:

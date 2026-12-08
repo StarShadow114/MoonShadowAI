@@ -43,6 +43,10 @@
           <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="6" width="16" height="13" rx="4"/><path d="M9 3v3M15 3v3M8.5 12h.01M15.5 12h.01M9 16c1.7 1.3 4.3 1.3 6 0"/></svg>
           <span>QQ</span>
         </button>
+        <a class="nav-item" href="/platform">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16v12H4zM8 4h8M8 12h8M8 15h5"/></svg>
+          <span>API 平台</span>
+        </a>
         <button class="nav-item" data-view="model" type="button">
           <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3 3 8l9 5 9-5-9-5Zm-9 9 9 5 9-5M3 16l9 5 9-5"/></svg>
           <span>模型</span>
@@ -63,7 +67,7 @@
           <span id="connText">连接中…</span>
         </div>
         <div class="side-meta">
-          <span id="versionLabel">v2.4.1</span>
+          <span id="versionLabel">v2.5.0</span>
           <span class="dot-sep">·</span>
           <span>本地运行</span>
         </div>
@@ -237,11 +241,14 @@
             <ol class="step-list">
               <li>打开 <a href="https://q.qq.com/" target="_blank" rel="noopener noreferrer">q.qq.com</a>，创建机器人应用。</li>
               <li>在“开发设置”里复制 AppID 和 AppSecret。</li>
-              <li>按需在沙箱环境测试；正式发布前完成平台审核。</li>
-              <li>回到左侧填写并保存，机器人会通过同一个 Web 控制台连接。</li>
+              <li>在“机器人 / 功能配置”中开启群聊能力；群消息只会以 @ 机器人的事件推送。</li>
+              <li>在群设置 → 群机器人里添加你的机器人（只邀请“机器人Q群管家”不会让本机器人进群）。</li>
+              <li>若勾选沙箱，必须在开放平台“沙箱配置”里把测试群加进去；正式使用需发布/审核。</li>
+              <li>@ 时从群成员列表选择机器人，不要手动输入纯文本 @。</li>
             </ol>
             <p class="privacy-note">AppSecret 只保存在本机 configs/qq.json；网页接口不会回传明文。QQ 官方机器人需要平台申请和审核，项目不绕过平台流程。</p>
             <p class="privacy-note">群聊必须 @ 机器人；QQ 官方平台只推送群 @ 消息，普通群消息不会发给机器人。</p>
+            <p class="privacy-note">排查时看终端：出现 <code>[QQ] 已连接</code> 只表示网关连上；出现 <code>[QQ] 收到 group 消息</code> 才表示平台真的把群消息推送过来了。</p>
           </div>
         </div>
       </section>
@@ -318,7 +325,7 @@
               <div><dt>许可</dt><dd>MIT</dd></div>
               <div><dt>依赖</dt><dd>核心仅标准库</dd></div>
             </dl>
-            <div class="button-row"><a class="primary-btn" href="/qq">打开 QQ 控制台</a></div>
+            <div class="button-row"><a class="primary-btn" href="/platform">API 开放平台</a><a class="btn ghost" href="/docs">API 文档</a></div>
           </div>
           <div class="card">
             <div class="card-head"><h2>当前指令能力</h2><span class="tag" id="aboutEngine">—</span></div>

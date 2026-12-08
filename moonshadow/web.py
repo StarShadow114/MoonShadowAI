@@ -27,6 +27,17 @@ from pathlib import Path
 from typing import Any, Dict, Optional, Tuple
 
 from . import __version__, backend
+from .api_platform import (
+    ApiError,
+    ApiPlatform,
+    DevEmailSender,
+    MAX_BODY_TOKENS,
+    SmtpEmailSender,
+    default_db_path,
+    estimate_messages_tokens,
+    estimate_tokens,
+    format_cny,
+)
 from .assistant import CAPABILITIES, create_assistant
 from .generate import generate
 from .model import NeuralLM
@@ -47,6 +58,12 @@ _ASSETS = {
     "/app.css": ("app.css", "text/css; charset=utf-8"),
     "/app.js": ("app.js", "application/javascript; charset=utf-8"),
     "/favicon.svg": ("favicon.svg", "image/svg+xml"),
+    "/platform": ("platform.html", "text/html; charset=utf-8"),
+    "/platform/": ("platform.html", "text/html; charset=utf-8"),
+    "/platform.css": ("platform.css", "text/css; charset=utf-8"),
+    "/platform.js": ("platform.js", "application/javascript; charset=utf-8"),
+    "/docs": ("docs.html", "text/html; charset=utf-8"),
+    "/docs/": ("docs.html", "text/html; charset=utf-8"),
 }
 
 _SECURITY_HEADERS = {
@@ -70,12 +87,19 @@ def _json_bytes(payload: Dict[str, Any]) -> bytes:
     return json.dumps(payload, ensure_ascii=False, default=str).encode("utf-8")
 
 
-def _send_json(handler: BaseHTTPRequestHandler, status: int, payload: Dict[str, Any]) -> None:
+def _send_json(
+    handler: BaseHTTPRequestHandler,
+    status: int,
+    payload: Dict[str, Any],
+    headers: Optional[Dict[str, str]] = None,
+) -> None:
     body = _json_bytes(payload)
     handler.send_response(status)
     handler.send_header("Content-Type", "application/json; charset=utf-8")
     handler.send_header("Content-Length", str(len(body)))
     for key, value in _SECURITY_HEADERS.items():
+        handler.send_header(key, value)
+    for key, value in (headers or {}).items():
         handler.send_header(key, value)
     handler.end_headers()
     handler.wfile.write(body)
@@ -93,6 +117,41 @@ def _read_json(handler: BaseHTTPRequestHandler) -> Optional[Dict[str, Any]]:
     except (UnicodeDecodeError, json.JSONDecodeError):
         return None
     return payload if isinstance(payload, dict) else None
+
+
+def _cookie_value(handler: BaseHTTPRequestHandler, name: str) -> str:
+    raw = handler.headers.get("Cookie", "")
+    for part in raw.split(";"):
+        key, _, value = part.strip().partition("=")
+        if key == name:
+            return value
+    return ""
+
+
+def _session_cookie(token: str) -> str:
+    return "ms_session=%s; Path=/; HttpOnly; SameSite=Lax; Max-Age=%d" % (token, 7 * 24 * 3600)
+
+
+def _clear_session_cookie() -> str:
+    return "ms_session=; Path=/; HttpOnly; SameSite=Lax; Max-Age=0"
+
+
+def _cors_headers() -> Dict[str, str]:
+    return {
+        "Access-Control-Allow-Origin": "*",
+        "Access-Control-Allow-Headers": "Authorization, Content-Type",
+        "Access-Control-Allow-Methods": "GET, POST, DELETE, OPTIONS",
+    }
+
+
+def _openai_error(handler: BaseHTTPRequestHandler, status: int, message: str, code: str = "invalid_request_error") -> None:
+    _send_json(handler, status, {
+        "error": {
+            "message": message,
+            "type": "invalid_request_error" if status < 500 else "server_error",
+            "code": code,
+        }
+    }, headers=_cors_headers())
 
 
 def _as_int(value: Any, default: int, low: int, high: int) -> int:
@@ -160,6 +219,7 @@ class WebConsole:
         qq: Optional[QQBotService] = None,
         qq_config: Optional[QQBotConfig] = None,
         qq_config_path: Optional[str] = None,
+        platform: Optional[ApiPlatform] = None,
     ):
         self.model = model
         self.model_path = model_path
@@ -169,6 +229,7 @@ class WebConsole:
         self.qq = qq
         self.qq_config = qq.config if qq is not None else qq_config
         self.qq_config_path = qq_config_path
+        self.platform = platform
         self.started_at = time.time()
         self.lock = threading.Lock()
         self.turns = 0
@@ -431,6 +492,317 @@ class WebConsole:
     # HTTP
     # ------------------------------------------------------------------
 
+    # ------------------------------------------------------------------
+    # API platform: auth, keys and usage
+    # ------------------------------------------------------------------
+
+    def _require_platform(self) -> ApiPlatform:
+        if self.platform is None:
+            raise ApiError(503, "platform_disabled", "API 平台未初始化。")
+        return self.platform
+
+    def _session_token(self, handler: BaseHTTPRequestHandler) -> str:
+        header = handler.headers.get("Authorization", "")
+        if header.startswith("Bearer "):
+            value = header[7:].strip()
+            if value and not value.startswith("msk_"):
+                return value
+        return _cookie_value(handler, "ms_session")
+
+    def current_user(self, handler: BaseHTTPRequestHandler) -> Optional[Dict[str, Any]]:
+        platform = self._require_platform()
+        return platform.user_for_session(self._session_token(handler))
+
+    def auth_register_request(self, handler: BaseHTTPRequestHandler, payload: Dict[str, Any]) -> None:
+        platform = self._require_platform()
+        try:
+            result = platform.request_registration(
+                payload.get("email", ""), payload.get("username", ""), payload.get("password", "")
+            )
+        except ApiError as exc:
+            _send_json(handler, exc.status, {"ok": False, "error": exc.message, "code": exc.code})
+            return
+        _send_json(handler, 200, {"ok": True, **result})
+
+    def auth_register_verify(self, handler: BaseHTTPRequestHandler, payload: Dict[str, Any]) -> None:
+        platform = self._require_platform()
+        try:
+            user, token = platform.verify_registration(payload.get("email", ""), payload.get("code", ""))
+        except ApiError as exc:
+            _send_json(handler, exc.status, {"ok": False, "error": exc.message, "code": exc.code})
+            return
+        _send_json(handler, 200, {"ok": True, "user": user, "session": True}, headers={"Set-Cookie": _session_cookie(token)})
+
+    def auth_resend(self, handler: BaseHTTPRequestHandler, payload: Dict[str, Any]) -> None:
+        platform = self._require_platform()
+        try:
+            result = platform.resend_code(payload.get("email", ""))
+        except ApiError as exc:
+            _send_json(handler, exc.status, {"ok": False, "error": exc.message, "code": exc.code})
+            return
+        _send_json(handler, 200, {"ok": True, **result})
+
+    def auth_login(self, handler: BaseHTTPRequestHandler, payload: Dict[str, Any]) -> None:
+        platform = self._require_platform()
+        try:
+            user, token = platform.login(payload.get("identifier", ""), payload.get("password", ""))
+        except ApiError as exc:
+            _send_json(handler, exc.status, {"ok": False, "error": exc.message, "code": exc.code})
+            return
+        _send_json(handler, 200, {"ok": True, "user": user, "session": True}, headers={"Set-Cookie": _session_cookie(token)})
+
+    def auth_logout(self, handler: BaseHTTPRequestHandler) -> None:
+        platform = self._require_platform()
+        platform.delete_session(self._session_token(handler))
+        _send_json(handler, 200, {"ok": True}, headers={"Set-Cookie": _clear_session_cookie()})
+
+    def auth_me(self, handler: BaseHTTPRequestHandler) -> None:
+        user = self.current_user(handler)
+        if not user:
+            _send_json(handler, 401, {"ok": False, "error": "未登录。", "code": "unauthorized"})
+            return
+        _send_json(handler, 200, {"ok": True, "user": user})
+
+    def _require_user(self, handler: BaseHTTPRequestHandler) -> Optional[Dict[str, Any]]:
+        user = self.current_user(handler)
+        if not user:
+            _send_json(handler, 401, {"ok": False, "error": "请先登录。", "code": "unauthorized"})
+            return None
+        return user
+
+    def platform_overview(self, handler: BaseHTTPRequestHandler) -> None:
+        user = self._require_user(handler)
+        if user is None:
+            return
+        platform = self._require_platform()
+        try:
+            _send_json(handler, 200, {"ok": True, **platform.overview(int(user["id"]))})
+        except ApiError as exc:
+            _send_json(handler, exc.status, {"ok": False, "error": exc.message, "code": exc.code})
+
+    def platform_keys(self, handler: BaseHTTPRequestHandler, payload: Optional[Dict[str, Any]]) -> None:
+        user = self._require_user(handler)
+        if user is None:
+            return
+        platform = self._require_platform()
+        try:
+            if payload is None:
+                _send_json(handler, 200, {"ok": True, "keys": platform.list_keys(int(user["id"]))})
+                return
+            key = platform.create_key(int(user["id"]), str(payload.get("name", "")))
+            _send_json(handler, 200, {"ok": True, "key": key})
+        except ApiError as exc:
+            _send_json(handler, exc.status, {"ok": False, "error": exc.message, "code": exc.code})
+
+    def platform_revoke_key(self, handler: BaseHTTPRequestHandler, key_id: int) -> None:
+        user = self._require_user(handler)
+        if user is None:
+            return
+        platform = self._require_platform()
+        if not platform.revoke_key(int(user["id"]), int(key_id)):
+            _send_json(handler, 404, {"ok": False, "error": "密钥不存在。", "code": "not_found"})
+            return
+        _send_json(handler, 200, {"ok": True})
+
+    def platform_usage(self, handler: BaseHTTPRequestHandler, query: Dict[str, Any]) -> None:
+        user = self._require_user(handler)
+        if user is None:
+            return
+        platform = self._require_platform()
+        try:
+            limit = _as_int(query.get("limit", ["50"])[0], 50, 1, 200)
+            _send_json(handler, 200, {
+                "ok": True,
+                "usage": platform.usage(int(user["id"]), limit),
+                "ledger": platform.ledger(int(user["id"]), limit),
+            })
+        except ApiError as exc:
+            _send_json(handler, exc.status, {"ok": False, "error": exc.message, "code": exc.code})
+
+    # ------------------------------------------------------------------
+    # OpenAI-compatible API
+    # ------------------------------------------------------------------
+
+    def _api_key_user(self, handler: BaseHTTPRequestHandler) -> Optional[Dict[str, Any]]:
+        platform = self.platform
+        if platform is None:
+            _openai_error(handler, 503, "API 平台未初始化。", "platform_disabled")
+            return None
+        header = handler.headers.get("Authorization", "")
+        raw = header[7:].strip() if header.startswith("Bearer ") else ""
+        user = platform.user_for_api_key(raw)
+        if not user:
+            _openai_error(handler, 401, "API 密钥无效或已撤销。", "invalid_api_key")
+            return None
+        return user
+
+    def openai_models(self, handler: BaseHTTPRequestHandler) -> None:
+        if self._api_key_user(handler) is None:
+            return
+        _send_json(handler, 200, {
+            "object": "list",
+            "data": [
+                {"id": "moonshadow-v2", "object": "model", "created": int(self.started_at), "owned_by": "moonshadow"},
+                {"id": "moonshadow-instruction", "object": "model", "created": int(self.started_at), "owned_by": "moonshadow"},
+                {"id": "moonshadow-story", "object": "model", "created": int(self.started_at), "owned_by": "moonshadow"},
+            ],
+        }, headers=_cors_headers())
+
+    def _openai_message(self, payload: Dict[str, Any]) -> Tuple[str, str, Dict[str, Any]]:
+        messages = payload.get("messages")
+        if not isinstance(messages, list) or not messages:
+            raise ApiError(400, "invalid_messages", "messages 必须是非空数组。")
+        last_user = ""
+        for item in messages:
+            if not isinstance(item, dict):
+                continue
+            if str(item.get("role", "")) != "user":
+                continue
+            content = item.get("content", "")
+            if isinstance(content, list):
+                content = " ".join(str(part.get("text", "")) if isinstance(part, dict) else str(part) for part in content)
+            last_user = str(content or "")
+        if not last_user.strip():
+            raise ApiError(400, "invalid_messages", "至少需要一条 user 消息。")
+        if len(last_user) > MAX_MESSAGE:
+            raise ApiError(400, "message_too_long", "消息太长（最多 %d 字）。" % MAX_MESSAGE)
+        model = str(payload.get("model", "moonshadow-v2") or "moonshadow-v2").strip()
+        mode = str(payload.get("mode", "")).strip().lower()
+        if not mode:
+            if model.endswith("-story"):
+                mode = "story"
+            else:
+                mode = "assistant"
+        if mode not in ("assistant", "story"):
+            raise ApiError(400, "invalid_mode", "mode 必须是 assistant 或 story。")
+        options = {
+            "temperature": _as_float(payload.get("temperature"), 0.8, 0.0, 2.0),
+            "top_k": _as_int(payload.get("top_k"), 20, 0, 200),
+            "top_p": _as_float(payload.get("top_p"), 1.0, 0.05, 1.0),
+            "max_tokens": _as_int(payload.get("max_tokens"), 256, 1, MAX_OUTPUT_TOKENS),
+            "seed": _as_int(payload.get("seed"), 7, 0, 2147483647),
+        }
+        if estimate_messages_tokens(messages) > MAX_BODY_TOKENS:
+            raise ApiError(400, "prompt_too_long", "messages 太长。")
+        return last_user, mode, options
+
+    def _openai_reply(self, message: str, mode: str, options: Dict[str, Any]) -> str:
+        if mode == "assistant":
+            return str(self.assistant.respond(message))
+        return generate(
+            self.model,
+            self.model.tokenizer,
+            prompt=message,
+            max_new_tokens=options["max_tokens"],
+            temperature=options["temperature"],
+            top_k=options["top_k"],
+            top_p=options["top_p"],
+            repetition_penalty=1.05,
+            seed=options["seed"],
+        )
+
+    def openai_chat(self, handler: BaseHTTPRequestHandler, payload: Dict[str, Any]) -> None:
+        user = self._api_key_user(handler)
+        if user is None:
+            return
+        platform = self._require_platform()
+        try:
+            message, mode, options = self._openai_message(payload)
+            prompt_tokens = estimate_messages_tokens(payload.get("messages", []))
+            required = prompt_tokens + int(options["max_tokens"])
+            if int(user["balance_tokens"]) < required:
+                raise ApiError(402, "insufficient_balance", "余额不足：本次请求至少需要 %d tokens，当前余额 %d tokens。" % (required, int(user["balance_tokens"])))
+        except ApiError as exc:
+            _openai_error(handler, exc.status, exc.message, exc.code)
+            return
+        started = time.time()
+        request_id = "req_" + secrets.token_hex(10)
+        try:
+            reply = self._openai_reply(message, mode, options)
+        except Exception as exc:  # pragma: no cover - defensive
+            _openai_error(handler, 500, "生成失败：%s" % exc, "generation_failed")
+            return
+        completion_tokens = estimate_tokens(reply)
+        try:
+            usage = platform.charge(
+                int(user["id"]),
+                int(user.get("key_id", 0)) or None,
+                str(payload.get("model", "moonshadow-v2")),
+                prompt_tokens,
+                completion_tokens,
+                request_id,
+            )
+        except ApiError as exc:
+            _openai_error(handler, exc.status, exc.message, exc.code)
+            return
+        created = int(started)
+        completion_id = "chatcmpl-" + secrets.token_hex(12)
+        model_name = str(payload.get("model", "moonshadow-v2") or "moonshadow-v2")
+        response_usage = {
+            "prompt_tokens": usage["prompt_tokens"],
+            "completion_tokens": usage["completion_tokens"],
+            "total_tokens": usage["total_tokens"],
+            "cost_yuan": usage["cost_yuan"],
+            "balance_yuan": usage["balance_yuan"],
+        }
+        if not bool(payload.get("stream", False)):
+            _send_json(handler, 200, {
+                "id": completion_id,
+                "object": "chat.completion",
+                "created": created,
+                "model": model_name,
+                "choices": [{
+                    "index": 0,
+                    "message": {"role": "assistant", "content": reply},
+                    "finish_reason": "stop",
+                }],
+                "usage": response_usage,
+                "request_id": request_id,
+            }, headers=_cors_headers())
+            return
+        handler.send_response(200)
+        handler.send_header("Content-Type", "text/event-stream; charset=utf-8")
+        handler.send_header("Cache-Control", "no-cache")
+        handler.send_header("Connection", "close")
+        for key, value in _SECURITY_HEADERS.items():
+            handler.send_header(key, value)
+        for key, value in _cors_headers().items():
+            handler.send_header(key, value)
+        handler.end_headers()
+        handler.close_connection = True
+
+        def event(payload_data: Dict[str, Any]) -> bool:
+            try:
+                handler.wfile.write(("data: " + json.dumps(payload_data, ensure_ascii=False) + "\n\n").encode("utf-8"))
+                handler.wfile.flush()
+                return True
+            except (BrokenPipeError, ConnectionResetError, OSError):
+                return False
+
+        for index in range(0, len(reply), 32):
+            chunk = reply[index:index + 32]
+            if not event({
+                "id": completion_id,
+                "object": "chat.completion.chunk",
+                "created": created,
+                "model": model_name,
+                "choices": [{"index": 0, "delta": {"content": chunk}, "finish_reason": None}],
+            }):
+                break
+        event({
+            "id": completion_id,
+            "object": "chat.completion.chunk",
+            "created": created,
+            "model": model_name,
+            "choices": [{"index": 0, "delta": {}, "finish_reason": "stop"}],
+            "usage": response_usage,
+        })
+        try:
+            handler.wfile.write(b"data: [DONE]\n\n")
+            handler.wfile.flush()
+        except (BrokenPipeError, ConnectionResetError, OSError):
+            pass
+
     def _authorized(self, handler: BaseHTTPRequestHandler, query: Dict[str, Any]) -> bool:
         if not self.token:
             return True
@@ -500,6 +872,21 @@ class WebConsole:
                         "version": __version__,
                     })
                     return
+                if route == "/api/auth/me":
+                    console.auth_me(self)
+                    return
+                if route == "/api/platform/overview":
+                    console.platform_overview(self)
+                    return
+                if route == "/api/platform/keys":
+                    console.platform_keys(self, None)
+                    return
+                if route == "/api/platform/usage":
+                    console.platform_usage(self, query)
+                    return
+                if route == "/v1/models":
+                    console.openai_models(self)
+                    return
                 if route in ("/api/status", "/api/corpus", "/api/qq/status", "/api/qq/config"):
                     if not console._authorized(self, query):
                         _send_json(self, 401, {"ok": False, "error": "unauthorized"})
@@ -523,8 +910,52 @@ class WebConsole:
                     return
                 self._send_static(route)
 
+            def do_OPTIONS(self):
+                route, _query = self._route()
+                if route.startswith("/v1/"):
+                    self.send_response(204)
+                    for key, value in _cors_headers().items():
+                        self.send_header(key, value)
+                    self.send_header("Content-Length", "0")
+                    self.end_headers()
+                    return
+                _send_json(self, 404, {"ok": False, "error": "not_found"})
+
+            def do_DELETE(self):
+                route, query = self._route()
+                if route.startswith("/api/platform/keys/"):
+                    pieces = route.rstrip("/").split("/")
+                    try:
+                        key_id = int(pieces[-1])
+                    except (TypeError, ValueError):
+                        _send_json(self, 400, {"ok": False, "error": "invalid_key_id"})
+                        return
+                    console.platform_revoke_key(self, key_id)
+                    return
+                _send_json(self, 404, {"ok": False, "error": "not_found"})
+
             def do_POST(self):
                 route, query = self._route()
+                if route in ("/api/auth/register/request", "/api/auth/register/verify", "/api/auth/login", "/api/auth/logout", "/api/auth/resend", "/api/platform/keys", "/v1/chat/completions"):
+                    payload = _read_json(self)
+                    if payload is None and route not in ("/api/auth/logout",):
+                        _send_json(self, 400, {"ok": False, "error": "invalid_json"})
+                        return
+                    if route == "/api/auth/register/request":
+                        console.auth_register_request(self, payload)
+                    elif route == "/api/auth/register/verify":
+                        console.auth_register_verify(self, payload)
+                    elif route == "/api/auth/login":
+                        console.auth_login(self, payload)
+                    elif route == "/api/auth/logout":
+                        console.auth_logout(self)
+                    elif route == "/api/auth/resend":
+                        console.auth_resend(self, payload)
+                    elif route == "/api/platform/keys":
+                        console.platform_keys(self, payload)
+                    else:
+                        console.openai_chat(self, payload)
+                    return
                 if route == "/api/qq/config":
                     if not console._authorized(self, query):
                         _send_json(self, 401, {"ok": False, "error": "unauthorized"})
@@ -607,12 +1038,21 @@ def serve(
         raise ValueError("绑定非本机地址时必须设置访问 token。")
     if qq_config is None and qq_config_path:
         qq_config = QQBotConfig.load(qq_config_path)
+    email_sender = SmtpEmailSender.from_env()
+    email_mode = getattr(email_sender, "kind", "disabled") if email_sender is not None else "disabled"
+    if email_sender is None and _is_loopback(host):
+        # Local convenience: still send a real code to the terminal, never to a
+        # non-loopback deployment without explicit SMTP configuration.
+        email_sender = DevEmailSender()
+        email_mode = "dev"
+    api_platform = ApiPlatform(default_db_path(), email_sender=email_sender)
     console = WebConsole(
         model=model,
         model_path=model_path,
         token=token,
         qq_config=qq_config,
         qq_config_path=qq_config_path,
+        platform=api_platform,
     )
     server = make_server(console, host=host, port=port)
     if qq_config is not None and qq_config.enabled:
@@ -630,6 +1070,14 @@ def serve(
     print("  模型   : %s" % (model_path or "(in-memory)"))
     print("  引擎   : %s" % console.assistant.describe())
     print("  后端   : %s" % backend.backend_name())
+    print("  API 平台: %s" % (url.split("?")[0].rstrip("/") + "/platform"))
+    print("  API 文档: %s" % (url.split("?")[0].rstrip("/") + "/docs"))
+    if email_mode == "dev":
+        print("  API 邮件: 未配置 SMTP，本机开发模式（验证码打印在终端）")
+    elif email_mode == "disabled":
+        print("  API 邮件: 未配置 SMTP，注册接口会返回 503")
+    else:
+        print("  API 邮件: SMTP")
     if console.qq is not None:
         print("  QQ     : 官方机器人 AppID %s" % (console.qq.config.app_id or "(未配置)"))
         print("  状态   : %s" % ("连接中" if console.qq.running else "未连接"))

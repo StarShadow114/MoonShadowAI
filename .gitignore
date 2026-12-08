@@ -34,3 +34,8 @@ configs/ingest.env
 # Local QQ official-bot settings (contains AppSecret, never commit)
 configs/qq.json
 configs/.qq-*.json
+
+# API platform database (accounts, hashed keys, usage)
+data/api.sqlite3
+data/api.sqlite3-*
+configs/api.sqlite3*

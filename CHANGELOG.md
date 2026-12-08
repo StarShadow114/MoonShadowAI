@@ -1,5 +1,19 @@
 # Changelog
 
+## v2.5.0-api
+
+- Add a self-hosted API platform: email-code registration, login, sessions,
+  API key generation/revocation, balance, usage and ledger.
+- Add OpenAI-compatible `GET /v1/models` and `POST /v1/chat/completions`
+  (non-streaming and SSE streaming).
+- Add prepaid billing: new accounts get 10 CNY (1,000,000,000 tokens), priced at
+  0.00000001 CNY/token (0.01 CNY per million tokens at the written per-token price). Only the HTTP API is billed.
+- Add `/platform` portal and `/docs` API documentation with SMTP setup.
+- Add SQLite storage (`data/api.sqlite3`, gitignored), PBKDF2 password hashes and
+  hashed session/API-key tokens.
+- Improve QQ diagnostics: log gateway readiness, received events and reply errors;
+  document group @, sandbox-group and group-bot setup requirements.
+
 ## v2.4.1-qqbot
 
 - Fix multi-chunk QQ group replies by assigning a unique `msg_seq` per chunk.
