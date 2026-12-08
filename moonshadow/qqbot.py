@@ -237,6 +237,8 @@ class QQBotService:
                 logging.getLogger("botpy").setLevel(logging.DEBUG)
             self.client = Client(intents=intents, is_sandbox=self.config.sandbox)
             print("[QQ] 连接中（sandbox=%s，群消息需 @ 机器人）" % self.config.sandbox, flush=True)
+            if self.config.sandbox:
+                print("[QQ] 沙箱模式：只有开放平台「沙箱配置 → 沙箱群」里的群才会推送群消息", flush=True)
             self.client.run(appid=self.config.app_id, secret=self.config.app_secret)
         except Exception as exc:
             self._record_error(exc)

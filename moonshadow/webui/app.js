@@ -529,6 +529,8 @@
       : "—";
     $("qqLastError").textContent = data.last_error || "无";
     $("qqLastError").title = data.last_error || "";
+    const sandboxWarning = $("qqSandboxWarning");
+    if (sandboxWarning) sandboxWarning.hidden = !(Boolean(data.sandbox) && connected && Number(data.events) === 0);
   }
 
   async function saveQQConfig(enabledOverride) {

@@ -1,5 +1,13 @@
 # Changelog
 
+## v2.5.1-api
+
+- Clarify QQ group delivery: in sandbox mode only groups listed under
+  QQ Open Platform "sandbox groups" receive group @ events; private chat working
+  does not prove group permission.
+- Show an inline warning on the QQ page when sandbox is enabled, connected, and
+  no group event has arrived yet.
+
 ## v2.5.0-api
 
 - Add a self-hosted API platform: email-code registration, login, sessions,
