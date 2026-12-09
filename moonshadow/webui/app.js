@@ -822,6 +822,10 @@
       const typing = document.createElement("span");
       typing.className = "typing";
       typing.innerHTML = "<i></i><i></i><i></i>";
+      const label = document.createElement("span");
+      label.className = "typing-label";
+      label.textContent = "正在生成";
+      typing.appendChild(label);
       target.bubble.appendChild(typing);
     } else if (cursor) {
       const mark = document.createElement("span");

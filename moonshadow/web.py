@@ -233,6 +233,23 @@ class WebConsole:
         self.started_at = time.time()
         self.lock = threading.Lock()
         self.turns = 0
+        self._warmup_thread: Optional[threading.Thread] = None
+
+    def warmup(self) -> bool:
+        """Load a heavy local model in the background before the first chat."""
+        loader = getattr(self.assistant, "_load", None)
+        if not callable(loader):
+            return False
+
+        def run() -> None:
+            try:
+                loader()
+            except Exception as exc:  # pragma: no cover - startup diagnostics
+                print("[模型预热] 失败：%s" % exc)
+
+        self._warmup_thread = threading.Thread(target=run, daemon=True, name="model-warmup")
+        self._warmup_thread.start()
+        return True
 
     # ------------------------------------------------------------------
     # Metadata
@@ -432,6 +449,7 @@ class WebConsole:
         handler.send_header("Content-Type", "application/x-ndjson; charset=utf-8")
         handler.send_header("Cache-Control", "no-store")
         handler.send_header("X-Accel-Buffering", "no")
+        handler.send_header("Transfer-Encoding", "chunked")
         handler.send_header("Connection", "close")
         for key, value in _SECURITY_HEADERS.items():
             handler.send_header(key, value)
@@ -440,11 +458,19 @@ class WebConsole:
 
         def emit(event: Dict[str, Any]) -> bool:
             try:
-                handler.wfile.write(_json_bytes(event) + b"\n")
+                data = _json_bytes(event) + b"\n"
+                handler.wfile.write(("%X\r\n" % len(data)).encode("ascii") + data + b"\r\n")
                 handler.wfile.flush()
                 return True
             except (BrokenPipeError, ConnectionResetError, OSError):
                 return False
+
+        def finish_stream() -> None:
+            try:
+                handler.wfile.write(b"0\r\n\r\n")
+                handler.wfile.flush()
+            except (BrokenPipeError, ConnectionResetError, OSError):
+                pass
 
         emit({
             "type": "start",
@@ -458,12 +484,27 @@ class WebConsole:
                 if mode == "assistant":
                     if hasattr(self.assistant, "last_reasoning"):
                         self.assistant.last_reasoning = ""
-                    reply = str(self.assistant.respond(message))
+                    streamed = ""
+
+                    def on_delta(chunk: str) -> None:
+                        nonlocal disconnected, streamed
+                        if disconnected or not chunk:
+                            return
+                        if emit({"type": "delta", "text": chunk}):
+                            streamed += chunk
+                        else:
+                            disconnected = True
+
+                    if hasattr(self.assistant, "respond_stream"):
+                        reply = str(self.assistant.respond_stream(message, on_delta))
+                    else:
+                        reply = str(self.assistant.respond(message))
                     reasoning = str(getattr(self.assistant, "last_reasoning", "") or "")
                     if reasoning and not emit({"type": "reasoning", "text": reasoning}):
                         disconnected = True
-                    if reply and not emit({"type": "delta", "text": reply}):
-                        disconnected = True
+                    if reply and reply.startswith(streamed) and len(reply) > len(streamed):
+                        if not emit({"type": "delta", "text": reply[len(streamed):]}):
+                            disconnected = True
                 else:
                     previous = [""]
 
@@ -490,6 +531,7 @@ class WebConsole:
                     )
         except Exception as exc:
             emit({"type": "error", "error": str(exc)})
+            finish_stream()
             return
         if not disconnected:
             emit({
@@ -498,6 +540,7 @@ class WebConsole:
                 "engine": self.engine_label(mode),
                 "elapsed_ms": int((time.time() - started) * 1000),
             })
+        finish_stream()
 
     # ------------------------------------------------------------------
     # HTTP
@@ -1079,6 +1122,7 @@ def serve(
         qq_config_path=qq_config_path,
         platform=api_platform,
     )
+    warmed = console.warmup()
     server = make_server(console, host=host, port=port)
     if qq_config is not None and qq_config.enabled:
         console.qq = QQBotService(qq_config, model=model, assistant=console.assistant).start()
@@ -1095,6 +1139,8 @@ def serve(
     print("  模型   : %s" % (model_path or "(in-memory)"))
     print("  引擎   : %s" % console.assistant.describe())
     print("  后端   : %s" % backend.backend_name())
+    if warmed:
+        print("  预热   : 后台加载模型（首次使用可能需要 1–2 分钟）")
     print("  API 平台: %s" % (url.split("?")[0].rstrip("/") + "/platform"))
     print("  API 文档: %s" % (url.split("?")[0].rstrip("/") + "/docs"))
     if email_mode == "dev":

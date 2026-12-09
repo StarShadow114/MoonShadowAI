@@ -17,8 +17,9 @@ from __future__ import annotations
 import glob
 import json
 import os
+import threading
 import time
-from typing import Any, Dict, List, Optional, Tuple
+from typing import Any, Callable, Dict, List, Optional, Tuple
 
 import numpy as np
 
@@ -71,6 +72,7 @@ class OnnxDeepSeekAssistant:
         self.top_k = max(0, int(top_k))
         self.repetition_penalty = max(1.0, float(repetition_penalty))
         self._rng = np.random.default_rng(seed)
+        self._load_lock = threading.Lock()
         self._session: Any = None
         self._tokenizer: Optional[ChatTokenizer] = None
         self._input_names: List[str] = []
@@ -101,6 +103,12 @@ class OnnxDeepSeekAssistant:
     def _load(self) -> None:
         if self._session is not None:
             return
+        with self._load_lock:
+            if self._session is not None:
+                return
+            self._load_unlocked()
+
+    def _load_unlocked(self) -> None:
         model_file = find_onnx_model(self.model_path)
         if model_file is None:
             raise RuntimeError(
@@ -208,7 +216,7 @@ class OnnxDeepSeekAssistant:
                 self._past[input_name] = values[output_name]
         return outputs[0][0, -1]
 
-    def respond(self, text: str) -> str:
+    def respond(self, text: str, on_text: Optional[Callable[[str], None]] = None) -> str:
         self._load()
         assert self._tokenizer is not None
         messages = (
@@ -220,18 +228,25 @@ class OnnxDeepSeekAssistant:
         ids = self._tokenizer.encode_chat(messages, str(text), thinking=self.thinking)
         generated: List[int] = []
         raw = ""
+        emitted = 0
         self.last_token_count = 0
         self._reset_cache()
-        if self._use_cache:
-            logits = self._run(ids)
-        else:
-            logits = self._run(ids)
+        logits = self._run(ids)
         for _ in range(self.max_tokens):
             token = self._sample(logits, generated)
             if token == self._tokenizer.eos_id:
                 break
             generated.append(token)
             raw = self._tokenizer.decode(generated)
+            if on_text is not None:
+                answer_so_far = raw
+                if self.thinking and "</think>" in raw:
+                    _, answer_so_far = split_think("<think>" + raw)
+                elif self.thinking:
+                    answer_so_far = ""
+                if len(answer_so_far) > emitted:
+                    on_text(answer_so_far[emitted:])
+                    emitted = len(answer_so_far)
             logits = self._run([token]) if self._use_cache else self._run(ids + generated)
         self.last_token_count = len(generated)
         if self.thinking:
@@ -240,6 +255,10 @@ class OnnxDeepSeekAssistant:
             reasoning, answer = "", raw
         self.last_reasoning = reasoning.strip()
         return answer.strip()
+
+    def respond_stream(self, text: str, on_text: Callable[[str], None]) -> str:
+        """Generate while invoking ``on_text`` for each new answer suffix."""
+        return self.respond(text, on_text=on_text)
 
 
 def local_onnx_model_from_env() -> Optional[OnnxDeepSeekAssistant]:
