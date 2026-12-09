@@ -4,13 +4,19 @@
 
 仓库地址：<https://github.com/StarShadow114/MoonShadowAI-v1-fast>
 
-> **当前分支：`v2`，版本 `v2.5.1-api`。** v2 把自研 GRU 从约 10 万参数扩到
+> **当前分支：`V2u`（v2-useful），版本 `v2.6.0-v2u`。** v2 把自研 GRU 从约 10 万参数扩到
 > 约 57.5 万参数，训练语料从 6.8 万字扩到约 121 万字，并加入 Textual 安装器、
 > 终端界面、语料采集接口、项目自带的 Web 控制台和 QQ 官方机器人控制台。
 > `main` 分支保留 v1.2 轻量版。
 
 **不使用 PyTorch，也不使用 TensorFlow / JAX。** 核心运行时只依赖 Python 标准库；
 Web 控制台使用标准库 `http.server`，没有 FastAPI、Node 构建或 CDN 依赖。
+
+## v2u 做了什么
+
+- **DeepSeek 原始权重**：下载 `DeepSeek-R1-Distill-Qwen-1.5B` 的 `model.safetensors`（约 3.3 GiB），不是 GGUF。
+- **本地指令引擎可切换**：设置 `MOONSHADOW_LLM_MODEL` 后由 Transformers 加载原始权重；未设置时仍使用轻量 GRU/本地指令层。
+- **网页端 think 适配**：DeepSeek 的 `<think>...</think>` / `reasoning_content` 会显示为可折叠的“思考过程”，最终答案单独显示。
 
 ## v2.5 做了什么
 
@@ -145,6 +151,31 @@ curl -s http://127.0.0.1:6185/api/chat \
 `POST /api/chat` 支持 `mode`、`temperature`、`top_k`、`top_p`、`max_tokens`、`seed`；
 返回事件类型为 `start` / `delta` / `done` / `error`。控制台没有引入 FastAPI，
 也不会把 API key 写进前端。
+
+## DeepSeek 原始权重（v2u）
+
+v2u 不再把 GGUF 作为目标；模型权重使用官方 `model.safetensors`：
+
+```bash
+# 约 3.3 GiB；支持断点续传；默认从 hf-mirror.com 下载
+python3 scripts/download_deepseek_weights.py
+
+# 只下载权重，不下载 config/tokenizer
+python3 scripts/download_deepseek_weights.py --weights-only
+
+# 文件较小，config/tokenizer 是加载所需，默认一起下载
+```
+
+权重放在 `models/deepseek-r1-distill-qwen-1.5b/`，不会进入 git。加载原始权重需要
+PyTorch + Transformers：
+
+```bash
+python3 -m pip install torch transformers safetensors
+MOONSHADOW_LLM_MODEL=models/deepseek-r1-distill-qwen-1.5b   python3 moonshadow.py web
+```
+
+没有 `MOONSHADOW_LLM_MODEL` 时，控制台继续使用原来的轻量本地指令层和 GRU 续写，
+不会因为权重缺失而崩溃。网页会把 `think` 推理折叠显示；QQ 只发送最终答案。
 
 ## API 开放平台
 

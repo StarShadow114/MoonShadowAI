@@ -1089,3 +1089,29 @@ input[type="range"]::-moz-range-thumb { width: 10px; height: 10px; border: 2px s
   .form-grid { grid-template-columns: 1fr; }
 }
 a.primary-btn { display: inline-flex; align-items: center; text-decoration: none; }
+
+/* DeepSeek / reasoning blocks */
+.think-block {
+  margin: 0 0 10px;
+  border: 1px solid rgba(167, 139, 250, 0.22);
+  background: rgba(124, 92, 255, 0.06);
+  border-radius: 12px;
+  overflow: hidden;
+}
+.think-block summary {
+  cursor: pointer;
+  padding: 8px 11px;
+  color: var(--muted);
+  font-size: 12px;
+  user-select: none;
+}
+.think-block summary:hover { color: var(--text); }
+.think-body {
+  padding: 0 11px 10px;
+  color: var(--muted);
+  font-size: 12.5px;
+  line-height: 1.75;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.answer-body { white-space: pre-wrap; overflow-wrap: anywhere; }

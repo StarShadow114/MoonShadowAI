@@ -156,6 +156,7 @@
           id: message.id || uid(),
           role: message.role === "user" ? "user" : message.role === "error" ? "error" : "assistant",
           content: message.content,
+          reasoning: typeof message.reasoning === "string" ? message.reasoning : "",
           engine: message.engine || "",
           elapsed_ms: Number.isFinite(message.elapsed_ms) ? message.elapsed_ms : null,
           ts: Number.isFinite(message.ts) ? message.ts : Date.now(),
@@ -188,6 +189,7 @@
       id: message.id,
       role: message.role,
       content: message.content,
+      reasoning: message.reasoning || "",
       engine: message.engine || "",
       elapsed_ms: message.elapsed_ms ?? null,
       ts: message.ts || Date.now(),
@@ -796,8 +798,26 @@
   function paintBubble(message, ref, cursor) {
     const target = ref || state.refs.get(message.id);
     if (!target) return;
-    const isTyping = message.role === "assistant" && !message.content && !message.elapsed_ms;
-    target.bubble.textContent = message.content || "";
+    const isTyping = message.role === "assistant" && !message.content && !message.reasoning && !message.elapsed_ms;
+    target.bubble.textContent = "";
+    if (message.reasoning) {
+      const details = document.createElement("details");
+      details.className = "think-block";
+      const summary = document.createElement("summary");
+      summary.textContent = "思考过程";
+      const body = document.createElement("div");
+      body.className = "think-body";
+      body.textContent = message.reasoning;
+      details.appendChild(summary);
+      details.appendChild(body);
+      target.bubble.appendChild(details);
+    }
+    if (message.content) {
+      const answer = document.createElement("div");
+      answer.className = "answer-body";
+      answer.textContent = message.content;
+      target.bubble.appendChild(answer);
+    }
     if (isTyping) {
       const typing = document.createElement("span");
       typing.className = "typing";
@@ -909,6 +929,7 @@
       if (contentType.indexOf("application/json") >= 0) {
         const data = await response.json();
         assistant.content = String(data.reply || "");
+        assistant.reasoning = String(data.reasoning || "");
         assistant.engine = data.engine || "";
         assistant.elapsed_ms = Number.isFinite(data.elapsed_ms) ? data.elapsed_ms : Math.round(performance.now() - started);
         finishAssistant(assistant, assistantRef);
@@ -975,6 +996,13 @@
     if (event.type === "start") {
       assistant.engine = event.engine || "";
       refreshMeta(assistant, ref);
+      return true;
+    }
+    if (event.type === "reasoning") {
+      assistant.reasoning += String(event.text || "");
+      paintBubble(assistant, ref, true);
+      refreshMeta(assistant, ref);
+      scrollBottom(false);
       return true;
     }
     if (event.type === "delta") {

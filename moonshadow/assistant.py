@@ -33,6 +33,8 @@ import urllib.request
 from datetime import datetime
 from typing import Optional
 
+from .thinking import split_think
+
 CAPABILITIES = """我能处理的本地指令：
 
   · 现在几点 / 今天几号 / 星期几
@@ -248,11 +250,12 @@ class OpenAICompatibleAssistant:
     name = "openai-compatible"
     is_remote = True
 
-    def __init__(self, base_url: str, api_key: str, model: str, timeout: float = 60.0):
+    def __init__(self, base_url: str, api_key: str = "", model: str = "", timeout: float = 120.0):
         self.base_url = base_url.rstrip("/")
         self.api_key = api_key
         self.model = model
         self.timeout = timeout
+        self.last_reasoning = ""
 
     def describe(self) -> str:
         return "OpenAI 兼容接口 · %s" % self.model
@@ -281,8 +284,8 @@ class OpenAICompatibleAssistant:
             data=json.dumps(payload, ensure_ascii=False).encode("utf-8"),
             headers={
                 "Content-Type": "application/json",
-                "Authorization": "Bearer " + self.api_key,
                 "User-Agent": "MoonShadowAI-v1-fast",
+                **({"Authorization": "Bearer " + self.api_key} if self.api_key else {}),
             },
             method="POST",
         )
@@ -297,9 +300,16 @@ class OpenAICompatibleAssistant:
         except TimeoutError:
             raise RuntimeError("API 请求超时。")
         try:
-            content = data["choices"][0]["message"]["content"]
-        except (KeyError, IndexError, TypeError):
+            message = data["choices"][0]["message"]
+            content = message.get("content", "")
+        except (KeyError, IndexError, TypeError, AttributeError):
             raise RuntimeError("API 返回格式不符合 OpenAI chat/completions 规范。")
+        reasoning = str(message.get("reasoning_content", "") or "")
+        if not reasoning:
+            reasoning, content = split_think(str(content or ""))
+        else:
+            content = split_think(str(content or ""))[1]
+        self.last_reasoning = reasoning.strip()
         return str(content).strip()
 
 
@@ -314,6 +324,13 @@ def create_assistant(
     settings is missing, the local instruction layer is used.  The API key is
     never printed by the application.
     """
+    if api_base is None:
+        from .deepseek import local_model_from_env
+
+        local_model = local_model_from_env()
+        if local_model is not None:
+            return local_model
+
     base = api_base if api_base is not None else os.environ.get("MOONSHADOW_API_BASE", "")
     key = api_key if api_key is not None else os.environ.get("MOONSHADOW_API_KEY", "")
     model = api_model if api_model is not None else os.environ.get("MOONSHADOW_API_MODEL", "")

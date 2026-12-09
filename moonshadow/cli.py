@@ -121,6 +121,10 @@ def build_parser() -> argparse.ArgumentParser:
     web_parser = subparsers.add_parser("web", help="local web console (chat, model, corpus)")
     _add_backend_argument(web_parser)
     web_parser.add_argument("--model", default=DEFAULT_CHECKPOINT)
+    web_parser.add_argument("--llm-model", default=os.environ.get("MOONSHADOW_LLM_MODEL", ""),
+                            help="DeepSeek 原始权重目录（model.safetensors）")
+    web_parser.add_argument("--llm-device", default=os.environ.get("MOONSHADOW_LLM_DEVICE", "cpu"),
+                            help="DeepSeek 推理设备，默认 cpu")
     web_parser.add_argument("--host", default="127.0.0.1")
     web_parser.add_argument("--port", type=int, default=6185,
                             help="listen port (default: 6185; 0 = random free port)")
@@ -446,6 +450,10 @@ def command_web(args: argparse.Namespace) -> int:
 
     from .web import serve
 
+    if getattr(args, "llm_model", ""):
+        os.environ["MOONSHADOW_LLM_MODEL"] = args.llm_model
+    if getattr(args, "llm_device", ""):
+        os.environ["MOONSHADOW_LLM_DEVICE"] = args.llm_device
     if args.port < 0 or args.port > 65535:
         raise ValueError("--port must be in 0..65535")
     token = (args.token or "").strip()

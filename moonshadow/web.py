@@ -409,17 +409,23 @@ class WebConsole:
             try:
                 with self.lock:
                     self.turns += 1
+                    if hasattr(self.assistant, "last_reasoning"):
+                        self.assistant.last_reasoning = ""
                     reply = self.chat_once(message, mode, options)
+                    reasoning = str(getattr(self.assistant, "last_reasoning", "") or "")
             except Exception as exc:  # pragma: no cover - defensive
                 _send_json(handler, 500, {"ok": False, "error": str(exc)})
                 return
-            _send_json(handler, 200, {
+            payload = {
                 "ok": True,
                 "reply": reply,
                 "mode": mode,
                 "engine": self.engine_label(mode),
                 "elapsed_ms": int((time.time() - started) * 1000),
-            })
+            }
+            if reasoning:
+                payload["reasoning"] = reasoning
+            _send_json(handler, 200, payload)
             return
 
         handler.send_response(200)
@@ -450,7 +456,12 @@ class WebConsole:
             with self.lock:
                 self.turns += 1
                 if mode == "assistant":
+                    if hasattr(self.assistant, "last_reasoning"):
+                        self.assistant.last_reasoning = ""
                     reply = str(self.assistant.respond(message))
+                    reasoning = str(getattr(self.assistant, "last_reasoning", "") or "")
+                    if reasoning and not emit({"type": "reasoning", "text": reasoning}):
+                        disconnected = True
                     if reply and not emit({"type": "delta", "text": reply}):
                         disconnected = True
                 else:
@@ -718,7 +729,10 @@ class WebConsole:
         started = time.time()
         request_id = "req_" + secrets.token_hex(10)
         try:
+            if hasattr(self.assistant, "last_reasoning"):
+                self.assistant.last_reasoning = ""
             reply = self._openai_reply(message, mode, options)
+            reasoning = str(getattr(self.assistant, "last_reasoning", "") or "")
         except Exception as exc:  # pragma: no cover - defensive
             _openai_error(handler, 500, "生成失败：%s" % exc, "generation_failed")
             return
@@ -745,6 +759,9 @@ class WebConsole:
             "cost_yuan": usage["cost_yuan"],
             "balance_yuan": usage["balance_yuan"],
         }
+        response_message = {"role": "assistant", "content": reply}
+        if reasoning:
+            response_message["reasoning_content"] = reasoning
         if not bool(payload.get("stream", False)):
             _send_json(handler, 200, {
                 "id": completion_id,
@@ -753,7 +770,7 @@ class WebConsole:
                 "model": model_name,
                 "choices": [{
                     "index": 0,
-                    "message": {"role": "assistant", "content": reply},
+                    "message": response_message,
                     "finish_reason": "stop",
                 }],
                 "usage": response_usage,
@@ -779,6 +796,14 @@ class WebConsole:
             except (BrokenPipeError, ConnectionResetError, OSError):
                 return False
 
+        if reasoning:
+            event({
+                "id": completion_id,
+                "object": "chat.completion.chunk",
+                "created": created,
+                "model": model_name,
+                "choices": [{"index": 0, "delta": {"reasoning_content": reasoning}, "finish_reason": None}],
+            })
         for index in range(0, len(reply), 32):
             chunk = reply[index:index + 32]
             if not event({

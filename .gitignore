@@ -39,3 +39,6 @@ configs/.qq-*.json
 data/api.sqlite3
 data/api.sqlite3-*
 configs/api.sqlite3*
+
+# DeepSeek GGUF weights (large, downloaded separately)
+models/
