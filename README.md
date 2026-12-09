@@ -1,8 +1,8 @@
-# MoonShadowAI-v1-fast
+# MoonShadowAI
 
-[![tests](https://github.com/StarShadow114/MoonShadowAI-v1-fast/actions/workflows/tests.yml/badge.svg)](https://github.com/StarShadow114/MoonShadowAI-v1-fast)
+[![tests](https://github.com/StarShadow114/MoonShadowAI/actions/workflows/tests.yml/badge.svg)](https://github.com/StarShadow114/MoonShadowAI)
 
-仓库地址：<https://github.com/StarShadow114/MoonShadowAI-v1-fast>
+仓库地址：<https://github.com/StarShadow114/MoonShadowAI>
 
 > **当前分支：`V2u`（v2-useful），版本 `v2.6.0-v2u`。** v2 把自研 GRU 从约 10 万参数扩到
 > 约 57.5 万参数，训练语料从 6.8 万字扩到约 121 万字，并加入 Textual 安装器、
@@ -59,7 +59,7 @@ Web 控制台使用标准库 `http.server`，没有 FastAPI、Node 构建或 CDN
 需要 Python 3.8+。
 
 ```bash
-cd MoonShadowAI-v1-fast
+cd MoonShadowAI
 
 # 推荐：Textual 安装器（会询问是否切换清华 PyPI 镜像）
 python3 install.py
@@ -483,7 +483,7 @@ Android aarch64、NumPy 后端，575,232 参数：
 ## 项目结构
 
 ```text
-MoonShadowAI-v1-fast/
+MoonShadowAI/
 ├── install.py                 # Textual 安装器 bootstrap（含清华源询问）
 ├── moonshadow.py              # CLI 入口
 ├── moonshadow/
@@ -555,4 +555,4 @@ CI 不下载语料、不训练模型、不连接真实 QQ。
 代码以 MIT 发布，见 [LICENSE](LICENSE)。语料来源与许可见
 [data/README.md](data/README.md)；第三方说明见 [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md)。
 
-模型名：**MoonShadowAI-v1-fast** · 分支：**v2** · 版本：**v2.5.1-api**。
+模型仓库：**MoonShadowAI** · 分支：**V2u** · 版本：**v2.6.0-v2u**。
