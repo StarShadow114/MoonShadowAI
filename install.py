@@ -31,6 +31,10 @@ def main() -> int:
     parser = argparse.ArgumentParser()
     parser.add_argument("--dry-run", action="store_true")
     parser.add_argument("--official-pypi", action="store_true", help="bootstrap Textual from official PyPI")
+    parser.add_argument(
+        "--download-weights", action="store_true",
+        help="pre-select DeepSeek weights download (~3.3 GiB, off by default)",
+    )
     args = parser.parse_args()
     installed = importlib.util.find_spec("textual") is not None
     if not installed:
@@ -38,7 +42,7 @@ def main() -> int:
         mirror = answer not in ("n", "no", "否")
         ensure_textual(mirror)
     from moonshadow.installer_tui import run_installer
-    run_installer(dry_run=args.dry_run)
+    run_installer(dry_run=args.dry_run, download_weights=args.download_weights)
     return 0
 
 

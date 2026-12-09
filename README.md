@@ -88,8 +88,9 @@ python3 moonshadow.py web
 1. 让你选择 **清华 PyPI 镜像 / 官方 PyPI / 自定义镜像**；
 2. 选择模型档位（nano / v2 / v2-large）；
 3. 可选安装 NumPy、Textual、qq-botpy；NumPy 不勾选时使用纯 Python；
-4. 构建合并语料并写入部署配置；
-5. 可选生成语料采集配置（默认不启动采集）。
+4. 可选下载 DeepSeek 权重（约 3.3 GiB，默认关闭）；下载后仍需 PyTorch/Transformers 才能加载；
+5. 构建合并语料并写入部署配置；
+6. 可选生成语料采集配置（默认不启动采集）。
 
 安装器配置在 `configs/install.json`；采集 Token 在 `configs/ingest.env`（600 权限，
 不会进入 git）。
@@ -166,7 +167,8 @@ python3 scripts/download_deepseek_weights.py --weights-only
 # 文件较小，config/tokenizer 是加载所需，默认一起下载
 ```
 
-权重放在 `models/deepseek-r1-distill-qwen-1.5b/`，不会进入 git。加载原始权重需要
+权重放在 `models/deepseek-r1-distill-qwen-1.5b/`，不会进入 git。安装器里也可以勾选
+“下载 DeepSeek 权重”（默认关闭）；它只下载文件，不安装 PyTorch。加载原始权重需要
 PyTorch + Transformers：
 
 ```bash

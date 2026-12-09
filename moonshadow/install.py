@@ -19,6 +19,7 @@ OFFICIAL_INDEX = "https://pypi.org/simple"
 CONFIG_DIR = PROJECT_ROOT / "configs"
 INSTALL_CONFIG = CONFIG_DIR / "install.json"
 INGEST_ENV = CONFIG_DIR / "ingest.env"
+DEEPSEEK_DIR = PROJECT_ROOT / "models" / "deepseek-r1-distill-qwen-1.5b"
 
 PROFILES: Dict[str, Dict[str, object]] = {
     "nano": {
@@ -60,6 +61,7 @@ class InstallOptions:
     install_textual: bool = True
     install_qqbot: bool = True
     build_corpus: bool = True
+    download_weights: bool = False
     enable_ingest: bool = True
     ingest_port: int = 8765
     ingest_token: str = field(default_factory=new_ingest_token)
@@ -114,6 +116,13 @@ def build_plan(options: InstallOptions) -> Tuple[List[Tuple[str, List[str]]], Di
              "--include-collected"],
         ))
 
+    if options.download_weights:
+        commands.append((
+            "下载 DeepSeek-R1-Distill-Qwen-1.5B 权重（约 3.3 GiB）",
+            [sys.executable, str(PROJECT_ROOT / "scripts" / "download_deepseek_weights.py"),
+             "--out", str(DEEPSEEK_DIR)],
+        ))
+
     train_command = [
         sys.executable, "moonshadow.py", "train",
         "--data", "data/v2_corpus.txt",
@@ -134,6 +143,10 @@ def build_plan(options: InstallOptions) -> Tuple[List[Tuple[str, List[str]]], Di
         "mirror": options.mirror,
         "index_url": index,
         "train_command": _command_text(train_command),
+        "deepseek": {
+            "download_weights": bool(options.download_weights),
+            "model_dir": str(DEEPSEEK_DIR),
+        },
         "ingest": {
             "enabled": bool(options.enable_ingest),
             "port": int(options.ingest_port),
@@ -231,7 +244,10 @@ def run_install(
     next_steps.append("python3 moonshadow.py tui")
     if options.enable_ingest:
         next_steps.append("python3 moonshadow.py ingest  # 可选：QQ 语料接收")
-    next_steps.append("python3 moonshadow.py web  # 打开控制台，QQ 页签配置官方机器人")
+    if options.download_weights:
+        next_steps.append("MOONSHADOW_LLM_MODEL=%s python3 moonshadow.py web" % DEEPSEEK_DIR)
+    else:
+        next_steps.append("python3 moonshadow.py web  # 打开控制台，QQ 页签配置官方机器人")
 
     ok = not errors
     log("")

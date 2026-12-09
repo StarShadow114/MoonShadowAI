@@ -8,7 +8,7 @@ import unittest
 
 from unittest import mock
 
-from moonshadow.install import InstallOptions, build_plan, run_install
+from moonshadow.install import InstallOptions, _command_text, build_plan, run_install
 
 
 class InstallerCoreTest(unittest.TestCase):
@@ -42,6 +42,16 @@ class InstallerCoreTest(unittest.TestCase):
             commands, _ = build_plan(InstallOptions(install_numpy=False, install_qqbot=False))
             packages = " ".join(label for label, _ in commands)
             self.assertNotIn("qq-botpy", packages)
+
+    def test_deepseek_weights_are_optional(self):
+        commands, plan = build_plan(InstallOptions(download_weights=False, install_qqbot=False))
+        self.assertNotIn("DeepSeek", " ".join(label for label, _ in commands))
+        self.assertFalse(plan["deepseek"]["download_weights"])
+        commands, plan = build_plan(InstallOptions(download_weights=True, install_qqbot=False))
+        labels = " ".join(label for label, _ in commands)
+        self.assertIn("DeepSeek", labels)
+        self.assertIn("download_deepseek_weights.py", " ".join(_command_text(command) for _, command in commands))
+        self.assertTrue(plan["deepseek"]["download_weights"])
 
     def test_custom_mirror_requires_url(self):
         options = InstallOptions(profile="v2", mirror="custom", custom_index="")

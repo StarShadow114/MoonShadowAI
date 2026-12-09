@@ -88,9 +88,10 @@ class InstallerApp(App):
         Binding("f1", "help", "帮助"),
     ]
 
-    def __init__(self, dry_run: bool = False):
+    def __init__(self, dry_run: bool = False, download_weights: bool = False):
         super().__init__()
         self.dry_run = dry_run
+        self.download_weights = download_weights
         self._installing = False
         self._pending_options = None
 
@@ -134,6 +135,11 @@ class InstallerApp(App):
                 yield Checkbox("Textual 终端界面", value=True, id="textual")
                 yield Checkbox("QQ 官方机器人（qq-botpy，可选）", value=True, id="qqbot")
                 yield Checkbox("构建训练语料", value=True, id="build-corpus")
+                yield Checkbox(
+                    "下载 DeepSeek 权重（约 3.3 GiB；默认关闭，需 torch）",
+                    value=self.download_weights,
+                    id="weights",
+                )
                 yield Label("语料采集（可选）", classes="section")
                 yield Checkbox(
                     "生成 QQ 语料采集配置（默认关闭采集，需手动启动服务）",
@@ -207,6 +213,7 @@ class InstallerApp(App):
             install_textual=bool(self.query_one("#textual", Checkbox).value),
             install_qqbot=bool(self.query_one("#qqbot", Checkbox).value),
             build_corpus=bool(self.query_one("#build-corpus", Checkbox).value),
+            download_weights=bool(self.query_one("#weights", Checkbox).value),
             enable_ingest=enabled,
             ingest_port=port,
             ingest_token=self.query_one("#token", Input).value.strip(),
@@ -306,5 +313,5 @@ class InstallerApp(App):
         self._append_log("异常: %s: %s" % (type(exc).__name__, exc))
 
 
-def run_installer(dry_run: bool = False) -> None:
-    InstallerApp(dry_run=dry_run).run()
+def run_installer(dry_run: bool = False, download_weights: bool = False) -> None:
+    InstallerApp(dry_run=dry_run, download_weights=download_weights).run()
