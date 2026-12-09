@@ -1,5 +1,19 @@
 # Changelog
 
+## v2.7.0-v2u
+
+- Add a Torch-free DeepSeek backend using ONNX Runtime (`onnxruntime` +
+  `tokenizers` + NumPy), preferred automatically when an ONNX export is present.
+- Use the exported KV cache for one-token decoding; keep a full-context fallback
+  for the `q4f16` export whose cache reshape is broken.
+- Default to a direct answer (empty `<think>` block) so the 1.5B model does not
+  spend minutes on reasoning; `MOONSHADOW_LLM_THINK=1` restores full reasoning.
+- Keep the original safetensors + PyTorch backend and add an explicitly enabled
+  pure-NumPy fallback (`MOONSHADOW_LLM_BACKEND=numpy`).
+- Installer/TUI/`--download-weights` now fetch the 4-bit ONNX export and install
+  its dependencies; `scripts/download_deepseek_weights.py --onnx` does the same
+  directly. All new dependencies remain optional.
+
 ## v2.5.1-api
 
 - Clarify QQ group delivery: in sandbox mode only groups listed under

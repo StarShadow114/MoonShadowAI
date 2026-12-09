@@ -33,7 +33,7 @@ def main() -> int:
     parser.add_argument("--official-pypi", action="store_true", help="bootstrap Textual from official PyPI")
     parser.add_argument(
         "--download-weights", action="store_true",
-        help="pre-select DeepSeek weights download (~3.3 GiB, off by default)",
+        help="pre-select DeepSeek ONNX weights download (~2.0 GiB, off by default)",
     )
     args = parser.parse_args()
     installed = importlib.util.find_spec("textual") is not None

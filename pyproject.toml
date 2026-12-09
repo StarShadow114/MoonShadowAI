@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "moonshadowai-v1-fast"
-version = "2.6.0"
+version = "2.7.0"
 description = "Arm32-friendly self-trained GRU language model with TUI, web console and opt-in corpus collection"
 readme = "README.md"
 requires-python = ">=3.8"
@@ -18,7 +18,9 @@ fast = ["numpy>=1.20"]
 tui = ["textual>=1.0"]
 qq = ["qq-botpy>=1.2.1"]
 deepseek = ["torch>=2.0", "transformers>=4.40", "safetensors>=0.4"]
-all = ["numpy>=1.20", "textual>=1.0", "qq-botpy>=1.2.1", "torch>=2.0", "transformers>=4.40", "safetensors>=0.4"]
+deepseek-onnx = ["numpy>=1.20", "onnxruntime>=1.17", "tokenizers>=0.15"]
+deepseek-numpy = ["numpy>=1.20", "tokenizers>=0.15"]
+all = ["numpy>=1.20", "textual>=1.0", "qq-botpy>=1.2.1", "onnxruntime>=1.17", "tokenizers>=0.15", "torch>=2.0", "transformers>=4.40", "safetensors>=0.4"]
 
 [project.scripts]
 moonshadow = "moonshadow.cli:main"

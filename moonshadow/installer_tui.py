@@ -136,7 +136,7 @@ class InstallerApp(App):
                 yield Checkbox("QQ 官方机器人（qq-botpy，可选）", value=True, id="qqbot")
                 yield Checkbox("构建训练语料", value=True, id="build-corpus")
                 yield Checkbox(
-                    "下载 DeepSeek 权重（约 3.3 GiB；默认关闭，需 torch）",
+                    "下载 DeepSeek ONNX 权重（约 2.0 GiB；无 Torch，默认关闭）",
                     value=self.download_weights,
                     id="weights",
                 )

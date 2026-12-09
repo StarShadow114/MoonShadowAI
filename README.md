@@ -4,7 +4,7 @@
 
 仓库地址：<https://github.com/StarShadow114/MoonShadowAI>
 
-> **当前分支：`V2u`（v2-useful），版本 `v2.6.0-v2u`。** v2 把自研 GRU 从约 10 万参数扩到
+> **当前分支：`V2u`（v2-useful），版本 `v2.7.0-v2u`。** v2 把自研 GRU 从约 10 万参数扩到
 > 约 57.5 万参数，训练语料从 6.8 万字扩到约 121 万字，并加入 Textual 安装器、
 > 终端界面、语料采集接口、项目自带的 Web 控制台和 QQ 官方机器人控制台。
 > `main` 分支保留 v1.2 轻量版。
@@ -15,7 +15,7 @@ Web 控制台使用标准库 `http.server`，没有 FastAPI、Node 构建或 CDN
 ## v2u 做了什么
 
 - **DeepSeek 原始权重**：下载 `DeepSeek-R1-Distill-Qwen-1.5B` 的 `model.safetensors`（约 3.3 GiB），不是 GGUF。
-- **本地指令引擎可切换**：设置 `MOONSHADOW_LLM_MODEL` 后由 Transformers 加载原始权重；未设置时仍使用轻量 GRU/本地指令层。
+- **本地指令引擎可切换**：设置 `MOONSHADOW_LLM_MODEL` 后按 ONNX → PyTorch → NumPy 的顺序选择后端；未设置时仍使用轻量 GRU/本地指令层。
 - **网页端 think 适配**：DeepSeek 的 `<think>...</think>` / `reasoning_content` 会显示为可折叠的“思考过程”，最终答案单独显示。
 
 ## v2.5 做了什么
@@ -88,7 +88,7 @@ python3 moonshadow.py web
 1. 让你选择 **清华 PyPI 镜像 / 官方 PyPI / 自定义镜像**；
 2. 选择模型档位（nano / v2 / v2-large）；
 3. 可选安装 NumPy、Textual、qq-botpy；NumPy 不勾选时使用纯 Python；
-4. 可选下载 DeepSeek 权重（约 3.3 GiB，默认关闭）；下载后仍需 PyTorch/Transformers 才能加载；
+4. 可选下载 DeepSeek ONNX 权重（约 2.0 GiB，默认关闭）；走 ONNX Runtime，不安装 PyTorch；
 5. 构建合并语料并写入部署配置；
 6. 可选生成语料采集配置（默认不启动采集）。
 
@@ -153,31 +153,44 @@ curl -s http://127.0.0.1:6185/api/chat \
 返回事件类型为 `start` / `delta` / `done` / `error`。控制台没有引入 FastAPI，
 也不会把 API key 写进前端。
 
-## DeepSeek 原始权重（v2u）
+## DeepSeek 权重（v2u）
 
-v2u 不再把 GGUF 作为目标；模型权重使用官方 `model.safetensors`：
+v2u 不再把 GGUF 作为目标。提供两条路线：
 
-```bash
-# 约 3.3 GiB；支持断点续传；默认从 hf-mirror.com 下载
-python3 scripts/download_deepseek_weights.py
-
-# 只下载权重，不下载 config/tokenizer
-python3 scripts/download_deepseek_weights.py --weights-only
-
-# 文件较小，config/tokenizer 是加载所需，默认一起下载
-```
-
-权重放在 `models/deepseek-r1-distill-qwen-1.5b/`，不会进入 git。安装器里也可以勾选
-“下载 DeepSeek 权重”（默认关闭）；它只下载文件，不安装 PyTorch。加载原始权重需要
-PyTorch + Transformers：
+**推荐：ONNX Runtime（不装 PyTorch）**
 
 ```bash
-python3 -m pip install torch transformers safetensors
+# 约 2.0 GiB；4-bit ONNX 导出；支持断点续传；默认从 hf-mirror.com 下载
+python3 scripts/download_deepseek_weights.py --onnx
+
+# 需要 onnxruntime + tokenizers + numpy，不需要 torch
+python3 -m pip install onnxruntime tokenizers numpy
 MOONSHADOW_LLM_MODEL=models/deepseek-r1-distill-qwen-1.5b   python3 moonshadow.py web
 ```
 
-没有 `MOONSHADOW_LLM_MODEL` 时，控制台继续使用原来的轻量本地指令层和 GRU 续写，
-不会因为权重缺失而崩溃。网页会把 `think` 推理折叠显示；QQ 只发送最终答案。
+这是同一套 DeepSeek 权重导出的 4-bit ONNX，**不是 GGUF，也不用 llama.cpp**。
+安装器勾选“下载 DeepSeek ONNX 权重”时会自动安装 `onnxruntime` / `tokenizers`。
+默认用空的 `<think>` 块直接回答，避免 1.5B 推理模型先写几百 token 的思考；
+需要完整思考过程时设置 `MOONSHADOW_LLM_THINK=1`。手机 CPU 上大约 0.5–2 秒/token。
+
+纯 NumPy 读原始 safetensors 也能跑，但手机上一 token 可能要几十秒，只作为
+`MOONSHADOW_LLM_BACKEND=numpy` 的最后手段。
+
+**可选：原始 safetensors + PyTorch**
+
+```bash
+# 约 3.3 GiB；支持断点续传
+python3 scripts/download_deepseek_weights.py
+
+python3 -m pip install torch transformers safetensors
+MOONSHADOW_LLM_MODEL=models/deepseek-r1-distill-qwen-1.5b \
+MOONSHADOW_LLM_BACKEND=torch python3 moonshadow.py web
+```
+
+权重放在 `models/deepseek-r1-distill-qwen-1.5b/`，不会进入 git；ONNX 和原始权重可以
+放在同一目录，默认优先使用 ONNX。没有 `MOONSHADOW_LLM_MODEL` 时，控制台继续使用
+原来的轻量本地指令层和 GRU 续写，不会因为权重缺失而崩溃。网页会把 `think` 推理
+折叠显示；QQ 只发送最终答案。
 
 ## API 开放平台
 
@@ -557,4 +570,4 @@ CI 不下载语料、不训练模型、不连接真实 QQ。
 代码以 MIT 发布，见 [LICENSE](LICENSE)。语料来源与许可见
 [data/README.md](data/README.md)；第三方说明见 [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md)。
 
-模型仓库：**MoonShadowAI** · 分支：**V2u** · 版本：**v2.6.0-v2u**。
+模型仓库：**MoonShadowAI** · 分支：**V2u** · 版本：**v2.7.0-v2u**。

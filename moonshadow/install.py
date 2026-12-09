@@ -102,6 +102,13 @@ def build_plan(options: InstallOptions) -> Tuple[List[Tuple[str, List[str]]], Di
         packages.append("textual")
     if options.install_qqbot and not _has_module("botpy"):
         packages.append("qq-botpy")
+    if options.download_weights:
+        if not _has_module("numpy") and "numpy" not in packages:
+            packages.append("numpy")
+        if not _has_module("tokenizers"):
+            packages.append("tokenizers")
+        if not _has_module("onnxruntime"):
+            packages.append("onnxruntime")
     if packages:
         commands.append((
             "安装 Python 依赖：" + ", ".join(packages),
@@ -118,9 +125,9 @@ def build_plan(options: InstallOptions) -> Tuple[List[Tuple[str, List[str]]], Di
 
     if options.download_weights:
         commands.append((
-            "下载 DeepSeek-R1-Distill-Qwen-1.5B 权重（约 3.3 GiB）",
+            "下载 DeepSeek-R1-Distill-Qwen-1.5B ONNX 权重（约 2.0 GiB，无 Torch）",
             [sys.executable, str(PROJECT_ROOT / "scripts" / "download_deepseek_weights.py"),
-             "--out", str(DEEPSEEK_DIR)],
+             "--onnx", "--out", str(DEEPSEEK_DIR)],
         ))
 
     train_command = [
@@ -145,6 +152,8 @@ def build_plan(options: InstallOptions) -> Tuple[List[Tuple[str, List[str]]], Di
         "train_command": _command_text(train_command),
         "deepseek": {
             "download_weights": bool(options.download_weights),
+            "format": "onnx-q4",
+            "backend": "onnxruntime",
             "model_dir": str(DEEPSEEK_DIR),
         },
         "ingest": {

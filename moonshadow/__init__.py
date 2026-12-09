@@ -4,7 +4,7 @@ A tiny, dependency-free neural language model that runs on low-end ARM32
 devices.  No PyTorch, no TensorFlow.
 """
 
-__version__ = "2.6.0-v2u"
+__version__ = "2.7.0-v2u"
 MODEL_NAME = "MoonShadowAI-v1-fast"
 
 __all__ = ["__version__", "MODEL_NAME"]

@@ -50,7 +50,9 @@ class InstallerCoreTest(unittest.TestCase):
         commands, plan = build_plan(InstallOptions(download_weights=True, install_qqbot=False))
         labels = " ".join(label for label, _ in commands)
         self.assertIn("DeepSeek", labels)
-        self.assertIn("download_deepseek_weights.py", " ".join(_command_text(command) for _, command in commands))
+        command_text = " ".join(_command_text(command) for _, command in commands)
+        self.assertIn("download_deepseek_weights.py", command_text)
+        self.assertIn("--onnx", command_text)
         self.assertTrue(plan["deepseek"]["download_weights"])
 
     def test_custom_mirror_requires_url(self):
