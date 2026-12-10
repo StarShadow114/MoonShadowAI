@@ -1,5 +1,15 @@
 # Changelog
 
+## v2.9.0-v2u
+
+- QQ bot now strips `<think>` / reasoning content and sends only the final answer
+  by default; an optional `mark` mode wraps reasoning in `【思考】...【/思考】`
+  before the body.
+- Add `think_mode` to QQ config (`hide` / `mark`), saved in `configs/qq.json` and
+  selectable in the QQ console.
+- QQ prompts now explicitly ask the local model for a final reply only, reducing
+  meta-analysis being posted as the answer.
+
 ## v2.8.2-v2u
 
 - Web console now logs model warmup start/completion/failure and reports

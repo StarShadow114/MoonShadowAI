@@ -4,7 +4,7 @@
 
 仓库地址：<https://github.com/StarShadow114/MoonShadowAI>
 
-> **当前分支：`V2u`（v2-useful），版本 `v2.8.2-v2u`。** v2 把自研 GRU 从约 10 万参数扩到
+> **当前分支：`V2u`（v2-useful），版本 `v2.9.0-v2u`。** v2 把自研 GRU 从约 10 万参数扩到
 > 约 57.5 万参数，训练语料从 6.8 万字扩到约 121 万字，并加入 Textual 安装器、
 > 终端界面、语料采集接口、项目自带的 Web 控制台和 QQ 官方机器人控制台。
 > `main` 分支保留 v1.2 轻量版。
@@ -258,7 +258,7 @@ MOONSHADOW_LLM_BACKEND=torch python3 moonshadow.py web
 权重放在 `models/deepseek-r1-distill-qwen-1.5b/`，不会进入 git；ONNX 和原始权重可以
 放在同一目录，默认优先使用 ONNX。没有配置权重或权重目录不存在时，控制台继续使用
 原来的轻量本地指令层和 GRU 续写，不会因为权重缺失而崩溃。网页会把 `think` 推理
-实时折叠显示；QQ 只发送最终答案。
+实时折叠显示；QQ 默认只发送最终答案，思考内容不发送。
 
 ### Termux / Android 上网页迟迟不回话
 
@@ -411,6 +411,7 @@ python3 moonshadow.py web
 
 - 填写 AppID / AppSecret；
 - 需要时勾选沙箱环境；
+- “思考过程”选择 **不发送（只发正文）**（默认），或 **用【思考】标记后发送**；
 - 勾选“启用 QQ 机器人”；
 - 点击 **保存并连接**。
 
@@ -425,6 +426,10 @@ python3 moonshadow.py web
 - `/status`：模型和机器人状态；
 - `/story 开头文字`：显式切换 GRU 续写；
 - 普通文本走本地指令层（或配置好的 OpenAI 兼容接口）。
+
+QQ 的思考内容默认不发送；如果模型返回 `<think>` 或 `reasoning_content`，最终回复会
+自动去掉推理部分。需要调试时在 QQ 页签把“思考过程”改成“用【思考】标记后发送”，
+机器人会先发 `【思考】...【/思考】`，再发正文。
 
 QQ 官方机器人需要在平台侧配置可用范围和权限；项目不绕过申请、审核和平台限制。
 
@@ -652,4 +657,4 @@ CI 不下载语料、不训练模型、不连接真实 QQ。
 代码以 MIT 发布，见 [LICENSE](LICENSE)。语料来源与许可见
 [data/README.md](data/README.md)；第三方说明见 [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md)。
 
-模型仓库：**MoonShadowAI** · 分支：**V2u** · 版本：**v2.8.2-v2u**。
+模型仓库：**MoonShadowAI** · 分支：**V2u** · 版本：**v2.9.0-v2u**。

@@ -26,6 +26,7 @@ from . import __version__, backend
 from .assistant import CAPABILITIES, create_assistant
 from .generate import generate
 from .model import NeuralLM
+from .thinking import split_think
 
 DEFAULT_CONFIG_PATH = "configs/qq.json"
 _MENTION_RE = re.compile(r"<@!?[0-9A-Za-z_-]+>")
@@ -40,6 +41,7 @@ class QQBotConfig:
     rate_limit_seconds: float = 0.8
     reply_max_chars: int = 900
     story_tokens: int = 80
+    think_mode: str = "hide"
 
     @property
     def configured(self) -> bool:
@@ -55,6 +57,7 @@ class QQBotConfig:
         rate_limit_seconds: Any = 0.8,
         reply_max_chars: Any = 900,
         story_tokens: Any = 80,
+        think_mode: Any = "hide",
     ) -> "QQBotConfig":
         app_id_value = str(app_id or "").strip()
         secret_value = str(app_secret or "").strip()
@@ -71,6 +74,9 @@ class QQBotConfig:
             tokens = max(8, min(400, int(story_tokens)))
         except (TypeError, ValueError):
             tokens = 80
+        mode = str(think_mode or "hide").strip().lower()
+        if mode not in ("hide", "mark"):
+            mode = "hide"
         return cls(
             app_id=app_id_value,
             app_secret=secret_value,
@@ -79,6 +85,7 @@ class QQBotConfig:
             rate_limit_seconds=rate,
             reply_max_chars=chars,
             story_tokens=tokens,
+            think_mode=mode,
         )
 
     def public_dict(self) -> Dict[str, Any]:
@@ -91,6 +98,7 @@ class QQBotConfig:
             "rate_limit_seconds": self.rate_limit_seconds,
             "reply_max_chars": self.reply_max_chars,
             "story_tokens": self.story_tokens,
+            "think_mode": self.think_mode,
         }
 
     def save(self, path: str) -> None:
@@ -106,6 +114,7 @@ class QQBotConfig:
             "rate_limit_seconds": self.rate_limit_seconds,
             "reply_max_chars": self.reply_max_chars,
             "story_tokens": self.story_tokens,
+            "think_mode": self.think_mode,
         }
         fd, temporary = tempfile.mkstemp(prefix=".qq-", suffix=".json", dir=directory or ".")
         try:
@@ -134,6 +143,7 @@ class QQBotConfig:
             rate_limit_seconds=data.get("rate_limit_seconds", 0.8),
             reply_max_chars=data.get("reply_max_chars", 900),
             story_tokens=data.get("story_tokens", 80),
+            think_mode=data.get("think_mode", "hide"),
         )
 
 
@@ -307,10 +317,36 @@ class QQBotService:
                 return "用法：/story 开头文字"
             return self._story_reply(prompt)
         try:
-            return str(self.assistant.respond(command)).strip()
+            prompt = command
+            if getattr(self.assistant, "name", "") != "local-instructions":
+                prompt = (
+                    "请直接给出给用户的最终回复。不要输出思考过程、分析、计划或自我评价。\n\n"
+                    "用户消息：\n" + command
+                )
+            if hasattr(self.assistant, "last_reasoning"):
+                self.assistant.last_reasoning = ""
+            raw = str(self.assistant.respond(prompt)).strip()
+            reasoning = str(getattr(self.assistant, "last_reasoning", "") or "").strip()
+            return self._format_reply(raw, reasoning)
         except Exception as exc:
             self._record_error(exc)
             return ""
+
+    def _format_reply(self, raw: str, reasoning: str = "") -> str:
+        """Strip inline think blocks and optionally expose reasoning with markers."""
+        inline_reasoning, answer = split_think(raw)
+        if inline_reasoning:
+            reasoning = (reasoning + "\n\n" + inline_reasoning).strip()
+        answer = answer.strip()
+        if not answer:
+            if reasoning and self.config.think_mode == "mark":
+                return "【思考】\n%s\n【/思考】\n\n（模型只生成了思考过程，没有正文，请重试一次。）" % reasoning
+            if reasoning:
+                return "（模型只生成了思考过程，没有正文，请重试一次。）"
+            return ""
+        if self.config.think_mode == "mark" and reasoning:
+            return "【思考】\n%s\n【/思考】\n\n%s" % (reasoning, answer)
+        return answer
 
     def _story_reply(self, prompt: str) -> str:
         if self.model is None:

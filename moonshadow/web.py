@@ -400,6 +400,10 @@ class WebConsole:
             app_secret=app_secret,
             sandbox=sandbox,
             enabled=enabled,
+            rate_limit_seconds=current.rate_limit_seconds if current else 0.8,
+            reply_max_chars=current.reply_max_chars if current else 900,
+            story_tokens=current.story_tokens if current else 80,
+            think_mode=payload.get("think_mode", current.think_mode if current else "hide"),
         )
         old = self.qq
         if old is not None:

@@ -502,6 +502,7 @@
       : "QQ 开放平台 AppSecret";
     $("qqSandbox").checked = Boolean(config.sandbox);
     $("qqEnabled").checked = Boolean(config.enabled);
+    if ($("qqThinkMode")) $("qqThinkMode").value = config.think_mode || "hide";
     state.qqDirty = false;
   }
 
@@ -551,6 +552,7 @@
       app_id: appId,
       app_secret: secret,
       sandbox: $("qqSandbox").checked,
+      think_mode: $("qqThinkMode") ? $("qqThinkMode").value : "hide",
     };
     $("qqSave").disabled = true;
     setQQFormStatus(enabled ? "正在保存并连接…" : "正在停止…");

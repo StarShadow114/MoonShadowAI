@@ -53,6 +53,7 @@ class QQBotConfigTest(unittest.TestCase):
             self.assertTrue(loaded.sandbox)
             self.assertEqual(loaded.app_id, "1024")
             self.assertEqual(loaded.app_secret, "secret-value")
+            self.assertEqual(loaded.think_mode, "hide")
             public = loaded.public_dict()
             self.assertTrue(public["app_secret_set"])
             self.assertNotIn("app_secret", public)
@@ -66,6 +67,70 @@ class QQBotConfigTest(unittest.TestCase):
     def test_clean_content_removes_mentions(self):
         self.assertEqual(_clean_content("<@!123456> 1+1 等于几"), "1+1 等于几")
         self.assertEqual(_clean_content("  hello   world  "), "hello world")
+
+
+class FakeThinkingAssistant:
+    name = "fake-deepseek"
+    is_remote = False
+    last_reasoning = ""
+
+    def describe(self):
+        return "fake"
+
+    def _load(self):
+        return None
+
+    def respond(self, text):
+        self.last_reasoning = "内部推理"
+        return "最终回答"
+
+
+class QQThinkModeTest(unittest.TestCase):
+    def test_reply_uses_last_reasoning(self):
+        assistant = FakeThinkingAssistant()
+        service = QQBotService(
+            QQBotConfig.from_values(app_id="1", app_secret="2", enabled=True),
+            assistant=assistant,
+        )
+        self.assertEqual(service._reply_text("你好"), "最终回答")
+        self.assertTrue(assistant.last_reasoning)
+        marked = QQBotService(
+            QQBotConfig.from_values(
+                app_id="1", app_secret="2", enabled=True, think_mode="mark"
+            ),
+            assistant=assistant,
+        )
+        reply = marked._reply_text("你好")
+        self.assertIn("【思考】", reply)
+        self.assertIn("内部推理", reply)
+        self.assertIn("最终回答", reply)
+
+    def test_inline_thinking_is_hidden(self):
+        service = QQBotService(
+            QQBotConfig.from_values(app_id="1", app_secret="2", enabled=True),
+            assistant=LocalInstructionAssistant(),
+        )
+        reply = service._format_reply("<think>内部推理</think>最终回答")
+        self.assertEqual(reply, "最终回答")
+
+    def test_thinking_can_be_marked(self):
+        service = QQBotService(
+            QQBotConfig.from_values(
+                app_id="1", app_secret="2", enabled=True, think_mode="mark"
+            ),
+            assistant=LocalInstructionAssistant(),
+        )
+        reply = service._format_reply("最终回答", "内部推理")
+        self.assertIn("【思考】", reply)
+        self.assertIn("内部推理", reply)
+        self.assertIn("【/思考】", reply)
+        self.assertTrue(reply.rstrip().endswith("最终回答"))
+
+    def test_invalid_think_mode_falls_back_to_hide(self):
+        config = QQBotConfig.from_values(
+            app_id="1", app_secret="2", enabled=True, think_mode="bogus"
+        )
+        self.assertEqual(config.think_mode, "hide")
 
 
 class QQBotServiceTest(unittest.TestCase):
@@ -146,9 +211,11 @@ class QQBotWebTest(unittest.TestCase):
                 "app_id": "1024",
                 "app_secret": "secret-value",
                 "sandbox": True,
+                "think_mode": "mark",
             })
         self.assertTrue(result["ok"])
         self.assertTrue(result["config"]["enabled"])
+        self.assertEqual(result["config"]["think_mode"], "mark")
         self.assertTrue(result["config"]["configured"])
         self.assertNotIn("app_secret", result["config"])
         self.assertIsNotNone(self.console.qq)
