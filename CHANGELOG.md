@@ -1,5 +1,14 @@
 # Changelog
 
+## v2.9.1-v2u
+
+- Web console chat input now supports `/status`, `/LastReply` and `/help`.
+  `/LastReply` reports previous-turn total/prompt/generated tokens, generation
+  time and output rate in tok/s.
+- Local ONNX backend records prompt tokens, total tokens and generation time.
+- QQ service prints reasoning, final answer and (when available) token count and
+  output rate to the terminal while keeping the QQ reply itself clean.
+
 ## v2.9.0-v2u
 
 - QQ bot now strips `<think>` / reasoning content and sends only the final answer

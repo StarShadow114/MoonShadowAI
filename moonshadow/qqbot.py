@@ -175,6 +175,11 @@ class QQBotService:
         self.last_event_at = 0.0
         self.last_event_type = ""
         self.last_error = ""
+        self.last_reasoning = ""
+        self.last_answer = ""
+        self.last_tokens = None
+        self.last_elapsed_ms = 0
+        self.last_tokens_per_second = None
         self._last_reply_at: Dict[str, float] = {}
 
     # ------------------------------------------------------------------
@@ -283,6 +288,7 @@ class QQBotService:
             reply = await loop.run_in_executor(None, self._reply_text, text)
             if not reply:
                 return
+            self._print_trace(reply)
             for index, chunk in enumerate(self._split_reply(reply), start=1):
                 try:
                     await message.reply(content=chunk, msg_seq=index)
@@ -299,6 +305,12 @@ class QQBotService:
             self._record_error(exc)
 
     def _reply_text(self, text: str) -> str:
+        self.last_reasoning = ""
+        self.last_answer = ""
+        self.last_tokens = None
+        self.last_elapsed_ms = 0
+        self.last_tokens_per_second = None
+        started = time.time()
         command = text.strip()
         if command.startswith("/"):
             command = command[1:].strip()
@@ -327,10 +339,43 @@ class QQBotService:
                 self.assistant.last_reasoning = ""
             raw = str(self.assistant.respond(prompt)).strip()
             reasoning = str(getattr(self.assistant, "last_reasoning", "") or "").strip()
+            inline_reasoning, answer = split_think(raw)
+            if inline_reasoning:
+                reasoning = (reasoning + "\n\n" + inline_reasoning).strip()
+            self.last_reasoning = reasoning
+            self.last_answer = answer.strip()
+            self.last_elapsed_ms = int((time.time() - started) * 1000)
+            generated = getattr(self.assistant, "last_token_count", None)
+            duration = float(getattr(self.assistant, "last_generation_seconds", 0.0) or 0.0)
+            try:
+                self.last_tokens = int(generated) if generated is not None else None
+            except (TypeError, ValueError):
+                self.last_tokens = None
+            if self.last_tokens is not None and duration > 0:
+                self.last_tokens_per_second = self.last_tokens / duration
             return self._format_reply(raw, reasoning)
         except Exception as exc:
             self._record_error(exc)
             return ""
+
+    def _print_trace(self, reply: str) -> None:
+        """Show reasoning and final answer in the terminal for QQ diagnostics."""
+        if self.last_reasoning:
+            print("[QQ] 推理过程：\n%s" % self.last_reasoning, flush=True)
+        answer = self.last_answer or reply
+        if answer:
+            print("[QQ] 回答：\n%s" % answer, flush=True)
+        if self.last_tokens is not None:
+            rate = self.last_tokens_per_second
+            if rate is None:
+                rate_text = "未知"
+            else:
+                rate_text = "%.2f tok/s" % rate
+            print(
+                "[QQ] Tokens：%d（%.2f s，%s）"
+                % (self.last_tokens, self.last_elapsed_ms / 1000.0, rate_text),
+                flush=True,
+            )
 
     def _format_reply(self, raw: str, reasoning: str = "") -> str:
         """Strip inline think blocks and optionally expose reasoning with markers."""

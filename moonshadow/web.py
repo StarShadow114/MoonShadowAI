@@ -255,6 +255,7 @@ class WebConsole:
         self._warmup_error = ""
         self._warmup_seconds = 0.0
         self._fallback_assistant = LocalInstructionAssistant()
+        self.last_turn_stats: Optional[Dict[str, Any]] = None
 
     def _heavy_assistant_not_ready(self) -> bool:
         """True while a loaded local model is warming up or failed to load."""
@@ -465,6 +466,185 @@ class WebConsole:
             seed=options["seed"],
         )
 
+    def _assistant_token_stats(
+        self,
+        elapsed_ms: int,
+        assistant: Any = None,
+    ) -> Tuple[Optional[int], Optional[int], Optional[int], Optional[float], float]:
+        source = assistant if assistant is not None else self.assistant
+        prompt = getattr(source, "last_prompt_tokens", None)
+        generated = getattr(source, "last_token_count", None)
+        total = getattr(source, "last_total_tokens", None)
+        duration = float(getattr(source, "last_generation_seconds", 0.0) or 0.0)
+        if duration <= 0:
+            duration = max(0.001, elapsed_ms / 1000.0)
+        try:
+            prompt = int(prompt) if prompt is not None else None
+        except (TypeError, ValueError):
+            prompt = None
+        try:
+            generated = int(generated) if generated is not None else None
+        except (TypeError, ValueError):
+            generated = None
+        try:
+            total = int(total) if total is not None else None
+        except (TypeError, ValueError):
+            total = None
+        if total is None and generated is not None:
+            total = (prompt or 0) + generated
+        rate = None
+        if generated is not None and duration > 0:
+            rate = generated / duration
+        return prompt, generated, total, rate, duration
+
+    def _remember_turn(
+        self,
+        mode: str,
+        engine: str,
+        reply: str,
+        reasoning: str,
+        elapsed_ms: int,
+        assistant: Any = None,
+    ) -> None:
+        prompt, generated, total, rate, duration = self._assistant_token_stats(elapsed_ms, assistant)
+        self.last_turn_stats = {
+            "mode": mode,
+            "engine": engine,
+            "tokens_prompt": prompt,
+            "tokens_generated": generated,
+            "tokens_total": total,
+            "tokens_per_second": round(rate, 2) if rate is not None else None,
+            "generation_seconds": round(duration, 3),
+            "elapsed_ms": int(elapsed_ms),
+            "chars": len(str(reply or "")),
+            "reasoning_chars": len(str(reasoning or "")),
+            "at": time.time(),
+        }
+
+    def _last_reply_text(self) -> str:
+        stats = self.last_turn_stats
+        if not stats:
+            return "还没有上一轮回复。"
+        lines = ["上一轮（%s）：" % ("续写" if stats["mode"] == "story" else "指令")]
+        total = stats.get("tokens_total")
+        generated = stats.get("tokens_generated")
+        prompt = stats.get("tokens_prompt")
+        if total is None:
+            lines.append("Tokens 总数：未知（当前后端未返回 token 统计）")
+        else:
+            detail = []
+            if prompt is not None:
+                detail.append("提示 %d" % prompt)
+            if generated is not None:
+                detail.append("生成 %d" % generated)
+            suffix = "（%s）" % " + ".join(detail) if detail else ""
+            lines.append("Tokens 总数：%d%s" % (total, suffix))
+        rate = stats.get("tokens_per_second")
+        if rate is None:
+            lines.append("输出速率：未知")
+        else:
+            lines.append("输出速率：%.2f tok/s" % rate)
+        lines.append("生成耗时：%.2f s，总耗时：%.2f s" % (
+            stats.get("generation_seconds", 0.0),
+            stats.get("elapsed_ms", 0) / 1000.0,
+        ))
+        lines.append("回答：%d 字" % stats.get("chars", 0))
+        return "\n".join(lines)
+
+    def _status_text(self) -> str:
+        uptime = int(time.time() - self.started_at)
+        info = self.model.model_info if self.model is not None else {}
+        lines = [
+            "MoonShadowAI %s" % __version__,
+            "后端：%s" % backend.backend_name(),
+            "引擎：%s" % self.assistant.describe(),
+            "模型：%s 参数" % info.get("param_count", "?"),
+            "运行：%d 分 %d 秒" % (uptime // 60, uptime % 60),
+            "轮次：%d" % self.turns,
+        ]
+        qq = self.qq_status()
+        if qq.get("enabled"):
+            state = "已连接" if qq.get("connected") else ("连接中" if qq.get("running") else "待连接")
+            lines.append("QQ：%s（%s）" % (state, qq.get("app_id") or "—"))
+        else:
+            lines.append("QQ：未启用")
+        if self.last_turn_stats:
+            stats = self.last_turn_stats
+            total = stats.get("tokens_total")
+            rate = stats.get("tokens_per_second")
+            parts = ["上一轮"]
+            if total is not None:
+                parts.append("%d tokens" % total)
+            if rate is not None:
+                parts.append("%.2f tok/s" % rate)
+            lines.append(" / ".join(parts))
+        if self._warmup_state != "idle":
+            lines.append("模型预热：%s" % self._warmup_state)
+        return "\n".join(lines)
+
+    def _console_command(self, message: str) -> Optional[str]:
+        command = message.strip()
+        if not command.startswith("/"):
+            return None
+        name = command.split(None, 1)[0].lower()
+        if name in ("/status", "/状态"):
+            return self._status_text()
+        if name in ("/lastreply", "/last_reply", "/last", "/上一轮"):
+            return self._last_reply_text()
+        if name in ("/help", "/?", "/帮助"):
+            return "可用指令：\n/status 查看状态\n/LastReply 查看上一轮 Tokens 总数和输出速率\n/help 查看帮助"
+        return "未知指令：%s\n可用指令：/status、/LastReply、/help" % name
+
+    def _send_stream_text(
+        self,
+        handler: BaseHTTPRequestHandler,
+        text: str,
+        mode: str,
+        started: float,
+    ) -> None:
+        handler.send_response(200)
+        handler.send_header("Content-Type", "application/x-ndjson; charset=utf-8")
+        handler.send_header("Cache-Control", "no-store")
+        handler.send_header("X-Accel-Buffering", "no")
+        handler.send_header("Transfer-Encoding", "chunked")
+        handler.send_header("Connection", "close")
+        for key, value in _SECURITY_HEADERS.items():
+            handler.send_header(key, value)
+        handler.end_headers()
+        handler.close_connection = True
+
+        def emit(event: Dict[str, Any]) -> None:
+            try:
+                data = _json_bytes(event) + b"\n"
+                handler.wfile.write(("%X\r\n" % len(data)).encode("ascii") + data + b"\r\n")
+                handler.wfile.flush()
+            except (BrokenPipeError, ConnectionResetError, OSError):
+                pass
+
+        engine = "控制台指令"
+        elapsed_ms = int((time.time() - started) * 1000)
+        emit(harness_event("start", turn=self.turns + 1, mode=mode, engine=engine))
+        emit(harness_event("delta", text=text))
+        emit(harness_event(
+            "done",
+            mode=mode,
+            engine=engine,
+            elapsed_ms=elapsed_ms,
+            output=harness_output(
+                text,
+                reasoning="",
+                engine=engine,
+                mode=mode,
+                elapsed_ms=elapsed_ms,
+                tokens=None,
+            ),
+        ))
+        try:
+            handler.wfile.write(b"0\r\n\r\n")
+            handler.wfile.flush()
+        except (BrokenPipeError, ConnectionResetError, OSError):
+            pass
+
     def handle_chat(
         self,
         handler: BaseHTTPRequestHandler,
@@ -478,13 +658,37 @@ class WebConsole:
 
         wants_stream = bool(payload.get("stream", True))
         started = time.time()
+        command_reply = self._console_command(message)
+        if command_reply is not None:
+            elapsed_ms = int((time.time() - started) * 1000)
+            if wants_stream:
+                self._send_stream_text(handler, command_reply, mode, started)
+            else:
+                _send_json(handler, 200, {
+                    "ok": True,
+                    "reply": command_reply,
+                    "mode": mode,
+                    "engine": "控制台指令",
+                    "elapsed_ms": elapsed_ms,
+                    "schema": HARNESS_SCHEMA,
+                    "output": harness_output(
+                        command_reply,
+                        reasoning="",
+                        engine="控制台指令",
+                        mode=mode,
+                        elapsed_ms=elapsed_ms,
+                        tokens=None,
+                    ),
+                })
+            return
         if not wants_stream:
             try:
                 with self.lock:
                     self.turns += 1
+                    used_fallback = mode == "assistant" and self._heavy_assistant_not_ready()
                     if hasattr(self.assistant, "last_reasoning"):
                         self.assistant.last_reasoning = ""
-                    if mode == "assistant" and self._heavy_assistant_not_ready():
+                    if used_fallback:
                         reply = str(self._fallback_assistant.respond(message))
                         reasoning = ""
                     else:
@@ -499,6 +703,14 @@ class WebConsole:
                 else self.engine_label(mode)
             )
             elapsed_ms = int((time.time() - started) * 1000)
+            self._remember_turn(
+                mode,
+                engine,
+                reply,
+                reasoning,
+                elapsed_ms,
+                self._fallback_assistant if used_fallback else self.assistant,
+            )
             payload = {
                 "ok": True,
                 "reply": reply,
@@ -552,10 +764,12 @@ class WebConsole:
         disconnected = False
         reply = ""
         reasoning = ""
+        used_fallback = False
         try:
             with self.lock:
                 self.turns += 1
                 if mode == "assistant" and self._heavy_assistant_not_ready():
+                    used_fallback = True
                     fallback = str(self._fallback_assistant.respond(message))
                     reply = fallback
                     engine = "本地指令层（DeepSeek 模型加载中）"
@@ -637,8 +851,16 @@ class WebConsole:
             emit(harness_event("error", error=str(exc)))
             finish_stream()
             return
+        elapsed_ms = int((time.time() - started) * 1000)
+        self._remember_turn(
+            mode,
+            engine,
+            reply,
+            reasoning,
+            elapsed_ms,
+            self._fallback_assistant if used_fallback else self.assistant,
+        )
         if not disconnected:
-            elapsed_ms = int((time.time() - started) * 1000)
             emit(harness_event(
                 "done",
                 mode=mode,

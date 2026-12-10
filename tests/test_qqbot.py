@@ -94,6 +94,8 @@ class QQThinkModeTest(unittest.TestCase):
         )
         self.assertEqual(service._reply_text("你好"), "最终回答")
         self.assertTrue(assistant.last_reasoning)
+        self.assertEqual(service.last_reasoning, "内部推理")
+        self.assertEqual(service.last_answer, "最终回答")
         marked = QQBotService(
             QQBotConfig.from_values(
                 app_id="1", app_secret="2", enabled=True, think_mode="mark"

@@ -4,7 +4,7 @@
 
 仓库地址：<https://github.com/StarShadow114/MoonShadowAI>
 
-> **当前分支：`V2u`（v2-useful），版本 `v2.9.0-v2u`。** v2 把自研 GRU 从约 10 万参数扩到
+> **当前分支：`V2u`（v2-useful），版本 `v2.9.1-v2u`。** v2 把自研 GRU 从约 10 万参数扩到
 > 约 57.5 万参数，训练语料从 6.8 万字扩到约 121 万字，并加入 Textual 安装器、
 > 终端界面、语料采集接口、项目自带的 Web 控制台和 QQ 官方机器人控制台。
 > `main` 分支保留 v1.2 轻量版。
@@ -124,6 +124,13 @@ python3 moonshadow.py web
 - **API 平台**：注册/登录、API 密钥、余额、计费和用量明细；
 - **API 文档**：`/docs`，可直接用 curl / OpenAI SDK 接入；
 - **关于**：能力说明、本机 API 和版本信息。
+
+对话输入框还支持控制台指令：
+
+- `/status`：查看版本、后端、引擎、模型参数、运行时长、轮次和 QQ 状态；
+- `/LastReply`（大小写不敏感，也接受 `/lastreply`）：查看上一轮 Tokens 总数、
+  提示/生成拆分、输出速率 `x tok/s` 和耗时；
+- `/help`：列出可用指令。
 
 ### 远程访问与 Token
 
@@ -433,6 +440,20 @@ QQ 的思考内容默认不发送；如果模型返回 `<think>` 或 `reasoning_
 
 QQ 官方机器人需要在平台侧配置可用范围和权限；项目不绕过申请、审核和平台限制。
 
+机器人每收到一条消息，运行终端会输出：
+
+```text
+[QQ] 收到 group 消息（12 字）
+[QQ] 推理过程：
+……模型的思考内容……
+[QQ] 回答：
+……实际发送的正文……
+[QQ] Tokens：83（12.40 s，6.69 tok/s）
+```
+
+即使 QQ 端选择“不发送思考过程”，终端仍会打印推理过程方便排查；正式回复只按
+QQ 配置发送正文或带 `【思考】` 标记的内容。
+
 排查“连上了但不回话”：
 
 - 终端出现 `[QQ] 已连接`：只表示 WebSocket 网关连上了；
@@ -657,4 +678,4 @@ CI 不下载语料、不训练模型、不连接真实 QQ。
 代码以 MIT 发布，见 [LICENSE](LICENSE)。语料来源与许可见
 [data/README.md](data/README.md)；第三方说明见 [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md)。
 
-模型仓库：**MoonShadowAI** · 分支：**V2u** · 版本：**v2.9.0-v2u**。
+模型仓库：**MoonShadowAI** · 分支：**V2u** · 版本：**v2.9.1-v2u**。

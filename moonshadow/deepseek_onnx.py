@@ -89,6 +89,9 @@ class OnnxDeepSeekAssistant:
         )
         self.last_reasoning = ""
         self.last_token_count = 0
+        self.last_prompt_tokens = 0
+        self.last_total_tokens = 0
+        self.last_generation_seconds = 0.0
 
     def describe(self) -> str:
         labels = {
@@ -224,6 +227,7 @@ class OnnxDeepSeekAssistant:
     ) -> str:
         self._load()
         assert self._tokenizer is not None
+        generation_started = time.time()
         messages = (
             "你是 MoonShadowAI，由本地部署的 DeepSeek-R1-Distill-Qwen-1.5B "
             "权重驱动，不是 DeepSeek 公司官方产品。"
@@ -256,6 +260,9 @@ class OnnxDeepSeekAssistant:
                 emitted_answer = len(answer_so_far)
             logits = self._run([token]) if self._use_cache else self._run(ids + generated)
         self.last_token_count = len(generated)
+        self.last_prompt_tokens = len(ids)
+        self.last_total_tokens = len(ids) + len(generated)
+        self.last_generation_seconds = time.time() - generation_started
         if self.thinking:
             reasoning, answer = split_think("<think>" + raw)
         else:

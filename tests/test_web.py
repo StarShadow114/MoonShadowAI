@@ -146,6 +146,50 @@ class WebConsoleTest(unittest.TestCase):
             self.request("/api/chat", {"message": "", "mode": "assistant"})
         self.assertEqual(context.exception.code, 400)
 
+    def test_console_commands_status_and_last_reply(self):
+        with self.request("/api/chat", {"message": "/status", "stream": False}) as response:
+            status = json.loads(response.read().decode("utf-8"))
+        self.assertEqual(status["engine"], "控制台指令")
+        self.assertIn("MoonShadowAI", status["reply"])
+        self.assertIn("后端", status["reply"])
+
+        with self.request("/api/chat", {"message": "/status", "stream": True}) as response:
+            raw = response.read().decode("utf-8")
+        events = [json.loads(line) for line in raw.splitlines() if line.strip()]
+        self.assertEqual(events[0]["type"], "start")
+        self.assertEqual(events[0]["engine"], "控制台指令")
+        self.assertEqual(events[-1]["type"], "done")
+        self.assertIn("MoonShadowAI", "".join(
+            event.get("text", "") for event in events if event["type"] == "delta"
+        ))
+
+        with self.request("/api/chat", {"message": "/LastReply", "stream": False}) as response:
+            before = json.loads(response.read().decode("utf-8"))
+        self.assertIn("还没有上一轮", before["reply"])
+
+        with self.request("/api/chat", {
+            "message": "1+1 等于几",
+            "mode": "assistant",
+            "stream": False,
+        }) as response:
+            self.assertTrue(json.loads(response.read().decode("utf-8"))["ok"])
+
+        with self.request("/api/chat", {"message": "/lastreply", "stream": False}) as response:
+            after = json.loads(response.read().decode("utf-8"))
+        self.assertIn("上一轮", after["reply"])
+        self.assertIn("输出速率", after["reply"])
+
+    def test_last_reply_reports_tokens_and_rate(self):
+        assistant = self.console.assistant
+        assistant.last_prompt_tokens = 5
+        assistant.last_token_count = 10
+        assistant.last_total_tokens = 15
+        assistant.last_generation_seconds = 2.0
+        self.console._remember_turn("assistant", "测试引擎", "回答", "", 2300)
+        text = self.console._last_reply_text()
+        self.assertIn("Tokens 总数：15", text)
+        self.assertIn("输出速率：5.00 tok/s", text)
+
     def test_port_conflict_has_friendly_error(self):
         port = self.server.server_address[1]
         with self.assertRaises(RuntimeError) as context:
