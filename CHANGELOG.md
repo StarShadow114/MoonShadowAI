@@ -1,5 +1,18 @@
 # Changelog
 
+## v2.8.0-v2u
+
+- Add `python3 moonshadow.py config` for editing `config/MainConfig.json`.
+  The config records the model weights path and backend; `@` resolves to the
+  project root and plain relative paths also resolve there.
+- Web/chat/tui entry points apply MainConfig automatically; CLI flags and
+  environment variables still take precedence.
+- Add the `moonshadow.harness/1` JSON event protocol for future Harness
+  clients: every chat event is one JSON object, and `done` carries a complete
+  `output` object.
+- Stream reasoning/think blocks live to the web console via `reasoning` events;
+  answers and reasoning are chunked NDJSON, not one delayed JSON response.
+
 ## v2.7.0-v2u
 
 - Add a Torch-free DeepSeek backend using ONNX Runtime (`onnxruntime` +

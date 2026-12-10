@@ -113,6 +113,32 @@ def build_parser() -> argparse.ArgumentParser:
     bench_parser.add_argument("--top-k", type=int, default=20)
     bench_parser.add_argument("--top-p", type=float, default=1.0)
 
+    # ---------------------------------------------------------------- config
+    config_parser = subparsers.add_parser(
+        "config",
+        help="show or edit config/MainConfig.json (model weights path)",
+    )
+    config_parser.add_argument("--path", action="store_true", help="print the config file path")
+    config_parser.add_argument("--show", action="store_true", help="print the current config")
+    config_parser.add_argument("--json", action="store_true", help="print machine-readable JSON")
+    config_parser.add_argument(
+        "--set",
+        action="append",
+        default=[],
+        metavar="KEY=VALUE",
+        help="set a dotted key, e.g. model.weights=@models/foo (repeatable)",
+    )
+    config_parser.add_argument("--weights", default=None, help="set model.weights")
+    config_parser.add_argument(
+        "--backend",
+        choices=["auto", "onnx", "torch", "numpy"],
+        default=None,
+        help="set model.backend",
+    )
+    config_parser.add_argument("--thinking", action="store_true", default=None, help="set model.thinking=true")
+    config_parser.add_argument("--no-thinking", action="store_true", default=None, help="set model.thinking=false")
+    config_parser.add_argument("--yes", action="store_true", help="do not prompt; write changes directly")
+
     # --------------------------------------------------------------- install
     install_parser = subparsers.add_parser("install", help="Textual installer / deployment wizard")
     install_parser.add_argument("--dry-run", action="store_true", help="show the plan without changing anything")
@@ -277,6 +303,9 @@ def command_chat(args: argparse.Namespace) -> int:
     from .generate import generate
 
     model = _load_model(args.model)
+    from .main_config import apply_to_environment
+
+    apply_to_environment()
     assistant = create_assistant()
     mode = args.mode
     temperature = args.temperature
@@ -389,6 +418,9 @@ def command_chat(args: argparse.Namespace) -> int:
     return 0
 
 def command_tui(args: argparse.Namespace) -> int:
+    from .main_config import apply_to_environment
+
+    apply_to_environment()
     try:
         from .tui import run_tui
     except ImportError:
@@ -435,6 +467,102 @@ def command_bench(args: argparse.Namespace) -> int:
     return 0
 
 
+def _config_value(text: str):
+    """Parse a CLI config value as JSON when possible, else keep text."""
+    import json
+
+    value = str(text).strip()
+    try:
+        return json.loads(value)
+    except (TypeError, ValueError):
+        return value
+
+
+def command_config(args: argparse.Namespace) -> int:
+    import json
+
+    from .main_config import (
+        apply_to_environment,
+        get_value,
+        load_main_config,
+        public_config,
+        resolve_path,
+        save_main_config,
+        set_value,
+        config_path,
+    )
+
+    path = config_path()
+    if args.path:
+        print(path)
+        return 0
+
+    config = load_main_config()
+    changed = False
+    if args.weights is not None:
+        set_value(config, "model.weights", str(args.weights).strip())
+        changed = True
+    if args.backend is not None:
+        set_value(config, "model.backend", args.backend)
+        changed = True
+    if args.thinking:
+        set_value(config, "model.thinking", True)
+        changed = True
+    if args.no_thinking:
+        set_value(config, "model.thinking", False)
+        changed = True
+    for item in args.set:
+        if "=" not in item:
+            raise ValueError("--set 需要 KEY=VALUE 格式：%s" % item)
+        key, value = item.split("=", 1)
+        set_value(config, key.strip(), _config_value(value))
+        changed = True
+
+    interactive = (
+        not changed
+        and not args.show
+        and not args.json
+        and not args.yes
+        and sys.stdin.isatty()
+    )
+    if interactive:
+        print("MainConfig: %s" % path)
+        raw_weights = str(get_value(config, "model.weights", "") or "")
+        print("模型权重路径: %s" % (raw_weights or "(未设置)"))
+        print("@ 表示项目根目录；留空保持当前值。")
+        try:
+            weights = input("模型权重路径: ").strip()
+            if weights:
+                set_value(config, "model.weights", weights)
+                changed = True
+            backend = input("后端 [auto/onnx/torch/numpy，留空不改]: ").strip()
+            if backend:
+                if backend not in ("auto", "onnx", "torch", "numpy"):
+                    raise ValueError("后端必须是 auto/onnx/torch/numpy")
+                set_value(config, "model.backend", backend)
+                changed = True
+        except EOFError:
+            pass
+
+    if changed:
+        saved = save_main_config(config)
+        print("已保存: %s" % saved)
+    elif not args.show and not args.json and not interactive:
+        print("配置未改动: %s" % path)
+
+    if args.show or args.json or changed or not interactive:
+        view = public_config()
+        if args.json:
+            print(json.dumps(view, ensure_ascii=False, indent=2))
+        else:
+            print("配置文件: %s" % view["path"])
+            print("模型权重: %s" % (view["resolved"]["weights"] or "(未设置)"))
+            print("权重存在: %s" % ("是" if view["resolved"]["weights_exists"] else "否"))
+            print("后端    : %s" % (get_value(view["config"], "model.backend", "auto")))
+            print("思考块  : %s" % ("开启" if get_value(view["config"], "model.thinking", False) else "关闭"))
+    return 0
+
+
 def command_install(args: argparse.Namespace) -> int:
     try:
         from .installer_tui import run_installer
@@ -454,6 +582,9 @@ def command_web(args: argparse.Namespace) -> int:
         os.environ["MOONSHADOW_LLM_MODEL"] = args.llm_model
     if getattr(args, "llm_device", ""):
         os.environ["MOONSHADOW_LLM_DEVICE"] = args.llm_device
+    from .main_config import apply_to_environment
+
+    apply_to_environment()
     if args.port < 0 or args.port > 65535:
         raise ValueError("--port must be in 0..65535")
     token = (args.token or "").strip()
@@ -607,7 +738,7 @@ def command_info(args: argparse.Namespace) -> int:
 def main(argv: Optional[List[str]] = None) -> int:
     parser = build_parser()
     args = parser.parse_args(argv)
-    if not _activate_backend(args.backend):
+    if not _activate_backend(getattr(args, "backend", "auto")):
         return 2
     handlers = {
         "train": command_train,
@@ -618,6 +749,7 @@ def main(argv: Optional[List[str]] = None) -> int:
         "web": command_web,
         "ingest": command_ingest,
         "install": command_install,
+        "config": command_config,
         "doctor": command_doctor,
         "eval": command_eval,
         "info": command_info,

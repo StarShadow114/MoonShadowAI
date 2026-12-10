@@ -146,12 +146,15 @@ class NumpyDeepSeekAssistant:
 
 
 def local_model_from_env() -> Optional[Any]:
+    from .main_config import model_dir
     path = (
         os.environ.get("MOONSHADOW_LLM_MODEL", "").strip()
         or os.environ.get("MOONSHADOW_DEEPSEEK_MODEL", "").strip()
     )
     if not path:
         return None
+    if model_dir is not None and os.path.isfile(path):
+        path = model_dir(path)
     backend = (os.environ.get("MOONSHADOW_LLM_BACKEND", "auto") or "auto").strip().lower()
     common = {
         "max_tokens": int(os.environ.get("MOONSHADOW_LLM_MAX_TOKENS", "512") or "512"),

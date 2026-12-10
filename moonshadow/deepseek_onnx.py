@@ -216,7 +216,12 @@ class OnnxDeepSeekAssistant:
                 self._past[input_name] = values[output_name]
         return outputs[0][0, -1]
 
-    def respond(self, text: str, on_text: Optional[Callable[[str], None]] = None) -> str:
+    def respond(
+        self,
+        text: str,
+        on_text: Optional[Callable[[str], None]] = None,
+        on_reasoning: Optional[Callable[[str], None]] = None,
+    ) -> str:
         self._load()
         assert self._tokenizer is not None
         messages = (
@@ -228,7 +233,8 @@ class OnnxDeepSeekAssistant:
         ids = self._tokenizer.encode_chat(messages, str(text), thinking=self.thinking)
         generated: List[int] = []
         raw = ""
-        emitted = 0
+        emitted_answer = 0
+        emitted_reasoning = 0
         self.last_token_count = 0
         self._reset_cache()
         logits = self._run(ids)
@@ -238,15 +244,16 @@ class OnnxDeepSeekAssistant:
                 break
             generated.append(token)
             raw = self._tokenizer.decode(generated)
-            if on_text is not None:
-                answer_so_far = raw
-                if self.thinking and "</think>" in raw:
-                    _, answer_so_far = split_think("<think>" + raw)
-                elif self.thinking:
-                    answer_so_far = ""
-                if len(answer_so_far) > emitted:
-                    on_text(answer_so_far[emitted:])
-                    emitted = len(answer_so_far)
+            if self.thinking:
+                reasoning_so_far, answer_so_far = split_think("<think>" + raw)
+            else:
+                reasoning_so_far, answer_so_far = "", raw
+            if on_reasoning is not None and len(reasoning_so_far) > emitted_reasoning:
+                on_reasoning(reasoning_so_far[emitted_reasoning:])
+                emitted_reasoning = len(reasoning_so_far)
+            if on_text is not None and len(answer_so_far) > emitted_answer:
+                on_text(answer_so_far[emitted_answer:])
+                emitted_answer = len(answer_so_far)
             logits = self._run([token]) if self._use_cache else self._run(ids + generated)
         self.last_token_count = len(generated)
         if self.thinking:
@@ -256,9 +263,14 @@ class OnnxDeepSeekAssistant:
         self.last_reasoning = reasoning.strip()
         return answer.strip()
 
-    def respond_stream(self, text: str, on_text: Callable[[str], None]) -> str:
-        """Generate while invoking ``on_text`` for each new answer suffix."""
-        return self.respond(text, on_text=on_text)
+    def respond_stream(
+        self,
+        text: str,
+        on_text: Callable[[str], None],
+        on_reasoning: Optional[Callable[[str], None]] = None,
+    ) -> str:
+        """Generate while streaming answer and optional reasoning suffixes."""
+        return self.respond(text, on_text=on_text, on_reasoning=on_reasoning)
 
 
 def local_onnx_model_from_env() -> Optional[OnnxDeepSeekAssistant]:
@@ -266,6 +278,8 @@ def local_onnx_model_from_env() -> Optional[OnnxDeepSeekAssistant]:
         os.environ.get("MOONSHADOW_LLM_MODEL", "").strip()
         or os.environ.get("MOONSHADOW_DEEPSEEK_MODEL", "").strip()
     )
+    if path and os.path.isfile(path):
+        path = os.path.dirname(path)
     if not path or find_onnx_model(path) is None:
         return None
     return OnnxDeepSeekAssistant(

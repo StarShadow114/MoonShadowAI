@@ -4,7 +4,7 @@
 
 仓库地址：<https://github.com/StarShadow114/MoonShadowAI>
 
-> **当前分支：`V2u`（v2-useful），版本 `v2.7.0-v2u`。** v2 把自研 GRU 从约 10 万参数扩到
+> **当前分支：`V2u`（v2-useful），版本 `v2.8.0-v2u`。** v2 把自研 GRU 从约 10 万参数扩到
 > 约 57.5 万参数，训练语料从 6.8 万字扩到约 121 万字，并加入 Textual 安装器、
 > 终端界面、语料采集接口、项目自带的 Web 控制台和 QQ 官方机器人控制台。
 > `main` 分支保留 v1.2 轻量版。
@@ -15,8 +15,9 @@ Web 控制台使用标准库 `http.server`，没有 FastAPI、Node 构建或 CDN
 ## v2u 做了什么
 
 - **DeepSeek 原始权重**：下载 `DeepSeek-R1-Distill-Qwen-1.5B` 的 `model.safetensors`（约 3.3 GiB），不是 GGUF。
-- **本地指令引擎可切换**：设置 `MOONSHADOW_LLM_MODEL` 后按 ONNX → PyTorch → NumPy 的顺序选择后端；未设置时仍使用轻量 GRU/本地指令层。
-- **网页端 think 适配**：DeepSeek 的 `<think>...</think>` / `reasoning_content` 会显示为可折叠的“思考过程”，最终答案单独显示。
+- **本地指令引擎可切换**：通过 `config/MainConfig.json` 或 `MOONSHADOW_LLM_MODEL` 配置权重，按 ONNX → PyTorch → NumPy 顺序选择后端。
+- **网页端 think 适配**：DeepSeek 的 `<think>...</think>` / `reasoning_content` 会流式显示为可折叠的“思考过程”，最终答案单独显示。
+- **Harness JSON 协议**：聊天事件统一为单行 JSON 对象，最终 `done` 事件带完整 `output`；后续 Harness 前端直接消费即可。
 
 ## v2.5 做了什么
 
@@ -149,9 +150,56 @@ curl -s http://127.0.0.1:6185/api/chat \
 | POST | `/api/chat` | 聊天；默认 NDJSON 流式，`stream:false` 返回普通 JSON |
 | GET | `/qq` | QQ 控制台同端口入口（跳转到控制台的 QQ 页签） |
 
-`POST /api/chat` 支持 `mode`、`temperature`、`top_k`、`top_p`、`max_tokens`、`seed`；
-返回事件类型为 `start` / `delta` / `done` / `error`。控制台没有引入 FastAPI，
-也不会把 API key 写进前端。
+`POST /api/chat` 支持 `mode`、`temperature`、`top_k`、`top_p`、`max_tokens`、`seed`。
+返回是分块传输的 NDJSON：每行一个 JSON 事件，事件类型有
+`start` / `reasoning` / `delta` / `done` / `error`；`done` 同时带一个完整的
+`output` 对象（`text`、`reasoning`、`engine`、`mode`、`elapsed_ms`）。
+`stream:false` 时返回一个普通 JSON，结构同样包含 `output`。
+
+网页端按事件逐段渲染，不会等完整回答；`reasoning` 会实时进入可折叠的
+“思考过程”。控制台没有引入 FastAPI，也不会把 API key 写进前端。
+
+流式事件示例（每行一个 JSON）：
+
+```json
+{"schema":"moonshadow.harness/1","type":"start","turn":1,"engine":"...","mode":"assistant"}
+{"schema":"moonshadow.harness/1","type":"reasoning","text":"先分析问题"}
+{"schema":"moonshadow.harness/1","type":"delta","text":"答案的第一段"}
+{"schema":"moonshadow.harness/1","type":"done","output":{"type":"output","text":"完整答案","reasoning":"先分析问题"}}
+```
+
+非流式请求返回的普通 JSON 也带同一个 `output` 对象，Harness 不需要解析
+模型的自由文本后再拼装结构。
+
+### 主配置 `config/MainConfig.json`
+
+入口带一个 `config` 子命令，用来查看/编辑主配置：
+
+```bash
+python3 moonshadow.py config                 # 交互式编辑
+python3 moonshadow.py config --show          # 查看当前配置
+python3 moonshadow.py config --json          # 机器可读 JSON（Harness 可直接读）
+python3 moonshadow.py config --set model.weights=@models/deepseek-r1-distill-qwen-1.5b
+python3 moonshadow.py config --set model.backend=onnx
+python3 moonshadow.py config --set model.thinking=true
+```
+
+配置文件默认是 `config/MainConfig.json`，结构示例：
+
+```json
+{
+  "schema": "moonshadow.main-config/1",
+  "model": {
+    "weights": "@models/deepseek-r1-distill-qwen-1.5b",
+    "backend": "auto",
+    "thinking": false
+  }
+}
+```
+
+路径规则：`@` 表示项目根目录，普通相对路径也按项目根解析，绝对路径和 `~` 原样使用。
+`weights` 可以写目录，也可以写单个 `.onnx` / `.safetensors` 文件；后端会自动取所在目录。
+`web`、`chat`、`tui` 启动时会自动应用该配置，命令行参数和环境变量的优先级更高。
 
 ## DeepSeek 权重（v2u）
 
@@ -165,13 +213,18 @@ python3 scripts/download_deepseek_weights.py --onnx
 
 # 需要 onnxruntime + tokenizers + numpy，不需要 torch
 python3 -m pip install onnxruntime tokenizers numpy
+# 默认 MainConfig 已指向 @models/deepseek-r1-distill-qwen-1.5b
+python3 moonshadow.py web
+
+# 也可以临时用环境变量覆盖
 MOONSHADOW_LLM_MODEL=models/deepseek-r1-distill-qwen-1.5b   python3 moonshadow.py web
 ```
 
 这是同一套 DeepSeek 权重导出的 4-bit ONNX，**不是 GGUF，也不用 llama.cpp**。
 安装器勾选“下载 DeepSeek ONNX 权重”时会自动安装 `onnxruntime` / `tokenizers`。
 默认用空的 `<think>` 块直接回答，避免 1.5B 推理模型先写几百 token 的思考；
-需要完整思考过程时设置 `MOONSHADOW_LLM_THINK=1`。手机 CPU 上大约 0.5–2 秒/token。
+需要完整思考过程时设置 `MOONSHADOW_LLM_THINK=1`，或运行
+`python3 moonshadow.py config --set model.thinking=true`。手机 CPU 上大约 0.5–2 秒/token。
 
 纯 NumPy 读原始 safetensors 也能跑，但手机上一 token 可能要几十秒，只作为
 `MOONSHADOW_LLM_BACKEND=numpy` 的最后手段。
@@ -188,9 +241,9 @@ MOONSHADOW_LLM_BACKEND=torch python3 moonshadow.py web
 ```
 
 权重放在 `models/deepseek-r1-distill-qwen-1.5b/`，不会进入 git；ONNX 和原始权重可以
-放在同一目录，默认优先使用 ONNX。没有 `MOONSHADOW_LLM_MODEL` 时，控制台继续使用
+放在同一目录，默认优先使用 ONNX。没有配置权重或权重目录不存在时，控制台继续使用
 原来的轻量本地指令层和 GRU 续写，不会因为权重缺失而崩溃。网页会把 `think` 推理
-折叠显示；QQ 只发送最终答案。
+实时折叠显示；QQ 只发送最终答案。
 
 ## API 开放平台
 
@@ -570,4 +623,4 @@ CI 不下载语料、不训练模型、不连接真实 QQ。
 代码以 MIT 发布，见 [LICENSE](LICENSE)。语料来源与许可见
 [data/README.md](data/README.md)；第三方说明见 [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md)。
 
-模型仓库：**MoonShadowAI** · 分支：**V2u** · 版本：**v2.7.0-v2u**。
+模型仓库：**MoonShadowAI** · 分支：**V2u** · 版本：**v2.8.0-v2u**。

@@ -95,6 +95,9 @@ class ThinkWebTest(unittest.TestCase):
             payload = json.loads(response.read().decode())
         self.assertEqual(payload["reply"], "最终答案是 42。")
         self.assertEqual(payload["reasoning"], "先想一下这个问题")
+        self.assertEqual(payload["schema"], "moonshadow.harness/1")
+        self.assertEqual(payload["output"]["text"], "最终答案是 42。")
+        self.assertEqual(payload["output"]["reasoning"], "先想一下这个问题")
 
     def test_stream_reasoning_event(self):
         import json
@@ -109,6 +112,9 @@ class ThinkWebTest(unittest.TestCase):
             raw = response.read().decode()
         events = [json.loads(line) for line in raw.splitlines() if line.strip()]
         self.assertTrue(any(event.get("type") == "reasoning" for event in events))
+        self.assertEqual(events[0]["schema"], "moonshadow.harness/1")
+        self.assertEqual(events[-1]["type"], "done")
+        self.assertEqual(events[-1]["output"]["text"], "最终答案是 42。")
         self.assertEqual(
             "".join(event.get("text", "") for event in events if event.get("type") == "delta"),
             "最终答案是 42。",

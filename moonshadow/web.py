@@ -40,6 +40,7 @@ from .api_platform import (
 )
 from .assistant import CAPABILITIES, create_assistant
 from .generate import generate
+from .harness import SCHEMA as HARNESS_SCHEMA, event as harness_event, output as harness_output
 from .model import NeuralLM
 from .qqbot import QQBotConfig, QQBotService, botpy_available
 
@@ -433,12 +434,23 @@ class WebConsole:
             except Exception as exc:  # pragma: no cover - defensive
                 _send_json(handler, 500, {"ok": False, "error": str(exc)})
                 return
+            engine = self.engine_label(mode)
+            elapsed_ms = int((time.time() - started) * 1000)
             payload = {
                 "ok": True,
                 "reply": reply,
                 "mode": mode,
-                "engine": self.engine_label(mode),
-                "elapsed_ms": int((time.time() - started) * 1000),
+                "engine": engine,
+                "elapsed_ms": elapsed_ms,
+                "schema": HARNESS_SCHEMA,
+                "output": harness_output(
+                    reply,
+                    reasoning=reasoning,
+                    engine=engine,
+                    mode=mode,
+                    elapsed_ms=elapsed_ms,
+                    tokens=getattr(self.assistant, "last_token_count", None),
+                ),
             }
             if reasoning:
                 payload["reasoning"] = reasoning
@@ -472,12 +484,11 @@ class WebConsole:
             except (BrokenPipeError, ConnectionResetError, OSError):
                 pass
 
-        emit({
-            "type": "start",
-            "mode": mode,
-            "engine": self.engine_label(mode),
-        })
+        engine = self.engine_label(mode)
+        emit(harness_event("start", turn=self.turns + 1, mode=mode, engine=engine))
         disconnected = False
+        reply = ""
+        reasoning = ""
         try:
             with self.lock:
                 self.turns += 1
@@ -485,36 +496,60 @@ class WebConsole:
                     if hasattr(self.assistant, "last_reasoning"):
                         self.assistant.last_reasoning = ""
                     streamed = ""
+                    streamed_reasoning = ""
 
                     def on_delta(chunk: str) -> None:
                         nonlocal disconnected, streamed
                         if disconnected or not chunk:
                             return
-                        if emit({"type": "delta", "text": chunk}):
+                        if emit(harness_event("delta", text=chunk)):
                             streamed += chunk
                         else:
                             disconnected = True
 
+                    def on_reasoning(chunk: str) -> None:
+                        nonlocal disconnected, streamed_reasoning
+                        if disconnected or not chunk:
+                            return
+                        if emit(harness_event("reasoning", text=chunk)):
+                            streamed_reasoning += chunk
+                        else:
+                            disconnected = True
+
                     if hasattr(self.assistant, "respond_stream"):
-                        reply = str(self.assistant.respond_stream(message, on_delta))
+                        try:
+                            reply = str(
+                                self.assistant.respond_stream(message, on_delta, on_reasoning)
+                            )
+                        except TypeError:
+                            reply = str(self.assistant.respond_stream(message, on_delta))
                     else:
                         reply = str(self.assistant.respond(message))
                     reasoning = str(getattr(self.assistant, "last_reasoning", "") or "")
-                    if reasoning and not emit({"type": "reasoning", "text": reasoning}):
-                        disconnected = True
+                    if reasoning and not streamed_reasoning:
+                        if not emit(harness_event("reasoning", text=reasoning)):
+                            disconnected = True
+                    elif (
+                        reasoning
+                        and reasoning.startswith(streamed_reasoning)
+                        and len(reasoning) > len(streamed_reasoning)
+                    ):
+                        if not emit(harness_event("reasoning", text=reasoning[len(streamed_reasoning):])):
+                            disconnected = True
                     if reply and reply.startswith(streamed) and len(reply) > len(streamed):
-                        if not emit({"type": "delta", "text": reply[len(streamed):]}):
+                        if not emit(harness_event("delta", text=reply[len(streamed):])):
                             disconnected = True
                 else:
                     previous = [""]
 
                     def stream(text: str) -> None:
-                        nonlocal disconnected
+                        nonlocal disconnected, reply
                         if disconnected:
                             return
                         chunk = text[len(previous[0]):]
                         previous[0] = text
-                        if chunk and not emit({"type": "delta", "text": chunk}):
+                        reply = text
+                        if chunk and not emit(harness_event("delta", text=chunk)):
                             disconnected = True
 
                     generate(
@@ -530,16 +565,25 @@ class WebConsole:
                         stream=stream,
                     )
         except Exception as exc:
-            emit({"type": "error", "error": str(exc)})
+            emit(harness_event("error", error=str(exc)))
             finish_stream()
             return
         if not disconnected:
-            emit({
-                "type": "done",
-                "mode": mode,
-                "engine": self.engine_label(mode),
-                "elapsed_ms": int((time.time() - started) * 1000),
-            })
+            elapsed_ms = int((time.time() - started) * 1000)
+            emit(harness_event(
+                "done",
+                mode=mode,
+                engine=engine,
+                elapsed_ms=elapsed_ms,
+                output=harness_output(
+                    reply,
+                    reasoning=reasoning,
+                    engine=engine,
+                    mode=mode,
+                    elapsed_ms=elapsed_ms,
+                    tokens=getattr(self.assistant, "last_token_count", None),
+                ),
+            ))
         finish_stream()
 
     # ------------------------------------------------------------------
