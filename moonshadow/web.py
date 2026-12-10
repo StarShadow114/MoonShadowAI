@@ -18,6 +18,7 @@ import json
 import os
 import secrets
 import socket
+import sys
 import threading
 import time
 import urllib.parse
@@ -38,7 +39,7 @@ from .api_platform import (
     estimate_tokens,
     format_cny,
 )
-from .assistant import CAPABILITIES, create_assistant
+from .assistant import CAPABILITIES, LocalInstructionAssistant, create_assistant
 from .generate import generate
 from .harness import SCHEMA as HARNESS_SCHEMA, event as harness_event, output as harness_output
 from .model import NeuralLM
@@ -103,7 +104,11 @@ def _send_json(
     for key, value in (headers or {}).items():
         handler.send_header(key, value)
     handler.end_headers()
-    handler.wfile.write(body)
+    try:
+        handler.wfile.write(body)
+    except (BrokenPipeError, ConnectionResetError, OSError):
+        # The browser can close the page while a request is in flight.
+        pass
 
 
 def _read_json(handler: BaseHTTPRequestHandler) -> Optional[Dict[str, Any]]:
@@ -207,6 +212,17 @@ def _corpus_stats(path: str = DEFAULT_CORPUS) -> Dict[str, Any]:
     return result
 
 
+
+
+def _is_termux_android() -> bool:
+    """Best-effort detection of Termux/Android, where onnxruntime is unsupported."""
+    prefix = os.environ.get("PREFIX", "")
+    return (
+        "com.termux" in str(sys.executable)
+        or prefix.startswith("/data/data/com.termux")
+        or os.path.exists("/data/data/com.termux/files/usr")
+    )
+
 class WebConsole:
     """Application state behind the HTTP server."""
 
@@ -235,21 +251,53 @@ class WebConsole:
         self.lock = threading.Lock()
         self.turns = 0
         self._warmup_thread: Optional[threading.Thread] = None
+        self._warmup_state = "idle"
+        self._warmup_error = ""
+        self._warmup_seconds = 0.0
+        self._fallback_assistant = LocalInstructionAssistant()
 
-    def warmup(self) -> bool:
-        """Load a heavy local model in the background before the first chat."""
+    def _heavy_assistant_not_ready(self) -> bool:
+        """True while a loaded local model is warming up or failed to load."""
+        if self._warmup_state not in ("loading", "failed"):
+            return False
+        if not callable(getattr(self.assistant, "_load", None)):
+            return False
+        if getattr(self.assistant, "_session", None) is not None:
+            return False
+        if getattr(self.assistant, "_model", None) is not None:
+            return False
+        if getattr(self.assistant, "_engine", None) is not None:
+            return False
+        return True
+
+    def warmup(self, wait: bool = False, timeout: Optional[float] = None) -> bool:
+        """Load a heavy local model (background by default)."""
         loader = getattr(self.assistant, "_load", None)
         if not callable(loader):
             return False
+        started = time.time()
+        self._warmup_state = "loading"
+        self._warmup_error = ""
 
         def run() -> None:
+            nonlocal started
+            print("[模型预热] 开始加载模型…")
             try:
                 loader()
+                self._warmup_seconds = time.time() - started
+                self._warmup_state = "ready"
+                print("[模型预热] 完成，用时 %.1f 秒" % self._warmup_seconds)
             except Exception as exc:  # pragma: no cover - startup diagnostics
+                self._warmup_state = "failed"
+                self._warmup_error = str(exc)
                 print("[模型预热] 失败：%s" % exc)
 
         self._warmup_thread = threading.Thread(target=run, daemon=True, name="model-warmup")
         self._warmup_thread.start()
+        if wait:
+            self._warmup_thread.join(timeout=timeout)
+            if self._warmup_thread.is_alive():
+                print("[模型预热] 仍在加载，网页先启动；聊天会等待加载完成。")
         return True
 
     # ------------------------------------------------------------------
@@ -285,6 +333,9 @@ class WebConsole:
                 "name": getattr(self.assistant, "name", "local"),
                 "description": self.assistant.describe(),
                 "remote": bool(getattr(self.assistant, "is_remote", False)),
+                "warmup_state": self._warmup_state,
+                "warmup_error": self._warmup_error,
+                "warmup_seconds": round(self._warmup_seconds, 1),
             },
             "capabilities": CAPABILITIES,
             "modes": [
@@ -429,12 +480,20 @@ class WebConsole:
                     self.turns += 1
                     if hasattr(self.assistant, "last_reasoning"):
                         self.assistant.last_reasoning = ""
-                    reply = self.chat_once(message, mode, options)
-                    reasoning = str(getattr(self.assistant, "last_reasoning", "") or "")
+                    if mode == "assistant" and self._heavy_assistant_not_ready():
+                        reply = str(self._fallback_assistant.respond(message))
+                        reasoning = ""
+                    else:
+                        reply = self.chat_once(message, mode, options)
+                        reasoning = str(getattr(self.assistant, "last_reasoning", "") or "")
             except Exception as exc:  # pragma: no cover - defensive
                 _send_json(handler, 500, {"ok": False, "error": str(exc)})
                 return
-            engine = self.engine_label(mode)
+            engine = (
+                "本地指令层（DeepSeek 模型加载中）"
+                if mode == "assistant" and self._heavy_assistant_not_ready()
+                else self.engine_label(mode)
+            )
             elapsed_ms = int((time.time() - started) * 1000)
             payload = {
                 "ok": True,
@@ -492,7 +551,13 @@ class WebConsole:
         try:
             with self.lock:
                 self.turns += 1
-                if mode == "assistant":
+                if mode == "assistant" and self._heavy_assistant_not_ready():
+                    fallback = str(self._fallback_assistant.respond(message))
+                    reply = fallback
+                    engine = "本地指令层（DeepSeek 模型加载中）"
+                    if not emit(harness_event("delta", text=fallback)):
+                        disconnected = True
+                elif mode == "assistant":
                     if hasattr(self.assistant, "last_reasoning"):
                         self.assistant.last_reasoning = ""
                     streamed = ""
@@ -959,7 +1024,10 @@ class WebConsole:
                 for key, value in _SECURITY_HEADERS.items():
                     self.send_header(key, value)
                 self.end_headers()
-                self.wfile.write(body)
+                try:
+                    self.wfile.write(body)
+                except (BrokenPipeError, ConnectionResetError, OSError):
+                    pass
 
             def do_GET(self):
                 route, query = self._route()
@@ -1166,7 +1234,12 @@ def serve(
         qq_config_path=qq_config_path,
         platform=api_platform,
     )
-    warmed = console.warmup()
+    preload = os.environ.get("MOONSHADOW_WEB_WARMUP", "background").strip().lower()
+    if _is_termux_android() and "ONNX" in console.assistant.describe():
+        print("提示: onnxruntime 官方不支持 Termux/Android，DeepSeek 模型可能无法加载或极慢。")
+        print("      可先用 python3 moonshadow.py web --light 启动轻量网页，或改用 proot Ubuntu。")
+    warmed = console.warmup(wait=preload in ("1", "true", "yes", "sync", "wait"),
+                            timeout=int(os.environ.get("MOONSHADOW_WEB_WARMUP_TIMEOUT", "180")))
     server = make_server(console, host=host, port=port)
     if qq_config is not None and qq_config.enabled:
         console.qq = QQBotService(qq_config, model=model, assistant=console.assistant).start()
@@ -1184,7 +1257,10 @@ def serve(
     print("  引擎   : %s" % console.assistant.describe())
     print("  后端   : %s" % backend.backend_name())
     if warmed:
-        print("  预热   : 后台加载模型（首次使用可能需要 1–2 分钟）")
+        if preload in ("1", "true", "yes", "sync", "wait"):
+            print("  预热   : 启动前加载模型（首次可能需要 1–2 分钟）")
+        else:
+            print("  预热   : 后台加载模型（首次使用可能需要 1–2 分钟）")
     print("  API 平台: %s" % (url.split("?")[0].rstrip("/") + "/platform"))
     print("  API 文档: %s" % (url.split("?")[0].rstrip("/") + "/docs"))
     if email_mode == "dev":

@@ -157,6 +157,10 @@ def build_parser() -> argparse.ArgumentParser:
     web_parser.add_argument("--token", default=os.environ.get("MOONSHADOW_WEB_TOKEN", ""),
                             help="access token; required when binding a non-loopback host")
     web_parser.add_argument("--open", action="store_true", help="open the console in a browser")
+    web_parser.add_argument(
+        "--light", action="store_true",
+        help="忽略 MainConfig 中的本地大模型，直接用轻量 GRU/指令层启动网页",
+    )
     web_parser.add_argument("--qq", action="store_true",
                             help="enable QQ official bot (qq-botpy) if credentials are saved")
     web_parser.add_argument("--qq-appid", default=os.environ.get("MOONSHADOW_QQ_APPID", ""),
@@ -582,9 +586,18 @@ def command_web(args: argparse.Namespace) -> int:
         os.environ["MOONSHADOW_LLM_MODEL"] = args.llm_model
     if getattr(args, "llm_device", ""):
         os.environ["MOONSHADOW_LLM_DEVICE"] = args.llm_device
-    from .main_config import apply_to_environment
+    from .main_config import apply_to_environment, load_main_config
 
-    apply_to_environment()
+    if getattr(args, "light", False):
+        os.environ.pop("MOONSHADOW_LLM_MODEL", None)
+        os.environ.pop("MOONSHADOW_LLM_BACKEND", None)
+        config = load_main_config()
+        model_section = config.get("model")
+        if isinstance(model_section, dict):
+            model_section["weights"] = ""
+        apply_to_environment(config)
+    else:
+        apply_to_environment()
     if args.port < 0 or args.port > 65535:
         raise ValueError("--port must be in 0..65535")
     token = (args.token or "").strip()

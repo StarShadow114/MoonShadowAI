@@ -1,5 +1,17 @@
 # Changelog
 
+## v2.8.2-v2u
+
+- Web console now logs model warmup start/completion/failure and reports
+  `engine.warmup_state` in `/api/status`.
+- While a heavy local model is loading (or failed to load), chat answers through
+  the lightweight local instruction layer immediately and labels the engine
+  instead of hanging silently.
+- Add `python3 moonshadow.py web --light` to ignore the configured local model.
+- Suppress BrokenPipe/ConnectionReset errors when the browser closes a request.
+- Add Termux/Android troubleshooting: onnxruntime is unsupported there and can
+  be extremely slow; use `--light`, proot Ubuntu, or a remote API.
+
 ## v2.8.1-v2u
 
 - `install.py --download-weights` now downloads weights directly without

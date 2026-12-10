@@ -4,7 +4,7 @@
 
 仓库地址：<https://github.com/StarShadow114/MoonShadowAI>
 
-> **当前分支：`V2u`（v2-useful），版本 `v2.8.1-v2u`。** v2 把自研 GRU 从约 10 万参数扩到
+> **当前分支：`V2u`（v2-useful），版本 `v2.8.2-v2u`。** v2 把自研 GRU 从约 10 万参数扩到
 > 约 57.5 万参数，训练语料从 6.8 万字扩到约 121 万字，并加入 Textual 安装器、
 > 终端界面、语料采集接口、项目自带的 Web 控制台和 QQ 官方机器人控制台。
 > `main` 分支保留 v1.2 轻量版。
@@ -86,6 +86,8 @@ python3 moonshadow.py tui
 
 # 启动自带 Web 控制台（QQ 官方机器人也在同一端口）
 python3 moonshadow.py web
+# 如果本地大模型加载太慢：先用轻量指令层启动
+python3 moonshadow.py web --light
 # 默认地址：http://127.0.0.1:6185
 # QQ 控制台入口：http://127.0.0.1:6185/qq
 # API 开放平台：http://127.0.0.1:6185/platform
@@ -257,6 +259,20 @@ MOONSHADOW_LLM_BACKEND=torch python3 moonshadow.py web
 放在同一目录，默认优先使用 ONNX。没有配置权重或权重目录不存在时，控制台继续使用
 原来的轻量本地指令层和 GRU 续写，不会因为权重缺失而崩溃。网页会把 `think` 推理
 实时折叠显示；QQ 只发送最终答案。
+
+### Termux / Android 上网页迟迟不回话
+
+Termux 的 `onnxruntime` 包会提示 `Unsupported platform (android)`。官方并不支持
+Android，模型可能加载极慢或卡住，这不是网页本身坏了。
+
+- 看终端是否出现 `[模型预热] 开始加载模型…` / `[模型预热] 完成，用时 ... 秒`；
+  `GET /api/status` 的 `engine.warmup_state` 也会显示 `loading` / `ready` / `failed`。
+- 模型加载期间发消息，网页会先用本地指令层立即回复，并在引擎栏标注
+  “DeepSeek 模型加载中”；加载完成后下一轮会切回模型。
+- 想立刻稳定使用网页：`python3 moonshadow.py web --light`。
+- 想真正跑 1.5B：建议在 proot Ubuntu（onnxruntime 支持 Linux）里运行，或改用
+  `MOONSHADOW_API_*` 的远程 OpenAI 兼容接口。
+- `MOONSHADOW_WEB_WARMUP=sync` 可以让网页在模型加载完成后再开始监听。
 
 ## API 开放平台
 
@@ -636,4 +652,4 @@ CI 不下载语料、不训练模型、不连接真实 QQ。
 代码以 MIT 发布，见 [LICENSE](LICENSE)。语料来源与许可见
 [data/README.md](data/README.md)；第三方说明见 [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md)。
 
-模型仓库：**MoonShadowAI** · 分支：**V2u** · 版本：**v2.8.1-v2u**。
+模型仓库：**MoonShadowAI** · 分支：**V2u** · 版本：**v2.8.2-v2u**。
