@@ -4,7 +4,7 @@
 
 仓库地址：<https://github.com/StarShadow114/MoonShadowAI>
 
-> **当前分支：`V2u`（v2-useful），版本 `v2.8.0-v2u`。** v2 把自研 GRU 从约 10 万参数扩到
+> **当前分支：`V2u`（v2-useful），版本 `v2.8.1-v2u`。** v2 把自研 GRU 从约 10 万参数扩到
 > 约 57.5 万参数，训练语料从 6.8 万字扩到约 121 万字，并加入 Textual 安装器、
 > 终端界面、语料采集接口、项目自带的 Web 控制台和 QQ 官方机器人控制台。
 > `main` 分支保留 v1.2 轻量版。
@@ -65,7 +65,15 @@ cd MoonShadowAI
 # 推荐：Textual 安装器（会询问是否切换清华 PyPI 镜像）
 python3 install.py
 
-# 如果 Textual 已安装，也可以直接启动
+# 只下载 DeepSeek ONNX 权重：安装 onnxruntime/tokenizers，写入 MainConfig，不打开 TUI
+python3 install.py --download-weights
+
+# 只下载原始 safetensors（需要自行安装 PyTorch 才能推理）
+python3 install.py --download-weights --weights-format original
+# 只下载文件，不装依赖；或指定目录（@ 表示项目根）
+python3 install.py --download-weights --no-deps --weights-dir @models/deepseek
+
+# 如果 Textual 已安装，也可以直接启动安装器
 python3 moonshadow.py install
 
 # 查看 v2 模型
@@ -89,7 +97,8 @@ python3 moonshadow.py web
 1. 让你选择 **清华 PyPI 镜像 / 官方 PyPI / 自定义镜像**；
 2. 选择模型档位（nano / v2 / v2-large）；
 3. 可选安装 NumPy、Textual、qq-botpy；NumPy 不勾选时使用纯 Python；
-4. 可选下载 DeepSeek ONNX 权重（约 2.0 GiB，默认关闭）；走 ONNX Runtime，不安装 PyTorch；
+4. 可选下载 DeepSeek ONNX 权重（约 2.0 GiB，默认关闭）；也可以直接用
+   `python3 install.py --download-weights` 下载并写入 `config/MainConfig.json`；
 5. 构建合并语料并写入部署配置；
 6. 可选生成语料采集配置（默认不启动采集）。
 
@@ -208,6 +217,10 @@ v2u 不再把 GGUF 作为目标。提供两条路线：
 **推荐：ONNX Runtime（不装 PyTorch）**
 
 ```bash
+# 方式一：安装器直接下载并配置（推荐）
+python3 install.py --download-weights
+
+# 方式二：只调用下载脚本
 # 约 2.0 GiB；4-bit ONNX 导出；支持断点续传；默认从 hf-mirror.com 下载
 python3 scripts/download_deepseek_weights.py --onnx
 
@@ -552,7 +565,7 @@ Android aarch64、NumPy 后端，575,232 参数：
 
 ```text
 MoonShadowAI/
-├── install.py                 # Textual 安装器 bootstrap（含清华源询问）
+├── install.py                 # 安装器 / 权重下载入口（--download-weights）
 ├── moonshadow.py              # CLI 入口
 ├── moonshadow/
 │   ├── backend.py             # NumPy / 纯 Python 后端
@@ -623,4 +636,4 @@ CI 不下载语料、不训练模型、不连接真实 QQ。
 代码以 MIT 发布，见 [LICENSE](LICENSE)。语料来源与许可见
 [data/README.md](data/README.md)；第三方说明见 [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md)。
 
-模型仓库：**MoonShadowAI** · 分支：**V2u** · 版本：**v2.8.0-v2u**。
+模型仓库：**MoonShadowAI** · 分支：**V2u** · 版本：**v2.8.1-v2u**。

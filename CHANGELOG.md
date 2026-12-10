@@ -1,5 +1,15 @@
 # Changelog
 
+## v2.8.1-v2u
+
+- `install.py --download-weights` now downloads weights directly without
+  launching the Textual TUI, installs the ONNX runtime dependencies, verifies
+  the weight file and updates `config/MainConfig.json`.
+- Add `--weights-format original|onnx`, `--weights-dir` (supports `@` project
+  root), `--mirror`, `--no-deps`, and `--installer` options.
+- The Textual installer also writes MainConfig after a successful weight
+  download. `--dry-run` never installs packages or writes files.
+
 ## v2.8.0-v2u
 
 - Add `python3 moonshadow.py config` for editing `config/MainConfig.json`.

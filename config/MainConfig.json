@@ -1,5 +1,8 @@
 {
   "schema": "moonshadow.main-config/1",
+  "harness": {
+    "protocol": "moonshadow.harness/1"
+  },
   "model": {
     "weights": "@models/deepseek-r1-distill-qwen-1.5b",
     "backend": "auto",
@@ -8,8 +11,5 @@
     "temperature": 0.6,
     "top_p": 0.95,
     "top_k": 0
-  },
-  "harness": {
-    "protocol": "moonshadow.harness/1"
   }
 }

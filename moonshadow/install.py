@@ -246,6 +246,27 @@ def run_install(
         log("启动: set -a; . %s; set +a; python3 moonshadow.py ingest"
             % INGEST_ENV)
 
+    if options.download_weights and not errors:
+        try:
+            from .main_config import (
+                load_main_config,
+                save_main_config,
+                set_value,
+            )
+
+            target = DEEPSEEK_DIR.resolve()
+            try:
+                weights_value = "@" + target.relative_to(PROJECT_ROOT.resolve()).as_posix()
+            except ValueError:
+                weights_value = str(target)
+            config = load_main_config()
+            set_value(config, "model.weights", weights_value)
+            set_value(config, "model.backend", "auto")
+            saved = save_main_config(config)
+            log("主配置已更新: %s（model.weights=%s）" % (saved, weights_value))
+        except Exception as exc:  # pragma: no cover - optional config write
+            log("警告：写入 MainConfig 失败：%s" % exc)
+
     next_steps = []
     if options.build_corpus:
         next_steps.append("python3 scripts/build_corpus.py --include-collected")
@@ -254,7 +275,7 @@ def run_install(
     if options.enable_ingest:
         next_steps.append("python3 moonshadow.py ingest  # 可选：QQ 语料接收")
     if options.download_weights:
-        next_steps.append("MOONSHADOW_LLM_MODEL=%s python3 moonshadow.py web" % DEEPSEEK_DIR)
+        next_steps.append("python3 moonshadow.py web  # MainConfig 已指向下载的权重")
     else:
         next_steps.append("python3 moonshadow.py web  # 打开控制台，QQ 页签配置官方机器人")
 

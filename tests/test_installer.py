@@ -5,6 +5,7 @@ from __future__ import annotations
 import importlib.util
 import tempfile
 import unittest
+from pathlib import Path
 
 from unittest import mock
 
@@ -54,6 +55,29 @@ class InstallerCoreTest(unittest.TestCase):
         self.assertIn("download_deepseek_weights.py", command_text)
         self.assertIn("--onnx", command_text)
         self.assertTrue(plan["deepseek"]["download_weights"])
+
+    def test_root_installer_download_dry_run(self):
+        import subprocess
+        import sys
+
+        root = Path(__file__).resolve().parents[1]
+        result = subprocess.run(
+            [
+                sys.executable,
+                str(root / "install.py"),
+                "--download-weights",
+                "--dry-run",
+                "--weights-dir", "@models/installer-test",
+            ],
+            cwd=str(root),
+            capture_output=True,
+            text=True,
+            timeout=30,
+        )
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertIn("download_deepseek_weights.py", result.stdout)
+        self.assertIn("--onnx", result.stdout)
+        self.assertIn("models/installer-test", result.stdout)
 
     def test_custom_mirror_requires_url(self):
         options = InstallOptions(profile="v2", mirror="custom", custom_index="")
