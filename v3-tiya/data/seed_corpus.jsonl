@@ -1,0 +1,16 @@
+{"doc_id":"seed-001","kind":"passage","title":"MoonShadowAI V3 Tiya 是什么","source":"内置知识卡#001","text":"MoonShadowAI V3 Tiya 是面向手机的本地 AI 内核。它不使用 PyTorch，不加载大模型权重，靠 jieba 切词、BM25 倒排检索和确定性工具求解来回答问题，断网也能运行。"}
+{"doc_id":"seed-002","kind":"passage","title":"为什么不用 PyTorch","source":"内置知识卡#002","text":"V3 Tiya 明确禁止 PyTorch 及任何深度学习训练框架。原因是手机端内存、算力与安装包体积都受限，改用纯标准库加 jieba 的组合，索引与求解器全部可以在本地毫秒级完成。"}
+{"doc_id":"seed-003","kind":"passage","title":"FatFishHarness 是什么","source":"内置知识卡#003","text":"FatFishHarness 是 MoonShadowAI 的工具编排骨架，负责意图路由、参数抽取、工具调用、结果校验与答案合成。它的存在让 AI 能调用工具解决问题，而不是只能接话。Harness 不是训练框架。"}
+{"doc_id":"seed-004","kind":"passage","title":"检索加求解混合路线","source":"内置知识卡#004","text":"V3 Tiya 的能力主线是检索加求解混合：jieba 或字符 bigram 切词后建 BM25 索引做语料召回，同时把带数值、单位、日期的问题路由到确定性求解器，最后合成带出处、可复算的答案。"}
+{"doc_id":"seed-005","kind":"passage","title":"jieba 在系统中的作用","source":"内置知识卡#005","text":"jieba 用于中文分词，建索引时使用 lcut_for_search 的细粒度切分以提高召回。若手机环境没有装 jieba，系统自动降级为单字加字符 bigram 切分，索引与检索流程不变。"}
+{"doc_id":"seed-006","kind":"passage","title":"BM25 倒排索引","source":"内置知识卡#006","text":"BM25 是一种基于词频与逆文档频率的排序函数。V3 Tiya 用纯 Python 标准库实现倒排表，查询时按 idf 与文档长度归一化打分，返回 Top3 命中并附带命中词，便于人工复核。"}
+{"doc_id":"seed-007","kind":"passage","title":"语料清洗规则","source":"内置知识卡#007","text":"爬虫拉回的网页在入库前统一清洗：去掉 URL、邮箱、HTML 标签、QQ 的艾特前缀、表情码与控制字符，再按句号切块并保留重叠窗口。清洗后的文本才允许喂给索引。"}
+{"doc_id":"seed-008","kind":"passage","title":"答案必须带出处且可复算","source":"内置知识卡#008","text":"V3 Tiya 不生成自由文本答案。确定性工具给出可复算公式，检索工具给出原文摘录与来源、doc_id、BM25 分数。没有工具能解且语料无依据时，系统明确回答无法可靠解答，绝不编造。"}
+{"doc_id":"seed-009","kind":"passage","title":"QQBotSDK 接入方式","source":"内置知识卡#009","text":"QQ 测试群通过官方 Python SDK 接入，安装包名为 qq-botpy，代码导入名是 botpy。群内被艾特时触发 on_group_at_message_create 回调，用 message.reply 回复；需要订阅 public_messages intent。"}
+{"doc_id":"seed-010","kind":"passage","title":"QQ 群聊场景申请","source":"内置知识卡#010","text":"QQ 开放平台创建机器人后默认只有频道权限，要在群聊里使用需额外勾选群聊场景并等待审核。鉴权使用 AppID 加 AppSecret，写在环境变量 QQBOT_APP_ID 与 QQBOT_APP_SECRET 中。"}
+{"doc_id":"seed-011","kind":"passage","title":"端侧推理的定义","source":"内置知识卡#011","text":"端侧推理指模型与数据都留在用户设备上完成计算，不把请求发到云端。优点是离线可用、隐私更好、时延稳定，代价是可用算力与内存有限。"}
+{"doc_id":"seed-012","kind":"passage","title":"抽取式问答","source":"内置知识卡#012","text":"抽取式问答从已有语料中找出最相关的原文片段作为答案，而不是逐字生成新句子。它天然带出处、幻觉风险低，适合知识型问题与本地小模型场景。"}
+{"doc_id":"seed-013","kind":"table","title":"V3 Tiya 运行时约束","source":"内置知识卡#表1","text":"V3 Tiya 运行时约束：禁止 PyTorch；允许 jieba；允许爬虫库拉语料并去除 URL；索引与求解器只用 Python 标准库；答案必须可复算或带出处；不联网也能回答内置知识卡范围内的问题。"}
+{"doc_id":"seed-014","kind":"table","title":"FatFishHarness 工具清单","source":"内置知识卡#表2","text":"FatFishHarness 已注册六个工具：calc 安全表达式求值、percent 百分比与涨跌幅、unit 单位换算、date 日期与星期、lookup 本地知识卡查表、retrieve BM25 检索加抽取式作答。"}
+{"doc_id":"seed-015","kind":"table","title":"QQ 群可用指令","source":"内置知识卡#表3","text":"QQ 群内艾特机器人后可用指令：/help 帮助、/tools 工具清单、/stats 运行指标、/trace 加问题查看工具调用轨迹。其余内容直接进入 FatFishHarness 求解流程。"}
+{"doc_id":"seed-016","kind":"table","title":"V3 Tiya 版本与代号","source":"内置知识卡#表4","text":"项目名称 MoonShadowAI，版本 V3，代号 Tiya，Harness 名称 FatFishHarness。定位是让手机也能用上本地的好用 AI，核心指标是解题正确率、出处覆盖率与端侧时延。"}

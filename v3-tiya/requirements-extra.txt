@@ -1,0 +1,6 @@
+# 可选：爬虫拉语料
+requests>=2.31
+beautifulsoup4>=4.12
+
+# 可选：QQ 测试群接入（导入名 botpy）。API v2 可换 qq-botpy-v2
+qq-botpy>=1.1.5
