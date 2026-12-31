@@ -7,10 +7,6 @@ name: v3-tiya 训练任务（语料编译）
 on:
   push:
     branches: [v3-tiya]
-    paths:
-      - 'v3-tiya/data/**'
-      - 'v3-tiya/moon/**'
-      - '.github/workflows/v3-tiya-train.yml'
   workflow_dispatch:
     inputs:
       crawl_urls:
