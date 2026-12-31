@@ -1,13 +1,14 @@
 # -*- coding: utf-8 -*-
-"""命令行：python -m moon.cli ask / trace / tools / stats / crawl / bench"""
+"""命令行：python -m moon.cli ask / trace / tools / stats / crawl / bench / eval"""
 from __future__ import annotations
 
 import argparse
 import json
 import sys
 
+from .bench import FatFishBench
 from .corpus import crawl_urls
-from .engine import MoonShadowAI
+from .engine import DEFAULT_INDEX_PATH, MoonShadowAI
 
 BENCH = [
     ("计算 (12+8)*3/4", "15"),
@@ -26,6 +27,8 @@ BENCH = [
 def main(argv=None) -> int:
     p = argparse.ArgumentParser(prog="moon", description="MoonShadowAI V3 Tiya")
     p.add_argument("--corpus", default="", help="额外语料 jsonl 路径（可逗号分隔）")
+    p.add_argument("--index", default=DEFAULT_INDEX_PATH, help="索引缓存路径")
+    p.add_argument("--no-index", action="store_true", help="关闭索引缓存（纯内存）")
     sub = p.add_subparsers(dest="cmd", required=True)
 
     a = sub.add_parser("ask", help="提问")
@@ -44,18 +47,21 @@ def main(argv=None) -> int:
 
     sub.add_parser("bench", help="最小回归自测")
 
+    e = sub.add_parser("eval", help="FatFishBench 全量回归与看板")
+    e.add_argument("--cases", default="", help="自定义题库 jsonl")
+    e.add_argument("--out", default="", help="把 Markdown 看板写到指定路径")
+    e.add_argument("--json", action="store_true", help="输出 JSON 指标")
+
     args = p.parse_args(argv)
-    if args.corpus:
-        args.corpus = args.corpus.split(",")
-    else:
-        args.corpus = []
+    args.corpus = args.corpus.split(",") if args.corpus else []
 
     if args.cmd == "crawl":
         n = crawl_urls(args.urls, args.out)
         print(f"[corpus] 新增 {n} 个块 -> {args.out}")
         return 0
 
-    ai = MoonShadowAI(list(args.corpus) + ([args.out] if getattr(args, "out", None) else []))
+    extra = list(args.corpus) + ([args.out] if getattr(args, "cmd", "") == "crawl" else [])
+    ai = MoonShadowAI(extra, index_path=None if args.no_index else args.index)
 
     if args.cmd == "tools":
         print("\n".join(ai.tools()))
@@ -80,6 +86,23 @@ def main(argv=None) -> int:
             print(f"{'PASS' if ok else 'FAIL'}  {q}  ->  {out['answer'].splitlines()[0]}  [{out['latency_ms']}ms]")
         print(f"\n回归: {passed}/{len(BENCH)} · 平均 {total_ms/len(BENCH):.1f} ms")
         return 0 if passed == len(BENCH) else 1
+    elif args.cmd == "eval":
+        from .bench import load_cases
+        bench = FatFishBench(ai, load_cases(args.cases) if args.cases else None)
+        report = bench.run()
+        if args.json:
+            print(json.dumps({k: v for k, v in report.items() if k != "results"},
+                             ensure_ascii=False, indent=2))
+        else:
+            print(bench.summary(report))
+            failed = [r for r in report["results"] if not r.passed]
+            for r in failed:
+                print(f"  FAIL {r.case.id}: {r.reason}")
+        if args.out:
+            from pathlib import Path
+            Path(args.out).write_text(FatFishBench.render(report), encoding="utf-8")
+            print(f"[report] -> {args.out}")
+        return 0 if report["passed"] == report["total"] else 1
     return 0
 
 

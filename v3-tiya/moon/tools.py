@@ -388,28 +388,36 @@ def _date_run(args: dict, ctx: Context) -> ToolResult:
 # ---------------------------------------------------------------- lookup
 
 def _lookup_extract(q: str, prev: float | None = None) -> dict | None:
-    return {"terms": set(cut(clean_text(q)))} if re.search(r"是什么|定义|约束|清单|版本|不能用|用什么|支持|原则|如何|怎么", q) else None
+    if not re.search(r"是什么|定义|约束|清单|版本|不能用|用什么|支持|原则|如何|怎么", q):
+        return None
+    # 单字不带判别力：bigram 降级路径下会让任意知识卡都"命中"
+    return {"terms": {t for t in cut(clean_text(q)) if len(t) >= 2},
+            "query": clean_text(q)}
 
 
 def _lookup_run(args: dict, ctx: Context) -> ToolResult:
     terms = args["terms"]
     if not terms:
         return ToolResult(False, "lookup", args=args)
-    best, best_hit = None, 0
+    best, best_score = None, 0.0
+    q = args.get("query", "").lower()
     for doc in ctx.docs:
         if doc.get("kind") != "table":
             continue
-        keys = set(cut(doc.get("title", "") + " " + doc["text"]))
-        hit = len(terms & keys)
-        if hit > best_hit:
-            best, best_hit = doc, hit
-    if not best or best_hit == 0:
+        keys = {t for t in cut(doc.get("title", "") + " " + doc["text"]) if len(t) >= 2}
+        # 关键词子串匹配不依赖切词实现，两条路径口径一致；
+        # 切词交集作补充，避免专名（项目名等）把判别词压过去。
+        kw_hit = sum(3 for k in doc.get("keywords", []) if k.lower() in q)
+        score = kw_hit + len(terms & keys)
+        if score > best_score:
+            best, best_score = doc, score
+    if not best or best_score == 0:
         return ToolResult(False, "lookup", args=args)
     return ToolResult(
         ok=True, tool="lookup", answer=best["text"],
         evidence=[f"查表命中: {best.get('title', '')} @ {best.get('source', '内置知识卡')}"],
-        steps=["本地知识卡表按切词交集打分", "取命中数最高条目"],
-        confidence=min(0.95, 0.6 + 0.1 * best_hit), args={},
+        steps=["本地知识卡表按关键词+切词交集打分", "取得分最高条目"],
+        confidence=min(0.95, 0.6 + 0.05 * best_score), args={},
     )
 
 
@@ -419,11 +427,16 @@ def _retrieve_extract(q: str, prev: float | None = None) -> dict | None:
     return {"query": clean_text(q)} if len(clean_text(q)) >= 2 else None
 
 
-def _retrieve_run(args: dict, ctx: Context, min_score: float = 3.0) -> ToolResult:
+def _retrieve_run(args: dict, ctx: Context) -> ToolResult:
+    floor = ctx.index.confidence_floor()
     hits = ctx.index.search(args["query"], top_k=3)
-    if not hits or hits[0]["score"] < min_score:
+    if not hits or hits[0]["score"] < floor:
         return ToolResult(False, "retrieve", args=args,
-                          steps=["BM25 召回", "最高分低于阈值，拒绝编造"])
+                          steps=["BM25 召回", f"最高分低于自适应下限 {floor}，拒绝编造"])
+    # 纯单字命中不构成证据：bigram 降级路径下任何中文句子都能撞上单字。
+    if not any(len(t) >= 2 for t in hits[0]["matched"]):
+        return ToolResult(False, "retrieve", args=args,
+                          steps=["BM25 召回", "命中词全为单字，视为无信息量，拒绝作答"])
     best = hits[0]
     doc = best["doc"]
     text = doc["text"]

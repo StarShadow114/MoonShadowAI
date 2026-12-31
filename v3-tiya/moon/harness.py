@@ -160,18 +160,26 @@ class FatFishHarness:
                           "detail": f"step{i} 候选: {'/'.join(names[:4])} · $prev={fmt_num(prev) if prev is not None else 'None'}"})
             picked: ToolResult | None = None
             for name in names:
+                if calls >= self.max_calls:
+                    trace.append({"stage": "budget", "tool": "-", "detail": f"step{i} 用尽调用预算"})
+                    break
                 r = self._invoke(name, seg, ctx, prev, trace, results, tag=f"step{i}")
                 if r is None:
+                    trace.append({"stage": "skip", "tool": name,
+                                  "detail": f"step{i} 参数无法抽取，试下一候选"})
                     continue
                 calls += 1
                 if r.ok and self.verify(r):
-                    picked = r
+                    picked = r  # 一步只采纳一个成功结果
                     if r.value is not None:
                         prev = r.value
                         nxt = f"（交给 step{i+1}）" if i < len(segments) else "（末步）"
                         trace.append({"stage": "chain", "tool": name,
                                       "detail": f"$prev <- {fmt_num(prev)}{nxt}"})
-                break  # 一步一工具
+                    break
+                # 校验不过：回溯到候选列表里的下一个工具
+                trace.append({"stage": "retry", "tool": name,
+                              "detail": f"step{i} 失败，尝试下一个候选"})
             if picked is None:
                 trace.append({"stage": "skip", "tool": "-", "detail": f"step{i} 无可用工具，链中断"})
                 break

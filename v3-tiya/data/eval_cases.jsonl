@@ -1,0 +1,34 @@
+{"id":"E01","q":"计算 (12+8)*3/4","expect":"15","kind":"contains","tags":["single","calc"],"tools":["calc"]}
+{"id":"E02","q":"计算 2**10+24","expect":"1048","kind":"contains","tags":["single","calc"]}
+{"id":"E03","q":"120 的 15% 是多少","expect":"18","kind":"contains","tags":["single","percent"]}
+{"id":"E04","q":"从 80 涨到 100 增长百分之几","expect":"25","kind":"contains","tags":["single","percent"]}
+{"id":"E05","q":"3公里等于多少米","expect":"3000","kind":"contains","tags":["single","unit"]}
+{"id":"E06","q":"1GB是多少MB","expect":"1024","kind":"contains","tags":["single","unit"]}
+{"id":"E07","q":"100摄氏度等于多少华氏度","expect":"212","kind":"contains","tags":["single","unit"]}
+{"id":"E08","q":"2斤等于多少克","expect":"1000","kind":"contains","tags":["single","unit"]}
+{"id":"E09","q":"2026-12-31 是星期几","expect":"星期四","kind":"contains","tags":["single","date"]}
+{"id":"E10","q":"2026-12-31 到 2027-01-10 相差多少天","expect":"10","kind":"contains","tags":["single","date"]}
+{"id":"E11","q":"把 255 转成十六进制","expect":"FF","kind":"contains","tags":["single","base"]}
+{"id":"E12","q":"把 42 转成二进制","expect":"101010","kind":"contains","tags":["single","base"]}
+{"id":"E13","q":"12 和 18 的最小公倍数是多少","expect":"36","kind":"contains","tags":["single","gcdlcm"]}
+{"id":"E14","q":"24 和 36 的最大公约数","expect":"12","kind":"contains","tags":["single","gcdlcm"]}
+{"id":"E15","q":"3, 5, 7, 9 的平均数是多少","expect":"6","kind":"contains","tags":["single","stat"]}
+{"id":"E16","q":"2, 8, 4, 6 的中位数是多少","expect":"5","kind":"contains","tags":["single","stat"]}
+{"id":"E17","q":"时速 60 公里跑 2 小时多少公里","expect":"120","kind":"contains","tags":["single","speed"]}
+{"id":"E18","q":"120 公里用 2 小时，速度多少","expect":"60","kind":"contains","tags":["single","speed"]}
+{"id":"E19","q":"300 公里按时速 60 公里要几小时","expect":"5 小时","kind":"contains","tags":["single","speed"]}
+{"id":"E20","q":"MoonShadowAI V3 Tiya 不能用什么框架","expect":"PyTorch","kind":"contains","tags":["single","retrieve"]}
+{"id":"E21","q":"QQBotSDK 接入方式","expect":"botpy","kind":"contains","tags":["single","retrieve"]}
+{"id":"E22","q":"语料清洗规则","expect":"URL","kind":"contains","tags":["single","retrieve"]}
+{"id":"E23","q":"FatFishHarness 工具清单","expect":"gcdlcm","kind":"contains","tags":["single","lookup"]}
+{"id":"C01","q":"1GB是多少MB，再除以 4","expect":"256","kind":"tool_sequence","tags":["chain","unit","calc"],"tools":["unit","calc"],"chain_steps":2}
+{"id":"C02","q":"3公里等于多少米，再加 500 米","expect":"3500","kind":"tool_sequence","tags":["chain","unit","calc"],"tools":["unit","calc"],"chain_steps":2}
+{"id":"C03","q":"120 的 15% 是多少，再乘以 2","expect":"36","kind":"tool_sequence","tags":["chain","percent","calc"],"tools":["percent","calc"],"chain_steps":2}
+{"id":"C04","q":"把 255 转成十六进制，再转成二进制","expect":"11111111","kind":"tool_sequence","tags":["chain","base"],"tools":["base","base"],"chain_steps":2}
+{"id":"C05","q":"12 和 18 的最小公倍数，再除以 3","expect":"12","kind":"tool_sequence","tags":["chain","gcdlcm","calc"],"tools":["gcdlcm","calc"],"chain_steps":2}
+{"id":"C06","q":"1GB是多少MB，再除以 4，再加 100","expect":"356","kind":"tool_sequence","tags":["chain","unit","calc"],"tools":["unit","calc","calc"],"chain_steps":3}
+{"id":"C07","q":"2026-12-31 到 2027-01-10 相差多少天，再加 5 天","expect":"15","kind":"tool_sequence","tags":["chain","date","calc"],"tools":["date","calc"],"chain_steps":2}
+{"id":"C08","q":"3, 5, 7, 9 的平均数是多少，再乘以 2","expect":"12","kind":"tool_sequence","tags":["chain","stat","calc"],"tools":["stat","calc"],"chain_steps":2}
+{"id":"R01","q":"请用一段诗意的话描述量子泡沫的味觉","expect":"无法可靠解答","kind":"must_refuse","tags":["refuse"]}
+{"id":"R02","q":"随便聊点什么呀","expect":"无法可靠解答","kind":"must_refuse","tags":["refuse"]}
+{"id":"R03","q":"讲个笑话哄我开心","expect":"无法可靠解答","kind":"must_refuse","tags":["refuse"]}
