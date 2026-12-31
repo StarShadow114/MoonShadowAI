@@ -22,6 +22,22 @@ CASES = [
     ("MoonShadowAI V3 Tiya 不能用什么框架", "PyTorch"),
     ("QQBotSDK 接入方式", "botpy"),
     ("语料清洗规则", "URL"),
+    ("把 255 转成十六进制", "FF"),
+    ("12 和 18 的最小公倍数是多少", "36"),
+    ("3, 5, 7, 9 的平均数是多少", "6"),
+    ("时速 60 公里跑 2 小时多少公里", "120"),
+    ("120 公里用 2 小时，速度多少", "60"),
+    ("300 公里按时速 60 公里要几小时", "5 小时"),
+]
+
+CHAIN_CASES = [
+    ("1GB是多少MB，再除以 4", "256", 2, ["unit", "calc"]),
+    ("3公里等于多少米，再加 500 米", "3500", 2, ["unit", "calc"]),
+    ("120 的 15% 是多少，再乘以 2", "36", 2, ["percent", "calc"]),
+    ("把 255 转成十六进制，再转成二进制", "11111111", 2, ["base", "base"]),
+    ("12 和 18 的最小公倍数，再除以 3", "12", 2, ["gcdlcm", "calc"]),
+    ("1GB是多少MB，再除以 4，再加 100", "356", 3, ["unit", "calc", "calc"]),
+    ("2026-12-31 到 2027-01-10 相差多少天，再加 5 天", "15", 2, ["date", "calc"]),
 ]
 
 FAIL_CASE = ("请用一段诗意的话描述量子泡沫的味觉", "无法可靠解答")
@@ -36,13 +52,21 @@ def main() -> int:
         ok = expect in out["answer"] and out["verified"] and len(out["trace"]) >= 3
         passed += ok
         print(f"{'PASS' if ok else 'FAIL'}  {q}\n      -> {out['answer'].splitlines()[0]}  [{out['latency_ms']}ms] tools={out['tools']}")
+    for q, expect, steps, tools in CHAIN_CASES:
+        out = ai.ask(q)
+        ok = (expect in out["answer"] and out["verified"] and out["chain"]
+              and out["steps"] == steps and out["tools"] == tools
+              and any(t["stage"] == "chain" for t in out["trace"]))
+        passed += ok
+        print(f"{'PASS' if ok else 'FAIL'}  {q}\n      -> {out['answer'].splitlines()[-2]}  steps={out['steps']} tools={out['tools']}")
+
     q, expect = FAIL_CASE
     out = ai.ask(q)
     ok = expect in out["answer"] and not out["verified"]
     passed += ok
     print(f"{'PASS' if ok else 'FAIL'}  {q}\n      -> {out['answer'].splitlines()[0]}  tools={out['tools']}")
 
-    total = len(CASES) + 1
+    total = len(CASES) + len(CHAIN_CASES) + 1
     print(f"\n核心回归: {passed}/{total}")
     # 无 jieba 降级路径
     env = dict(os.environ, MOON_NO_JIEBA="1")

@@ -29,6 +29,8 @@ class ToolResult:
     steps: list[str] = field(default_factory=list)
     confidence: float = 0.0
     args: dict = field(default_factory=dict)
+    value: float | None = None          # 链式：可供下一步注入的数值结果
+    final: str | None = None            # 非十进制结果（如 FF）的展示文本
 
 
 @dataclass
@@ -42,11 +44,11 @@ class ToolSpec:
     name: str
     desc: str
     score: Callable[[str], float]
-    extract: Callable[[str], dict | None]
+    extract: Callable[..., dict | None]      # (q, prev=None)
     run: Callable[[dict, Context], ToolResult]
 
-    def call(self, query: str, ctx: Context) -> ToolResult | None:
-        args = self.extract(query)
+    def call(self, query: str, ctx: Context, prev: float | None = None) -> ToolResult | None:
+        args = self.extract(query, prev)
         if args is None:
             return None
         return self.run(args, ctx)
@@ -80,6 +82,12 @@ _BINOPS = {
 }
 _EXPR_RE = re.compile(r"[0-9π.\s+\-*/()%]+")
 _DATE_LIKE = re.compile(r"\d{4}\s*-\s*\d{1,2}\s*-\s*\d{1,2}")
+_CHAIN_OP = re.compile(
+    r"(?:^|[\s，,、])(?:再|又|然后|接着|随后|最后|之后)?\s*"
+    r"(加上去|加上|加|减去|减|乘以|乘|除以|平方|乘方|取余|模)\s*"
+    r"(\d+(?:\.\d+)?)\s*"
+    r"(?:米|公里|千米|元|斤|公斤|个|次|倍|%|％|天|小时|分钟|秒|MB|GB|字节)?",
+    re.I)
 
 
 def _safe_eval(expr: str) -> float:
@@ -104,7 +112,7 @@ def _safe_eval(expr: str) -> float:
     return ev(tree)
 
 
-def _calc_extract(q: str) -> dict | None:
+def _calc_extract(q: str, prev: float | None = None) -> dict | None:
     q = normalize(q)
     best = ""
     for m in _EXPR_RE.finditer(q):
@@ -119,13 +127,28 @@ def _calc_extract(q: str) -> dict | None:
             continue
         if len(c) > len(best):
             best = c
-    if not best:
+    if best:
+        try:
+            _safe_eval(best.replace("π", "3.141592653589793"))
+        except Exception:
+            return None
+        return {"expr": best}
+    # 链式步：段里只有"加 500 米 / 除以 4"这类动作，数值来自上一步结果
+    if prev is None:
         return None
+    m = _CHAIN_OP.search(q)
+    if not m:
+        return None
+    verb, num = m.group(1), float(m.group(2))
+    ops = {"加": "+", "加上": "+", "加上去": "+", "减": "-", "减去": "-",
+           "乘": "*", "乘以": "*", "除以": "/", "取余": "%", "模": "%"}
+    expr = (f"({fmt_num(prev)}) ** 2" if verb in ("平方", "乘方")
+            else f"({fmt_num(prev)}) {ops.get(verb, '+')} {fmt_num(num)}")
     try:
-        _safe_eval(best.replace("π", "3.141592653589793"))
+        _safe_eval(expr)
     except Exception:
         return None
-    return {"expr": best}
+    return {"expr": expr, "chained": True, "prev": prev}
 
 
 def _calc_run(args: dict, ctx: Context) -> ToolResult:
@@ -137,11 +160,15 @@ def _calc_run(args: dict, ctx: Context) -> ToolResult:
     except Exception as exc:  # noqa: BLE001
         return ToolResult(False, "calc", args=args, steps=[f"求值失败: {exc}"])
     shown = expr.replace("3.141592653589793", "π")
+    evidence = [f"可复算表达式: {shown} = {fmt_num(value)}"]
+    steps = ["抽取算式", "AST 白名单校验（仅数字与 + - * / % ** ()）", "逐节点求值"]
+    if args.get("chained"):
+        evidence.insert(0, f"承接上一步结果: {fmt_num(args['prev'])}")
+        steps.insert(0, "注入 $prev")
     return ToolResult(
         ok=True, tool="calc", answer=f"{shown} = {fmt_num(value)}",
-        evidence=[f"可复算表达式: {shown} = {fmt_num(value)}"],
-        steps=["抽取算式", "AST 白名单校验（仅数字与 + - * / % ** ()）", "逐节点求值"],
-        confidence=0.99, args=args,
+        evidence=evidence, steps=steps,
+        confidence=0.99, args=args, value=value,
     )
 
 
@@ -153,7 +180,7 @@ _P3 = re.compile(r"从\s*(\d+(?:\.\d+)?)\s*(?:涨|增长|升|增加|降|下降|�
 _P4 = re.compile(r"(\d+(?:\.\d+)?)\s*元?[^，。]{0,6}?打\s*(\d+(?:\.\d+)?)\s*折")
 
 
-def _percent_extract(q: str) -> dict | None:
+def _percent_extract(q: str, prev: float | None = None) -> dict | None:
     q = normalize(q)
     m = _P1.search(q)
     if m:
@@ -188,7 +215,7 @@ def _percent_run(args: dict, ctx: Context) -> ToolResult:
     return ToolResult(
         ok=True, tool="percent", answer=answer,
         evidence=[f"可复算公式: {formula} = {fmt_num(v)}"],
-        steps=["识别百分比句式", "按固定公式求值"], confidence=0.97, args=args,
+        steps=["识别百分比句式", "按固定公式求值"], confidence=0.97, args=args, value=v,
     )
 
 
@@ -222,7 +249,7 @@ def _canon_unit(u: str) -> str:
     return u.lower() if re.fullmatch(r"[a-z]+", u, re.I) else u
 
 
-def _unit_extract(q: str) -> dict | None:
+def _unit_extract(q: str, prev: float | None = None) -> dict | None:
     q = normalize(q)
     m = _T2.search(q)
     if m:
@@ -276,7 +303,7 @@ def _unit_run(args: dict, ctx: Context) -> ToolResult:
         evidence=[f"换算基准: 1 {src_show} = {fmt_num(_UNITS[args['src']][1] / _UNITS[args['dst']][1]) if not args['temp'] else '经摄氏度中转'} {dst_show}",
                   f"可复算式: {formula} = {fmt_num(v)}"],
         steps=["识别源/目标单位", "查本地单位基准表", "按同量纲比例求值"],
-        confidence=0.98, args=args,
+        confidence=0.98, args=args, value=v,
     )
 
 
@@ -297,7 +324,7 @@ def _mk_date(y, m, d) -> dt.date | None:
         return None
 
 
-def _date_extract(q: str) -> dict | None:
+def _date_extract(q: str, prev: float | None = None) -> dict | None:
     q = normalize(q)
     m = _D_RANGE.search(q)
     if m:
@@ -326,21 +353,25 @@ def _date_extract(q: str) -> dict | None:
 
 def _date_run(args: dict, ctx: Context) -> ToolResult:
     mode, today = args["mode"], dt.date.today()
+    chain_value: float | None = None
     if mode == "weekday":
         d = args["a"]
         answer = f"{d.isoformat()} 是 {_WEEK[d.weekday()]}"
         steps = ["解析日期", "date.weekday() 取星期索引"]
     elif mode == "range":
         n = abs((args["b"] - args["a"]).days)
+        chain_value = float(n)
         answer = f"{args['a'].isoformat()} 到 {args['b'].isoformat()} 相差 {n} 天"
         steps = ["解析两个日期", "date 相减取绝对值"]
     elif mode == "left":
         n = (args["b"] - args["a"]).days
+        chain_value = float(n)
         answer = (f"距离 {args['b'].isoformat()} 还有 {n} 天" if n >= 0
                   else f"{args['b'].isoformat()} 已过去 {-n} 天")
         steps = ["以系统日期为基准", "目标日期减基准日期"]
     elif mode == "offset":
         d = args["a"] + dt.timedelta(days=args["n"])
+        chain_value = float(args["n"])
         answer = f"今天 {args['a'].isoformat()} 的 {args['n']} 天后是 {d.isoformat()}（{_WEEK[d.weekday()]}）"
         steps = ["以系统日期为基准", "timedelta 加天数"]
     else:
@@ -350,13 +381,13 @@ def _date_run(args: dict, ctx: Context) -> ToolResult:
     return ToolResult(
         ok=True, tool="date", answer=answer,
         evidence=[f"基准日（系统）: {today.isoformat()}", f"可复算: {answer}"],
-        steps=steps, confidence=0.98, args=args,
+        steps=steps, confidence=0.98, args=args, value=chain_value,
     )
 
 
 # ---------------------------------------------------------------- lookup
 
-def _lookup_extract(q: str) -> dict | None:
+def _lookup_extract(q: str, prev: float | None = None) -> dict | None:
     return {"terms": set(cut(clean_text(q)))} if re.search(r"是什么|定义|约束|清单|版本|不能用|用什么|支持|原则|如何|怎么", q) else None
 
 
@@ -384,11 +415,11 @@ def _lookup_run(args: dict, ctx: Context) -> ToolResult:
 
 # ---------------------------------------------------------------- retrieve
 
-def _retrieve_extract(q: str) -> dict | None:
+def _retrieve_extract(q: str, prev: float | None = None) -> dict | None:
     return {"query": clean_text(q)} if len(clean_text(q)) >= 2 else None
 
 
-def _retrieve_run(args: dict, ctx: Context, min_score: float = 1.0) -> ToolResult:
+def _retrieve_run(args: dict, ctx: Context, min_score: float = 3.0) -> ToolResult:
     hits = ctx.index.search(args["query"], top_k=3)
     if not hits or hits[0]["score"] < min_score:
         return ToolResult(False, "retrieve", args=args,
@@ -410,6 +441,190 @@ def _retrieve_run(args: dict, ctx: Context, min_score: float = 1.0) -> ToolResul
     )
 
 
+# ---------------------------------------------------------------- base（进制）
+
+_BASE_NAMES = {"二进制": 2, "2进制": 2, "bin": 2, "十进制": 10, "10进制": 10,
+               "dec": 10, "十六进制": 16, "16进制": 16, "hex": 16,
+               "八进制": 8, "8进制": 8, "oct": 8}
+_BASE_LABEL = {2: "二进制", 8: "八进制", 10: "十进制", 16: "十六进制"}
+_BN = "|".join(_BASE_NAMES)
+_BASE_RE = re.compile(
+    rf"(?:把\s*)?(0[xX][0-9a-fA-F]+|\d+)\s*({_BN})?\s*"
+    rf"(?:转(?:成|换(?:成|为)?|为)|换成|变成|=>)\s*({_BN})", re.I)
+_BASE_DST_RE = re.compile(rf"(?:转(?:成|换(?:成|为)?|为)|换成|变成|=>)\s*({_BN})", re.I)
+
+
+def _base_name(s: str) -> int | None:
+    return _BASE_NAMES.get(s.lower())
+
+
+def _base_extract(q: str, prev: float | None = None) -> dict | None:
+    m = _BASE_RE.search(q)
+    if m:
+        token, hint, dst = m.group(1), m.group(2), m.group(3)
+        base = 16 if token.lower().startswith("0x") else (_base_name(hint) if hint else 10)
+        try:
+            value = int(token, base)
+        except ValueError:
+            return None
+        return {"token": token, "value": value, "src_base": base, "dst_base": _base_name(dst)}
+    # 链式："再转成二进制" —— 承接上一步十进制数值
+    if prev is not None and abs(prev - round(prev)) < 1e-9:
+        m2 = _BASE_DST_RE.search(q)
+        if m2:
+            return {"token": fmt_num(prev), "value": int(round(prev)), "src_base": 10,
+                    "dst_base": _base_name(m2.group(1)), "chained": True}
+    return None
+
+
+def _base_run(args: dict, ctx: Context) -> ToolResult:
+    v, b = args["value"], args["dst_base"]
+    shown = {2: lambda x: bin(x)[2:], 8: lambda x: oct(x)[2:],
+             16: lambda x: hex(x)[2:].upper(), 10: str}[b](v)
+    answer = f"{args['token']} 转{_BASE_LABEL[b]} = {shown}"
+    evidence = [f"可复算: int({args['token']}, {args['src_base']}) = {v} → {_BASE_LABEL[b]} 表示 {shown}"]
+    if args.get("chained"):
+        evidence.insert(0, f"承接上一步结果: {v}")
+    return ToolResult(ok=True, tool="base", answer=answer, evidence=evidence,
+                      steps=["识别源进制", "十进制中转", "格式化目标进制"],
+                      confidence=0.99, args=args, value=float(v), final=shown)
+
+
+# ---------------------------------------------------------------- gcdlcm
+
+_G_RE = re.compile(r"(\d+)\s*(?:和|与|,|，|、)\s*(\d+)\s*(?:的)?\s*(最大公约数|最小公倍数|公约数|公倍数|gcd|lcm)", re.I)
+
+
+def _gcdlcm_extract(q: str, prev: float | None = None) -> dict | None:
+    m = _G_RE.search(q)
+    if not m:
+        return None
+    kind = "lcm" if ("最小公倍数" in m.group(3) or "公倍数" in m.group(3)
+                     or m.group(3).lower() == "lcm") else "gcd"
+    return {"a": int(m.group(1)), "b": int(m.group(2)), "kind": kind}
+
+
+def _gcdlcm_run(args: dict, ctx: Context) -> ToolResult:
+    a, b = args["a"], args["b"]
+    g = math.gcd(a, b)
+    v = g if args["kind"] == "gcd" else (abs(a * b) // g if g else 0)
+    label = "最大公约数" if args["kind"] == "gcd" else "最小公倍数"
+    return ToolResult(
+        ok=True, tool="gcdlcm", answer=f"{a} 和 {b} 的{label} = {v}",
+        evidence=[f"可复算: gcd({a},{b})={g}" + (f" · lcm=|{a}×{b}|÷{g}={v}" if args["kind"] == "lcm" else "")],
+        steps=["抽取两个整数", "math.gcd", "最小公倍数按 |a×b|÷gcd 求得"],
+        confidence=0.99, args=args, value=float(v),
+    )
+
+
+# ---------------------------------------------------------------- stat
+
+_STAT_WORDS = ("平均数", "平均值", "均值", "中位数", "总和", "求和", "最大值", "最小值", "方差")
+
+
+def _stat_extract(q: str, prev: float | None = None) -> dict | None:
+    kind = next((w for w in _STAT_WORDS if w in q), None)
+    if not kind:
+        return None
+    nums = [float(x) for x in re.findall(r"\d+(?:\.\d+)?", re.sub(r"\d{4}-\d{1,2}-\d{1,2}", "", q))]
+    if len(nums) < 2:
+        if prev is not None and len(nums) == 1:
+            nums = [prev, nums[0]]
+        else:
+            return None
+    if len(nums) > 20:
+        nums = nums[:20]
+    return {"nums": nums, "kind": kind}
+
+
+def _stat_run(args: dict, ctx: Context) -> ToolResult:
+    nums, kind = args["nums"], args["kind"]
+    s = sorted(nums)
+    n = len(nums)
+    if kind in ("总和", "求和"):
+        v = sum(nums)
+    elif kind == "最大值":
+        v = s[-1]
+    elif kind == "最小值":
+        v = s[0]
+    elif kind == "中位数":
+        v = s[n // 2] if n % 2 else (s[n // 2 - 1] + s[n // 2]) / 2
+    elif kind == "方差":
+        mean = sum(nums) / n
+        v = sum((x - mean) ** 2 for x in nums) / n
+    else:
+        v = sum(nums) / n
+    data = ", ".join(fmt_num(x) for x in nums)
+    return ToolResult(
+        ok=True, tool="stat", answer=f"[{data}] 的{kind} = {fmt_num(v)}",
+        evidence=[f"可复算: 样本 n={n} · 序列 {data} · {kind}公式 → {fmt_num(v)}"],
+        steps=["抽取数列", "按统计量公式求值"],
+        confidence=0.98, args=args, value=v,
+    )
+
+
+# ---------------------------------------------------------------- speed（路程/速度/时间）
+
+_SP_V = re.compile(r"(?:时速|速度|车速|每小时)\s*(?:是|为|按|以)?\s*(\d+(?:\.\d+)?)", re.I)
+_SP_T = re.compile(r"(\d+(?:\.\d+)?)\s*(小时|钟头|分钟|秒|h\b|min)", re.I)
+_SP_D = re.compile(r"(\d+(?:\.\d+)?)\s*(公里|千米|米|km\b|m\b)(?![/a-zA-Z])", re.I)
+_SP_CTX = re.compile(r"时速|速度|每小时|跑|行驶|车速|要多久|几小时|多少公里|多少米", re.I)
+
+
+def _speed_extract(q: str, prev: float | None = None) -> dict | None:
+    if not _SP_CTX.search(q):
+        return None
+    found: dict[str, tuple[float, tuple[int, int]]] = {}
+    for pat, cat in ((_SP_V, "v"), (_SP_T, "t"), (_SP_D, "d")):
+        m = pat.search(q)
+        if m:
+            found[cat] = (float(m.group(1)), m.span(1))
+    # 同一个数字被两个类别复用时，优先保留更具体的 v/t
+    seen: dict[tuple[int, int], str] = {}
+    for cat in ("v", "t", "d"):
+        if cat in found:
+            span = found[cat][1]
+            if span in seen:
+                del found[cat]
+            else:
+                seen[span] = cat
+    if len(found) != 2:
+        return None
+    known = {k: v[0] for k, v in found.items()}
+    missing = ({"v", "t", "d"} - set(known)).pop()
+    tm = _SP_T.search(q)
+    t_factor = (1 / 60 if tm and tm.group(2) in ("分钟", "min") else
+                1 / 3600 if tm and tm.group(2) == "秒" else 1.0)
+    return {"known": known, "missing": missing, "t_factor": t_factor}
+
+
+def _speed_run(args: dict, ctx: Context) -> ToolResult:
+    k, miss, f = args["known"], args["missing"], args["t_factor"]
+    if miss == "d":
+        result_value = k.get("v", 0) * k.get("t", 0) * f
+        answer = f"时速 {fmt_num(k['v'])} km/h × {fmt_num(k['t'])} 单位时间 = {fmt_num(result_value)} 公里"
+        formula = (f"s = v × t = {fmt_num(k['v'])} × {fmt_num(k['t'])}"
+                   + (f" × {fmt_num(f)}" if f != 1 else ""))
+    elif miss == "v":
+        t = k.get("t", 0) * f
+        if t == 0:
+            return ToolResult(False, "speed", args=args)
+        result_value = k.get("d", 0) / t
+        answer = f"{fmt_num(k['d'])} 公里 ÷ {fmt_num(t)} 小时 = 时速 {fmt_num(result_value)} km/h"
+        formula = f"v = s ÷ t = {fmt_num(k['d'])} ÷ {fmt_num(t)}"
+    else:
+        v = k.get("v", 0)
+        if v == 0:
+            return ToolResult(False, "speed", args=args)
+        result_value = k.get("d", 0) / v
+        answer = f"{fmt_num(k['d'])} 公里 ÷ 时速 {fmt_num(v)} km/h = {fmt_num(result_value)} 小时"
+        formula = f"t = s ÷ v = {fmt_num(k['d'])} ÷ {fmt_num(v)}"
+    return ToolResult(ok=True, tool="speed", answer=answer,
+                      evidence=[f"可复算: {formula}"],
+                      steps=["识别已知两项", "按 s=v×t 求未知量"],
+                      confidence=0.95, args=args, value=result_value)
+
+
 # ---------------------------------------------------------------- 路由打分
 
 def _score_calc(q):
@@ -424,6 +639,18 @@ def _score_unit(q):
 def _score_date(q):
     return (3.0 if _date_extract(q) else 0.0) + (0.5 if re.search(r"星期|周几|天后|相差|还有多少天", q) else 0.0)
 
+def _score_base(q):
+    return (3.0 if _base_extract(q) else 0.0) + (0.4 if re.search(r"进制|hex|bin|oct", q, re.I) else 0.0)
+
+def _score_gcdlcm(q):
+    return 3.0 if _gcdlcm_extract(q) else 0.0
+
+def _score_stat(q):
+    return (3.0 if _stat_extract(q) else 0.0) + (0.3 if any(w in q for w in _STAT_WORDS) else 0.0)
+
+def _score_speed(q):
+    return 3.0 if _speed_extract(q) else 0.0
+
 def _score_lookup(q):
     return 1.2 if re.search(r"是什么|定义|约束|清单|版本|不能用|用什么|支持|原则", q) else 0.0
 
@@ -436,6 +663,10 @@ TOOLS: list[ToolSpec] = [
     ToolSpec("percent", "百分比、占比、涨跌幅、折扣", _score_percent, _percent_extract, _percent_run),
     ToolSpec("unit", "长度/质量/时间/数据量/温度换算", _score_unit, _unit_extract, _unit_run),
     ToolSpec("date", "星期、日期差、N天后、倒计时", _score_date, _date_extract, _date_run),
+    ToolSpec("base", "二/八/十/十六进制互转", _score_base, _base_extract, _base_run),
+    ToolSpec("gcdlcm", "最大公约数 / 最小公倍数", _score_gcdlcm, _gcdlcm_extract, _gcdlcm_run),
+    ToolSpec("stat", "数列求和/均值/中位数/极值/方差", _score_stat, _stat_extract, _stat_run),
+    ToolSpec("speed", "路程-速度-时间互求", _score_speed, _speed_extract, _speed_run),
     ToolSpec("lookup", "本地知识卡查表", _score_lookup, _lookup_extract, _lookup_run),
     ToolSpec("retrieve", "BM25 语料检索 + 抽取式作答（带出处）", _score_retrieve, _retrieve_extract, _retrieve_run),
 ]

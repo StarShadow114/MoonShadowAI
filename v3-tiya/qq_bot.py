@@ -25,6 +25,7 @@ _AI = MoonShadowAI()
 _HELP = (
     "MoonShadowAI V3 Tiya · FatFishHarness\n"
     "直接 @ 我提问即可，我会调工具解题并给出处。\n"
+    "多步题用「再/然后」连：1GB是多少MB，再除以 4\n"
     "/help 帮助 · /tools 工具 · /stats 指标 · /trace <问题> 看调用轨迹"
 )
 

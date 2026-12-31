@@ -11,6 +11,8 @@
 {"doc_id":"seed-011","kind":"passage","title":"端侧推理的定义","source":"内置知识卡#011","text":"端侧推理指模型与数据都留在用户设备上完成计算，不把请求发到云端。优点是离线可用、隐私更好、时延稳定，代价是可用算力与内存有限。"}
 {"doc_id":"seed-012","kind":"passage","title":"抽取式问答","source":"内置知识卡#012","text":"抽取式问答从已有语料中找出最相关的原文片段作为答案，而不是逐字生成新句子。它天然带出处、幻觉风险低，适合知识型问题与本地小模型场景。"}
 {"doc_id":"seed-013","kind":"table","title":"V3 Tiya 运行时约束","source":"内置知识卡#表1","text":"V3 Tiya 运行时约束：禁止 PyTorch；允许 jieba；允许爬虫库拉语料并去除 URL；索引与求解器只用 Python 标准库；答案必须可复算或带出处；不联网也能回答内置知识卡范围内的问题。"}
-{"doc_id":"seed-014","kind":"table","title":"FatFishHarness 工具清单","source":"内置知识卡#表2","text":"FatFishHarness 已注册六个工具：calc 安全表达式求值、percent 百分比与涨跌幅、unit 单位换算、date 日期与星期、lookup 本地知识卡查表、retrieve BM25 检索加抽取式作答。"}
+{"doc_id":"seed-014","kind":"table","title":"FatFishHarness 工具清单","source":"内置知识卡#表2","text":"FatFishHarness 已注册十个工具：calc 安全表达式求值、percent 百分比与涨跌幅、unit 单位换算、date 日期与星期、base 进制互转、gcdlcm 最大公约数与最小公倍数、stat 数列统计、speed 路程速度时间互求、lookup 本地知识卡查表、retrieve BM25 检索加抽取式作答。"}
+{"doc_id":"seed-017","kind":"passage","title":"多步工具链","source":"内置知识卡#017","text":"FatFishHarness 支持多步工具链：问句用再、然后、接着等词拆成多个步骤，一步一工具，上一步的数值结果作为 $prev 注入下一步。例如 1GB是多少MB，再除以4，会依次调用 unit 与 calc 并给出分步答案和最终结果。"}
+{"doc_id":"seed-018","kind":"passage","title":"检索置信阈值","source":"内置知识卡#018","text":"BM25 检索结果的最高分低于阈值时，retrieve 工具拒绝作答，避免低分无关片段被当成答案。这项约束和确定性工具的可复算公式一起，保证 V3 Tiya 不编造内容。"}
 {"doc_id":"seed-015","kind":"table","title":"QQ 群可用指令","source":"内置知识卡#表3","text":"QQ 群内艾特机器人后可用指令：/help 帮助、/tools 工具清单、/stats 运行指标、/trace 加问题查看工具调用轨迹。其余内容直接进入 FatFishHarness 求解流程。"}
 {"doc_id":"seed-016","kind":"table","title":"V3 Tiya 版本与代号","source":"内置知识卡#表4","text":"项目名称 MoonShadowAI，版本 V3，代号 Tiya，Harness 名称 FatFishHarness。定位是让手机也能用上本地的好用 AI，核心指标是解题正确率、出处覆盖率与端侧时延。"}
