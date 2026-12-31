@@ -122,6 +122,8 @@ class FatFishBench:
             "warmup_ms": stats["warmup_ms"],
             "index_cache": stats["index_cache"],
             "jieba": stats["jieba"],
+            "profile": stats["profile"],
+            "effective_profile": stats["effective_profile"],
             "results": results,
         }
 
@@ -132,7 +134,7 @@ class FatFishBench:
                 f"(正确率 {report['accuracy']:.1%}) · 幻觉率 {report['hallucination_rate']:.1%} · "
                 f"出处覆盖 {report['source_coverage']:.1%} · 链式 {report['chain_accuracy']:.1%}\n"
                 f"时延 avg {lat['avg']}ms / p95 {lat['p95']}ms · 冷启动 {report['cold_start_ms']}ms · "
-                f"峰值内存 {report['peak_kb']}KB · 索引缓存 {report['index_cache']}")
+                f"峰值内存 {report['peak_kb']}KB · 档位 {report['effective_profile']} · 索引缓存 {report['index_cache']}")
 
     @staticmethod
     def render(report: dict) -> str:
@@ -154,6 +156,7 @@ class FatFishBench:
             f"| 全量 wall time | {report['wall_ms']} ms |",
             f"| 峰值内存（tracemalloc） | {report['peak_kb']} KB |",
             f"| 索引缓存 | {report['index_cache']} |",
+            f"| 设备档位 | {report['effective_profile']}（profile={report['profile']}） |",
             f"| jieba | {report['jieba']} |",
             f"| 工具覆盖 | {len(report['tools_used'])}/{len(report['tools_registered'])}：{', '.join(report['tools_used'])} |",
             "",

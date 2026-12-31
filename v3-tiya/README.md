@@ -2,16 +2,16 @@
 
 让手机也能用上本地的好用 AI。**不接话，只解决问题。**
 
-当前迭代 `3.0.2-tiya`：可度量、可持久化。10 个确定性求解器 + 多步工具链 + 回归基准。
+当前迭代 `3.0.3-tiya`：**检索与求解真正混合** + 按设备档位选切词路径 + CI 自动回归。
 
 ## 硬约束
 
 - 禁止 PyTorch 及任何深度学习训练框架，不加载模型权重
-- 允许 jieba；缺失时自动降级为「单字 + 字符 bigram」切分
+- 允许 jieba；缺失或低配档位时降级为「单字 + bigram + 静态领域词表」
 - 允许爬虫拉语料，但 URL / 邮箱 / HTML / @前缀 / 表情码 / 控制字符必须先清洗再入库
 - 索引与求解器只用 Python 标准库，断网可跑
 - 答案必须**可复算**或**带出处**；都不满足时明确认输，不编造
-- **两条切词路径必须口径一致**：jieba 与降级路径跑同一套题库，幻觉率都应为 0
+- **两条切词路径必须口径一致**：high 与 low 跑同一套题库，正确率与幻觉率都要对齐
 
 ## 架构
 
@@ -23,82 +23,82 @@ MoonShadowAI.ask()                <- 唯一入口（moon/engine.py）
 FatFishHarness                    <- 工具编排骨架（moon/harness.py）
   split → route → extract → call → verify → $prev → retry → compose → trace
         ↓                    ↓                    ↓
-  10 个确定性求解器        BM25 倒排索引      FatFishBench
-  calc/percent/unit/date/  retrieve/lookup    题库+判分器+看板
-  base/gcdlcm/stat/speed   （可持久化缓存）
-        ↓
-  jieba 切词 + 语料清洗分块（moon/tokenizer.py / corpus.py / index.py）
+  11 个确定性工具          BM25 倒排索引      FatFishBench
+  calc/percent/unit/date/  retrieve/lookup    42 题题库+判分器+看板
+  base/gcdlcm/stat/speed/  （可持久化缓存）
+  fact ★                        ↑
+        └──── 结构化数值 ────────┘  运行时活事实（live_facts）
 ```
 
-**FatFishHarness 不是训练框架、也不是评测框架**，它是让 AI 能调用工具解决问题的那一层：
-按「再 / 然后 / 接着」把问句拆成多步，每步打分选工具、抽参数、执行、校验，
-失败时回溯到下一个候选工具，把上一步数值注入下一步的 `$prev`，合成答案并留下完整轨迹。
-`max_calls=6` 是一次提问的工具调用预算，给手机端兜底。
+**`fact` 是本轮的关键**：此前"检索"和"求解"其实是两条并行支路——检索只贴原文，
+求解器只吃问句里自带的数字，从没真正混合。现在语料/运行时事实被抽成结构化数值，
+作为 `$prev` 注入 `calc`，实现「语料 → 数值 → 计算 → 带出处的可复算答案」，
+也就是从**复述已知**走向**用已知推未知**。
 
 ## 目录
 
 | 文件 | 作用 |
 | --- | --- |
-| `moon/tokenizer.py` | jieba 切词 + 无 jieba 降级 |
+| `moon/tokenizer.py` | 三档切词：jieba / bigram+领域词表 / 档位配置 |
 | `moon/corpus.py` | 去 URL 清洗、爬虫、分块、jsonl 读写 |
-| `moon/index.py` | BM25 倒排索引 + 签名校验 + zlib 持久化 + 自适应置信下限 |
-| `moon/tools.py` | 10 个确定性工具 + 路由打分 |
+| `moon/index.py` | BM25 + 签名校验 + zlib 持久化 + 自适应置信下限 |
+| `moon/tools.py` | 11 个确定性工具 + 路由打分 + 活事实桥接 |
 | `moon/harness.py` | FatFishHarness 编排、多步链、回溯与调用轨迹 |
 | `moon/bench.py` | FatFishBench 题库、判分器、指标与 Markdown 看板 |
-| `moon/engine.py` | `ask / ask_text / reload / stats` + 冷启动预热 |
+| `moon/engine.py` | `ask / ask_text / reload / stats` + 活事实派生 + 预热 |
 | `moon/cli.py` | ask / trace / tools / stats / crawl / bench / eval |
 | `qq_bot.py` | QQBotSDK 接入（传输层，不进内核） |
-| `data/seed_corpus.jsonl` | 内置 21 条知识卡（离线可跑） |
-| `data/eval_cases.jsonl` | 34 道评测题（单步/链式/检索/拒绝） |
-| `smoke_test.py` | 一键自测，含 jieba 降级路径 |
+| `.github/workflows/v3-tiya-eval.yml` | CI：high / low 双档自动回归 |
+| `data/seed_corpus.jsonl` | 内置 23 条知识卡（离线可跑） |
+| `data/eval_cases.jsonl` | 42 道评测题（单步/链式/事实/检索/拒绝） |
+| `smoke_test.py` | 一键自测，含降级路径 |
 
 ## 快速开始
 
 ```bash
-pip install -r requirements-core.txt       # 只需 jieba，可省
-python3 smoke_test.py                      # 一键自测
-python3 -m moon.cli eval                    # 全量回归 + 指标
-python3 -m moon.cli eval --out 看板.md      # 生成 Markdown 看板
-python3 -m moon.cli trace "1GB是多少MB，再除以 4，再加 100"
+pip install -r requirements-core.txt
+python3 smoke_test.py
+python3 -m moon.cli --profile low eval      # 手机端推荐档位
+python3 -m moon.cli eval --out 看板.md
+python3 -m moon.cli trace "已注册工具数，再乘以 3"
 python3 -m moon.cli tools
 python3 -m moon.cli stats
 ```
 
-Python 里直接用：
-
 ```python
 from moon import MoonShadowAI
-ai = MoonShadowAI(["data/crawled.jsonl"])   # 可选外部语料；索引缓存默认开启
+ai = MoonShadowAI(profile="low")     # auto / low / high
 out = ai.ask("120 的 15% 是多少")
-# out: answer / tools / sources / verified / confidence
-#      chain / steps / trace / trace_text / latency_ms
+# answer / tools / sources / verified / confidence
+# chain / steps / trace / trace_text / latency_ms
 ```
 
-`--no-index` 可关闭索引缓存走纯内存模式。
+`--no-index` 关闭索引缓存走纯内存模式。
 
-## 十个工具
+## 11 个工具
 
 | 工具 | 能力 |
 | --- | --- |
-| `calc` | AST 白名单安全求值（+ - * / % ** 括号），拒绝代码注入；支持承接 `$prev` 的中文动词 |
-| `percent` | 求百分比、占比、涨跌幅、打折 |
+| `calc` | AST 白名单安全求值；支持承接 `$prev` 的中文动词 |
+| `percent` | 百分比、占比、涨跌幅、打折 |
 | `unit` | 长度 / 质量 / 时间 / 数据量 / 温度换算 |
 | `date` | 星期、日期差、N 天后、倒计时 |
-| `base` | 二/八/十/十六进制互转，十进制中转 |
+| `base` | 二/八/十/十六进制互转 |
 | `gcdlcm` | 最大公约数 / 最小公倍数 |
-| `stat` | 数列求和 / 均值 / 中位数 / 极值 / 方差 |
+| `stat` | 求和 / 均值 / 中位数 / 极值 / 方差 |
 | `speed` | 路程-速度-时间互求（s = v × t） |
+| `fact` | 抽取语料 facts 与运行时活事实的结构化数值（检索→求解的桥） |
 | `lookup` | 本地知识卡查表（关键词加权 + 切词交集） |
-| `retrieve` | BM25 召回 + 原文抽取式作答，附 doc_id、分数、命中词、来源 |
+| `retrieve` | BM25 抽取式作答，附 doc_id、分数、命中词、来源 |
 
-**检索置信下限随词表规模自适应**（`max(3.0, 3.0 × vocab / 400)`），并要求命中词里有非单字项；
-低于下限或全是单字命中就拒绝作答。这一步很关键：bigram 降级路径下，任何中文句子都能靠单字撞出高分，
-固定阈值会让幻觉率飙到 66.7%。查表同样排除单字 token 并用关键词子串匹配加权，保证两条路径口径一致。
+**活事实不会漂移**：`已注册工具数 / 内置知识卡数 / 检索置信下限 / 工具调用预算 / 词表规模`
+由 engine 从实际索引与工具表派生，不写死在语料里。踩过的坑：知识卡里写"已注册十个工具"，
+加完 `fact` 就变成十一个，静态事实立刻失真；现在只有稳定的语料事实（如主版本号）才允许写死。
+
+**检索置信下限随词表规模自适应**（`max(3.0, 3.0 × vocab / 400)`）且要求命中词含非单字项，
+否则 bigram 路径靠单字撞分会把幻觉率推到 66.7%。查表同样排除单字并做关键词加权。
 
 ## 多步工具链
-
-问句里用「再 / 然后 / 接着 / 随后 / 最后 / 之后」连接，Harness 拆成一步一工具，
-上一步的 `value` 注入下一步的 `$prev`：
 
 ```
 $ 1GB是多少MB，再除以 4，再加 100
@@ -107,68 +107,80 @@ $ 1GB是多少MB，再除以 4，再加 100
 3. (256) + 100 = 356
 → 最终结果 356
 [工具] unit→calc→calc · [可复算] · [3步]
+
+$ 已注册工具数，再乘以 3
+1. 已注册工具数 = 11
+2. (11) * 3 = 33
+→ 最终结果 33
+[工具] fact→calc · [可复算] · [2步] · [来源] [运行时指标] FatFishHarness 运行时派生
 ```
 
-支持的链式动作：`加 / 减 / 乘 / 乘以 / 除以 / 平方 / 取余` + 数值，
-以及「再转成二进制」这类只给目标进制、数值承接上一步的写法。
-某步抽参失败或校验不过会回溯到下一个候选工具，`trace` 里能看到 `skip` / `retry` / `chain`。
+链式动作：`加 / 减 / 乘 / 乘以 / 除以 / 平方 / 取余` + 数值，或「再转成二进制」。
+抽参失败或校验不过会回溯到下一个候选工具，轨迹里能看到 `skip` / `retry` / `chain`。
 
-## 索引持久化与冷启动
+## 设备档位与冷启动（本轮实测）
 
-- `BM25Index.save/load`：zlib 压缩 JSON，不用 pickle；语料签名（内容 + 切词实现）一致才命中缓存
-- 语料一变自动重建；原子替换写文件，避免读到半截缓存
-- 引擎在**构造阶段**显式预热分词词典：缓存命中时不走建索引，若不预热，
-  jieba 词典懒加载会把约 575ms 的成本偷偷推给第一次提问
-- `stats()` 暴露 `index_cache` / `cold_start_ms` / `warmup_ms` / `confidence_floor`
+| 档位 | 切词 | 命中缓存新进程冷启动 | 其中词典预热 | 题库 |
+| --- | --- | --- | --- | --- |
+| `high` | jieba 全量词典 | **590.5 ms** | 571.1 ms（97%） | 42/42 |
+| `low` | bigram + 静态领域词表 | **26.8 ms** | 0.02 ms | 42/42 |
 
-## FatFishBench
+无缓存新进程：`high` 611 ms / `low` **6.6 ms**。两者正确率、幻觉率、出处覆盖完全一致。
 
-题库 `data/eval_cases.jsonl` 共 34 题，判分方式 `contains` / `must_refuse` / `tool_sequence`。
-指标：解题正确率、出处覆盖率、幻觉率（应认输却作答）、多步链正确率、工具覆盖、
-单次时延 avg/p50/p95/max、冷启动、全量 wall time、峰值内存（tracemalloc）。
+**结论修正**：上轮判断"瓶颈在词典"是对的，但索引持久化只把 high 档从 843ms 降到 590ms，
+剩下的 571ms 词典加载**无法靠缓存消除**——持久化只是缓解，换切词路径才是端侧解法。
+领域词表让 low 档保住 `MoonShadowAI` / `FatFishHarness` / `qq-botpy` 等专名的整体匹配能力，
+这是 low 档能与 high 档同分的关键，代价只是一份静态字符串集合。
 
-QQ 群里发 `/bench` 直接看摘要，`/trace <问题>` 看单题调用轨迹。
+缓存签名现在纳入切词档位指纹，换档位自动重建索引，不会读到错配的缓存。
+
+## FatFishBench 与自动回归
+
+42 题，判分方式 `contains` / `must_refuse` / `tool_sequence`。
+指标：解题正确率、出处覆盖率、幻觉率、多步链正确率、工具覆盖、时延分位数、
+冷启动、峰值内存、设备档位。
+
+- CI：`.github/workflows/v3-tiya-eval.yml` 在 push / PR / 手动触发时跑 `high` + `low` 双档矩阵，
+  任一档不过就红灯，看板作为 artifact 上传
+- 群里 `/bench` 看摘要、`/facts` 看活事实、`/trace <问题>` 看单题轨迹
 
 ## 语料流水线
 
 ```bash
 pip install -r requirements-extra.txt
 python3 -m moon.cli crawl https://example.com/a https://example.com/b
-# → data/crawled.jsonl（已去 URL / HTML / 表情码，按句分块 + overlap）
-python3 -m moon.cli --corpus data/crawled.jsonl ask "写点什么进去就问什么"
+python3 -m moon.cli --corpus data/crawled.jsonl ask "..."
 ```
 
-`source` 字段里的 URL 只作出处元数据，**正文里不会残留 URL**。
+`source` 字段里的 URL 只作出处元数据，正文里不会残留 URL。
 
 ## 接入 QQBotSDK
 
-官方 Python SDK 包名 `qq-botpy`、导入名 `botpy`；API v2 可换 `qq-botpy-v2`（接口兼容，本文件不用改）。[官方接入指南](https://bot.q.qq.com/wiki/develop/pythonsdk/)
+官方 Python SDK 包名 `qq-botpy`、导入名 `botpy`；API v2 可换 `qq-botpy-v2`。[接入指南](https://bot.q.qq.com/wiki/develop/pythonsdk/)
 
 ```bash
 pip install -r requirements-extra.txt
 QQBOT_APP_ID=你的AppID QQBOT_APP_SECRET=你的AppSecret python3 qq_bot.py
 ```
 
-- `botpy.Intents(public_messages=True)` 订阅群聊 / 单聊公域消息事件
-- `on_group_at_message_create` 接群内 @ 消息，`message.reply(content=...)` 被动回复
-- 另兼容 `on_c2c_message_create`（单聊）与 `on_at_message_create`（频道）
-- 鉴权用 AppID + AppSecret；开放平台需额外勾选**群聊场景**并等审核，默认只有频道权限
-- 群内指令：`/help`、`/tools`、`/stats`、`/bench`、`/trace <问题>`
+`Intents(public_messages=True)` 订阅群聊/单聊事件，`on_group_at_message_create` 接 @ 消息，
+`message.reply` 被动回复；开放平台需额外勾选**群聊场景**并等审核。
+群内指令：`/help`、`/tools`、`/stats`、`/facts`、`/bench`、`/trace <问题>`。
 
-## 实测（当前状态）
+## 实测汇总
 
-| 路径 | 回归 | 幻觉率 | 出处覆盖 | 冷启动 | 题目期峰值内存 |
+| 路径 | 回归 | 幻觉率 | 出处覆盖 | 链式 | 题目期峰值内存 |
 | --- | --- | --- | --- | --- | --- |
-| jieba | 34/34 | 0% | 100% | ~0.8s（含词典预热 ~0.58s） | ~161 KB |
-| 无 jieba（bigram 降级） | 34/34 | 0% | 100% | ~0.2s | ~161 KB |
+| high (jieba) | 42/42 | 0% | 100% | 100% | ~163 KB |
+| low (bigram) | 42/42 | 0% | 100% | 100% | ~162 KB |
 
-`smoke_test.py` 25/25，jieba 关闭降级 `bench` 10/10；单次提问 p50 约 0.55ms / p95 约 6.5ms。
+`smoke_test.py` 28/28；`bench` 双档 12/12；单次提问 p50 约 0.5ms、p95 约 4.6ms；工具覆盖 11/11。
 
-**真正的端侧瓶颈不在 BM25，而在 jieba 词典懒加载**：它占了冷启动的七成。
-降级路径冷启动快 4 倍且题库表现一致，说明「词典裁剪 / 按设备选切词路径」比继续优化索引更划算。
+## 明确不做 / 下一步思考
 
-## 明确不做 / 下一步
+不做生成式接话，不做 PyTorch 训练；求解器靠规则与查表，覆盖不到就认输。
 
-- 不做生成式接话，不做 PyTorch 训练；求解器靠规则与查表，覆盖不到的题型会认输
-- 下一步建议：① 按设备内存选切词路径并裁剪 jieba 词典 ② 条件分支与多步回溯求解
-  ③ 群内评测题库的自动回归 ④ Android 端打包与真实设备内存/时延实测
+下一层的瓶颈已经不是速度或幻觉，而是**推理结构**：链是线性的，不能做条件分支、
+假设检验与方案比较（"如果…就…""哪个更划算"）。再往外一层是**事实的类型**——现在只有数值，
+若把爬虫拉来的语料编译成结构化约束与求解规则，就能在不引入 PyTorch 的前提下扩大覆盖面，
+算是"学习"的轻量替身。这两步做完，才轮到 Android 真机内存与耗电实测。

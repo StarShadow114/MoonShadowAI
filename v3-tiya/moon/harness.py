@@ -80,6 +80,9 @@ class FatFishHarness:
         if prev is not None:
             # 能消费 $prev 的工具优先：calc 接中文动词、base 接目标进制
             names = ["calc", "base"] + [n for n in names if n not in ("calc", "base")]
+        else:
+            # 链首若带"多少/几个"等问法，先试 fact：语料数值可以喂给后面每一步
+            names = ["fact"] + [n for n in names if n != "fact"]
         return names
 
     # ---------------- 校验
@@ -111,6 +114,8 @@ class FatFishHarness:
             if self.show_meta:
                 body += (f"\n[工具] {'→'.join(r.tool for r in ok)}"
                          f" · [可复算] · [{len(ok)}步]")
+                if sources:
+                    body += f" · [来源] {sources[0].replace('来源: ', '')[:60]}"
             return body, sources, ok[-1].confidence
 
         ok.sort(key=lambda r: (r.tool in _DETERMINISTIC, r.confidence), reverse=True)

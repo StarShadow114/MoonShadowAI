@@ -9,6 +9,7 @@ from .corpus import clean_text, load_corpus
 from .harness import FatFishHarness
 from .index import BM25Index
 from .tools import TOOLS, Context, list_tools
+from . import tokenizer as _tk
 from .tokenizer import cut, has_jieba
 
 DEFAULT_INDEX_PATH = "data/moon.idx"
@@ -19,10 +20,14 @@ class MoonShadowAI:
 
     index_path: 索引缓存路径。语料签名一致时直接读回，避免手机端冷启动重建。
     传 None 可关闭缓存（纯内存模式）。
+    profile: 设备档位 auto/low/high，见 moon/tokenizer.py。
     """
 
     def __init__(self, corpus_paths: Iterable[str] = (), show_meta: bool = True,
-                 index_path: str | None = DEFAULT_INDEX_PATH):
+                 index_path: str | None = DEFAULT_INDEX_PATH,
+                 profile: str | None = None):
+        if profile and profile != _tk.PROFILE:
+            _tk.configure(profile)
         self.corpus_paths = list(corpus_paths)
         self.index_path = index_path
         self.harness = FatFishHarness(show_meta=show_meta)
@@ -32,6 +37,17 @@ class MoonShadowAI:
         t0 = time.perf_counter()
         self._build()
         self.build_ms = round((time.perf_counter() - t0) * 1000, 2)
+
+    def _live_facts(self) -> dict[str, float]:
+        """从实际索引/工具表派生的活事实，写进语料会漂移，这里永不漂移。"""
+        s = self.index.stats()
+        return {
+            "已注册工具数": float(len(TOOLS)),
+            "内置知识卡数": float(len(self.docs)),
+            "检索置信下限": float(s["confidence_floor"]),
+            "工具调用预算": float(self.harness.max_calls),
+            "词表规模": float(s["vocab"]),
+        }
 
     def _build(self) -> None:
         self.docs = load_corpus(*self.corpus_paths)
@@ -52,7 +68,7 @@ class MoonShadowAI:
         else:
             self.index = BM25Index(self.docs)
             self.cache_state = "off"
-        self.ctx = Context(self.index, self.docs)
+        self.ctx = Context(self.index, self.docs, self._live_facts())
 
     def reload(self, *extra_paths: str) -> int:
         self.corpus_paths.extend(extra_paths)
@@ -79,11 +95,14 @@ class MoonShadowAI:
         idx = self.index.stats()
         idx.update({
             "jieba": has_jieba(),
+            "profile": _tk.PROFILE,
+            "effective_profile": _tk.EFFECTIVE_PROFILE,
             "tools": [t.name for t in TOOLS],
             "harness_max_calls": self.harness.max_calls,
             "index_cache": self.cache_state,
             "index_signature": self.index.signature,
             "cold_start_ms": self.build_ms,
             "warmup_ms": self.warmup_ms,
+            "live_facts": self.ctx.live_facts,
         })
         return idx

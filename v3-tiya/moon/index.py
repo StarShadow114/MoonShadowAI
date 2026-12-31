@@ -14,7 +14,7 @@ from collections import Counter, defaultdict
 from pathlib import Path
 from typing import Iterable
 
-from .tokenizer import cut, has_jieba
+from .tokenizer import cut, identity
 
 _CACHE_VERSION = 1
 
@@ -22,7 +22,7 @@ _CACHE_VERSION = 1
 def corpus_signature(docs: Iterable[dict]) -> str:
     """语料内容 + 切词实现的指纹；任一变化都让缓存失效。"""
     h = hashlib.sha256()
-    h.update(f"v{_CACHE_VERSION}|jieba={has_jieba()}|".encode())
+    h.update(f"v{_CACHE_VERSION}|{identity()}|".encode())
     for doc in docs:
         h.update((str(doc.get("doc_id", "")) + "\0" +
                   str(doc.get("title", "")) + "\0" +

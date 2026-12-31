@@ -37,6 +37,19 @@ class ToolResult:
 class Context:
     index: BM25Index
     docs: list[dict]
+    live_facts: dict[str, float] = field(default_factory=dict)
+
+    def facts(self) -> list[tuple[str, float, dict]]:
+        """合并语料事实与运行时活事实。活事实来自实际索引/工具表，永不漂移且优先。"""
+        out: list[tuple[str, float, dict]] = []
+        for doc in self.docs:
+            for key, value in (doc.get("facts") or {}).items():
+                if isinstance(value, (int, float)) and not isinstance(value, bool):
+                    out.append((key, float(value), doc))
+        live_doc = {"title": "运行时指标", "source": "FatFishHarness 运行时派生",
+                    "doc_id": "live-runtime"}
+        out.extend((k, float(v), live_doc) for k, v in self.live_facts.items())
+        return out
 
 
 @dataclass
@@ -638,6 +651,56 @@ def _speed_run(args: dict, ctx: Context) -> ToolResult:
                       confidence=0.95, args=args, value=result_value)
 
 
+# ---------------------------------------------------------------- fact（语料事实 → 求解器）
+
+_FACT_WORDS = ("多少", "几个", "几道", "几条", "数量", "数值", "总计", "共")
+# 事实名集中登记：engine 的活事实与语料 facts 都从这里派生，避免两处漂移
+FACT_KEYS = (
+    "已注册工具数", "内置知识卡数", "检索置信下限", "工具调用预算", "词表规模",
+    "主版本号", "求解器禁用框架数",
+)
+
+
+def _fact_extract(q: str, prev: float | None = None) -> dict | None:
+    # 命中事实名（链首片段靠这条）、或带事实问法词，才允许调用；
+    # 其余问句不抢路由，交给求解器/检索。
+    if any(k in q for k in FACT_KEYS) or any(w in q for w in _FACT_WORDS):
+        return {"query": q.lower()}
+    return None
+
+
+def _fact_run(args: dict, ctx: Context) -> ToolResult:
+    q = args["query"]
+    best: tuple[str, float, dict, int] | None = None
+    for key, value, doc in ctx.facts():
+        score = 0
+        if key.lower() in q:
+            score = 100 + len(key)          # 事实名完整出现，最强信号
+        else:
+            # 关键词/标题的子串命中兜底，要求至少 2 字
+            for kw in doc.get("keywords", []):
+                if len(kw) >= 2 and kw.lower() in q:
+                    score = max(score, 20 + len(kw))
+            title = str(doc.get("title", "")).lower()
+            if len(title) >= 2 and title in q:
+                score = max(score, 30 + len(title))
+        if score and (best is None or score > best[3]):
+            best = (key, value, doc, score)
+    if best is None:
+        return ToolResult(False, "fact", args=args, steps=["扫描语料事实与活事实", "无明确命中"])
+    key, value, doc, _ = best
+    answer = f"{key} = {fmt_num(value)}"
+    evidence = [
+        f"来源: [{doc.get('title', '语料')}] {doc.get('source', '未知来源')}",
+        f"事实字段: {key} = {fmt_num(value)} · doc_id={doc.get('doc_id', '-')}",
+    ]
+    return ToolResult(
+        ok=True, tool="fact", answer=answer, evidence=evidence,
+        steps=["扫描语料 facts 与运行时活事实", "按事实名/关键词最长命中打分", "抽出结构化数值"],
+        confidence=0.94, args=args, value=value,
+    )
+
+
 # ---------------------------------------------------------------- 路由打分
 
 def _score_calc(q):
@@ -664,6 +727,9 @@ def _score_stat(q):
 def _score_speed(q):
     return 3.0 if _speed_extract(q) else 0.0
 
+def _score_fact(q):
+    return 3.0 if _fact_extract(q) else 0.0
+
 def _score_lookup(q):
     return 1.2 if re.search(r"是什么|定义|约束|清单|版本|不能用|用什么|支持|原则", q) else 0.0
 
@@ -680,6 +746,7 @@ TOOLS: list[ToolSpec] = [
     ToolSpec("gcdlcm", "最大公约数 / 最小公倍数", _score_gcdlcm, _gcdlcm_extract, _gcdlcm_run),
     ToolSpec("stat", "数列求和/均值/中位数/极值/方差", _score_stat, _stat_extract, _stat_run),
     ToolSpec("speed", "路程-速度-时间互求", _score_speed, _speed_extract, _speed_run),
+    ToolSpec("fact", "抽取语料/运行时结构化数值（检索→求解的桥）", _score_fact, _fact_extract, _fact_run),
     ToolSpec("lookup", "本地知识卡查表", _score_lookup, _lookup_extract, _lookup_run),
     ToolSpec("retrieve", "BM25 语料检索 + 抽取式作答（带出处）", _score_retrieve, _retrieve_extract, _retrieve_run),
 ]

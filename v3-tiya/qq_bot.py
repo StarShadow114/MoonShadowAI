@@ -26,7 +26,7 @@ _HELP = (
     "MoonShadowAI V3 Tiya · FatFishHarness\n"
     "直接 @ 我提问即可，我会调工具解题并给出处。\n"
     "多步题用「再/然后」连：1GB是多少MB，再除以 4\n"
-    "/help 帮助 · /tools 工具 · /stats 指标 · /bench 回归看板 · /trace <问题> 看调用轨迹"
+    "/help 帮助 · /tools 工具 · /stats 指标 · /facts 活事实 · /bench 回归看板 · /trace <问题> 看调用轨迹"
 )
 
 
@@ -60,6 +60,12 @@ class TiyaClient(botpy.Client):
                 reply = "已注册工具：\n" + "\n".join(_AI.tools())
             elif cmd == "/stats":
                 reply = "运行指标：" + str(_AI.stats())
+            elif cmd == "/facts":
+                facts = _AI.ctx.live_facts
+                st = _AI.stats()
+                reply = ("运行时活事实（由索引/工具表派生，不写死）：\n"
+                         + "\n".join(f"  {k} = {v}" for k, v in facts.items())
+                         + f"\n档位 {st['effective_profile']} · 缓存 {st['index_cache']}")
             elif cmd == "/bench":
                 from moon.bench import FatFishBench
                 report = FatFishBench(_AI).run()

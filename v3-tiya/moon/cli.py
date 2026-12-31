@@ -21,6 +21,8 @@ BENCH = [
     ("12 和 18 的最小公倍数是多少", "36"),
     ("1GB是多少MB，再除以 4", "256"),
     ("1GB是多少MB，再除以 4，再加 100", "356"),
+    ("已注册工具数，再乘以 3", "33"),
+    ("主版本号，再乘以 10", "30"),
 ]
 
 
@@ -29,6 +31,8 @@ def main(argv=None) -> int:
     p.add_argument("--corpus", default="", help="额外语料 jsonl 路径（可逗号分隔）")
     p.add_argument("--index", default=DEFAULT_INDEX_PATH, help="索引缓存路径")
     p.add_argument("--no-index", action="store_true", help="关闭索引缓存（纯内存）")
+    p.add_argument("--profile", choices=["auto", "low", "high"], default=None,
+                   help="设备档位：low 不加载 jieba 词典（手机端推荐）")
     sub = p.add_subparsers(dest="cmd", required=True)
 
     a = sub.add_parser("ask", help="提问")
@@ -61,7 +65,8 @@ def main(argv=None) -> int:
         return 0
 
     extra = list(args.corpus) + ([args.out] if getattr(args, "cmd", "") == "crawl" else [])
-    ai = MoonShadowAI(extra, index_path=None if args.no_index else args.index)
+    ai = MoonShadowAI(extra, index_path=None if args.no_index else args.index,
+                      profile=args.profile)
 
     if args.cmd == "tools":
         print("\n".join(ai.tools()))
