@@ -1,0 +1,9440 @@
+{
+  "version": 1,
+  "tokenizer": "jieba=False;profile=low;terms=327b82ac269a",
+  "corpus_signature": "8eccd52f3ab833a23e32b830",
+  "corpus_docs": 24,
+  "facts": [
+    {
+      "key": "主版本号",
+      "value": 3.0,
+      "source": "内置知识卡#表4",
+      "doc_id": "seed-016",
+      "title": "V3 Tiya 版本与代号",
+      "evidence": "项目名称 MoonShadowAI，版本 V3，代号 Tiya，Harness 名称 FatFishHarness。定位",
+      "origin": "corpus"
+    },
+    {
+      "key": "内置知识卡数",
+      "value": 24.0,
+      "source": "FatFishHarness 运行时派生",
+      "doc_id": "live-runtime",
+      "title": "运行时指标",
+      "evidence": "内置知识卡数 = 24.0（由实际索引与工具表派生）",
+      "origin": "runtime"
+    },
+    {
+      "key": "工具调用预算",
+      "value": 6.0,
+      "source": "FatFishHarness 运行时派生",
+      "doc_id": "live-runtime",
+      "title": "运行时指标",
+      "evidence": "工具调用预算 = 6.0（由实际索引与工具表派生）",
+      "origin": "runtime"
+    },
+    {
+      "key": "已注册工具数",
+      "value": 11.0,
+      "source": "FatFishHarness 运行时派生",
+      "doc_id": "live-runtime",
+      "title": "运行时指标",
+      "evidence": "已注册工具数 = 11.0（由实际索引与工具表派生）",
+      "origin": "runtime"
+    },
+    {
+      "key": "检索置信下限",
+      "value": 10.57,
+      "source": "FatFishHarness 运行时派生",
+      "doc_id": "live-runtime",
+      "title": "运行时指标",
+      "evidence": "检索置信下限 = 10.57（由实际索引与工具表派生）",
+      "origin": "runtime"
+    },
+    {
+      "key": "求解器禁用框架数",
+      "value": 1.0,
+      "source": "内置知识卡#表1",
+      "doc_id": "seed-013",
+      "title": "V3 Tiya 运行时约束",
+      "evidence": "V3 Tiya 运行时约束：禁止 PyTorch；允许 jieba；允许爬虫库拉语料并去除 URL；索引与求解器只用 P",
+      "origin": "corpus"
+    },
+    {
+      "key": "词表规模",
+      "value": 1410.0,
+      "source": "FatFishHarness 运行时派生",
+      "doc_id": "live-runtime",
+      "title": "运行时指标",
+      "evidence": "词表规模 = 1410.0（由实际索引与工具表派生）",
+      "origin": "runtime"
+    }
+  ],
+  "candidates": [
+    {
+      "key": "题库数",
+      "value": 42.0,
+      "unit": "道",
+      "phrase": "题库共 42 道",
+      "source": "内置知识卡#024",
+      "doc_id": "seed-024",
+      "evidence": "FatFishBench 的评测题库共 42 道，覆盖单步求解、多步链、事实混合与拒绝作答题。编译任务会从这类数值断言里",
+      "origin": "mined"
+    }
+  ],
+  "rules": [
+    {
+      "term": "工具",
+      "df": 10,
+      "docs": [
+        "seed-001",
+        "seed-003",
+        "seed-008",
+        "seed-014",
+        "seed-015",
+        "seed-017",
+        "seed-018",
+        "seed-022",
+        "seed-023",
+        "seed-024"
+      ],
+      "kind": "term_posting",
+      "discriminative": true
+    },
+    {
+      "term": "tiya",
+      "df": 9,
+      "docs": [
+        "seed-001",
+        "seed-002",
+        "seed-004",
+        "seed-006",
+        "seed-008",
+        "seed-013",
+        "seed-016",
+        "seed-018",
+        "seed-022"
+      ],
+      "kind": "term_posting",
+      "discriminative": true
+    },
+    {
+      "term": "检索",
+      "df": 9,
+      "docs": [
+        "seed-001",
+        "seed-004",
+        "seed-005",
+        "seed-008",
+        "seed-014",
+        "seed-018",
+        "seed-021",
+        "seed-022",
+        "seed-023"
+      ],
+      "kind": "term_posting",
+      "discriminative": true
+    },
+    {
+      "term": "v3",
+      "df": 9,
+      "docs": [
+        "seed-001",
+        "seed-002",
+        "seed-004",
+        "seed-006",
+        "seed-008",
+        "seed-013",
+        "seed-016",
+        "seed-018",
+        "seed-022"
+      ],
+      "kind": "term_posting",
+      "discriminative": true
+    },
+    {
+      "term": "索引",
+      "df": 9,
+      "docs": [
+        "seed-002",
+        "seed-004",
+        "seed-005",
+        "seed-006",
+        "seed-007",
+        "seed-013",
+        "seed-019",
+        "seed-022",
+        "seed-024"
+      ],
+      "kind": "term_posting",
+      "discriminative": true
+    },
+    {
+      "term": "fatfishharness",
+      "df": 8,
+      "docs": [
+        "seed-003",
+        "seed-014",
+        "seed-015",
+        "seed-016",
+        "seed-017",
+        "seed-020",
+        "seed-022",
+        "seed-023"
+      ],
+      "kind": "term_posting",
+      "discriminative": true
+    },
+    {
+      "term": "答案",
+      "df": 8,
+      "docs": [
+        "seed-003",
+        "seed-004",
+        "seed-008",
+        "seed-012",
+        "seed-013",
+        "seed-017",
+        "seed-018",
+        "seed-023"
+      ],
+      "kind": "term_posting",
+      "discriminative": true
+    },
+    {
+      "term": "语料",
+      "df": 8,
+      "docs": [
+        "seed-004",
+        "seed-007",
+        "seed-008",
+        "seed-012",
+        "seed-013",
+        "seed-019",
+        "seed-022",
+        "seed-023"
+      ],
+      "kind": "term_posting",
+      "discriminative": true
+    },
+    {
+      "term": "求解",
+      "df": 7,
+      "docs": [
+        "seed-001",
+        "seed-002",
+        "seed-004",
+        "seed-013",
+        "seed-015",
+        "seed-023",
+        "seed-024"
+      ],
+      "kind": "term_posting",
+      "discriminative": true
+    },
+    {
+      "term": "bm25",
+      "df": 7,
+      "docs": [
+        "seed-001",
+        "seed-004",
+        "seed-006",
+        "seed-008",
+        "seed-014",
+        "seed-018",
+        "seed-019"
+      ],
+      "kind": "term_posting",
+      "discriminative": true
+    },
+    {
+      "term": "问题",
+      "df": 6,
+      "docs": [
+        "seed-001",
+        "seed-003",
+        "seed-004",
+        "seed-012",
+        "seed-013",
+        "seed-015"
+      ],
+      "kind": "term_posting",
+      "discriminative": true
+    },
+    {
+      "term": "运行",
+      "df": 6,
+      "docs": [
+        "seed-001",
+        "seed-013",
+        "seed-014",
+        "seed-015",
+        "seed-022",
+        "seed-024"
+      ],
+      "kind": "term_posting",
+      "discriminative": true
+    },
+    {
+      "term": "知识",
+      "df": 6,
+      "docs": [
+        "seed-012",
+        "seed-013",
+        "seed-014",
+        "seed-021",
+        "seed-022",
+        "seed-023"
+      ],
+      "kind": "term_posting",
+      "discriminative": true
+    },
+    {
+      "term": "jieba",
+      "df": 5,
+      "docs": [
+        "seed-001",
+        "seed-002",
+        "seed-004",
+        "seed-005",
+        "seed-013"
+      ],
+      "kind": "term_posting",
+      "discriminative": true
+    },
+    {
+      "term": "本地",
+      "df": 5,
+      "docs": [
+        "seed-001",
+        "seed-002",
+        "seed-012",
+        "seed-014",
+        "seed-016"
+      ],
+      "kind": "term_posting",
+      "discriminative": true
+    },
+    {
+      "term": "复算",
+      "df": 5,
+      "docs": [
+        "seed-004",
+        "seed-008",
+        "seed-013",
+        "seed-018",
+        "seed-023"
+      ],
+      "kind": "term_posting",
+      "discriminative": true
+    },
+    {
+      "term": "带出",
+      "df": 5,
+      "docs": [
+        "seed-004",
+        "seed-008",
+        "seed-012",
+        "seed-013",
+        "seed-023"
+      ],
+      "kind": "term_posting",
+      "discriminative": true
+    },
+    {
+      "term": "数值",
+      "df": 5,
+      "docs": [
+        "seed-004",
+        "seed-014",
+        "seed-017",
+        "seed-023",
+        "seed-024"
+      ],
+      "kind": "term_posting",
+      "discriminative": true
+    },
+    {
+      "term": "可复",
+      "df": 5,
+      "docs": [
+        "seed-004",
+        "seed-008",
+        "seed-013",
+        "seed-018",
+        "seed-023"
+      ],
+      "kind": "term_posting",
+      "discriminative": true
+    },
+    {
+      "term": "出处",
+      "df": 5,
+      "docs": [
+        "seed-004",
+        "seed-008",
+        "seed-012",
+        "seed-013",
+        "seed-023"
+      ],
+      "kind": "term_posting",
+      "discriminative": true
+    },
+    {
+      "term": "识卡",
+      "df": 5,
+      "docs": [
+        "seed-013",
+        "seed-014",
+        "seed-021",
+        "seed-022",
+        "seed-023"
+      ],
+      "kind": "term_posting",
+      "discriminative": true
+    },
+    {
+      "term": "手机",
+      "df": 4,
+      "docs": [
+        "seed-001",
+        "seed-002",
+        "seed-005",
+        "seed-016"
+      ],
+      "kind": "term_posting",
+      "discriminative": true
+    },
+    {
+      "term": "定性",
+      "df": 4,
+      "docs": [
+        "seed-001",
+        "seed-004",
+        "seed-008",
+        "seed-018"
+      ],
+      "kind": "term_posting",
+      "discriminative": true
+    },
+    {
+      "term": "确定",
+      "df": 4,
+      "docs": [
+        "seed-001",
+        "seed-004",
+        "seed-008",
+        "seed-018"
+      ],
+      "kind": "term_posting",
+      "discriminative": true
+    },
+    {
+      "term": "引与",
+      "df": 4,
+      "docs": [
+        "seed-002",
+        "seed-005",
+        "seed-013",
+        "seed-022"
+      ],
+      "kind": "term_posting",
+      "discriminative": true
+    },
+    {
+      "term": "解器",
+      "df": 4,
+      "docs": [
+        "seed-002",
+        "seed-004",
+        "seed-013",
+        "seed-023"
+      ],
+      "kind": "term_posting",
+      "discriminative": true
+    },
+    {
+      "term": "调用",
+      "df": 4,
+      "docs": [
+        "seed-003",
+        "seed-015",
+        "seed-017",
+        "seed-022"
+      ],
+      "kind": "term_posting",
+      "discriminative": true
+    },
+    {
+      "term": "字符",
+      "df": 4,
+      "docs": [
+        "seed-004",
+        "seed-005",
+        "seed-007",
+        "seed-021"
+      ],
+      "kind": "term_posting",
+      "discriminative": true
+    },
+    {
+      "term": "qq",
+      "df": 4,
+      "docs": [
+        "seed-007",
+        "seed-009",
+        "seed-010",
+        "seed-015"
+      ],
+      "kind": "term_posting",
+      "discriminative": true
+    },
+    {
+      "term": "行时",
+      "df": 4,
+      "docs": [
+        "seed-013",
+        "seed-014",
+        "seed-022",
+        "seed-024"
+      ],
+      "kind": "term_posting",
+      "discriminative": true
+    },
+    {
+      "term": "使用",
+      "df": 3,
+      "docs": [
+        "seed-001",
+        "seed-005",
+        "seed-010"
+      ],
+      "kind": "term_posting",
+      "discriminative": true
+    },
+    {
+      "term": "切词",
+      "df": 3,
+      "docs": [
+        "seed-001",
+        "seed-004",
+        "seed-021"
+      ],
+      "kind": "term_posting",
+      "discriminative": true
+    },
+    {
+      "term": "pytorch",
+      "df": 3,
+      "docs": [
+        "seed-001",
+        "seed-002",
+        "seed-013"
+      ],
+      "kind": "term_posting",
+      "discriminative": true
+    },
+    {
+      "term": "也能",
+      "df": 3,
+      "docs": [
+        "seed-001",
+        "seed-013",
+        "seed-016"
+      ],
+      "kind": "term_posting",
+      "discriminative": true
+    },
+    {
+      "term": "性工",
+      "df": 3,
+      "docs": [
+        "seed-001",
+        "seed-008",
+        "seed-018"
+      ],
+      "kind": "term_posting",
+      "discriminative": true
+    },
+    {
+      "term": "模型",
+      "df": 3,
+      "docs": [
+        "seed-001",
+        "seed-011",
+        "seed-012"
+      ],
+      "kind": "term_posting",
+      "discriminative": true
+    },
+    {
+      "term": "回答",
+      "df": 3,
+      "docs": [
+        "seed-001",
+        "seed-008",
+        "seed-013"
+      ],
+      "kind": "term_posting",
+      "discriminative": true
+    },
+    {
+      "term": "ai",
+      "df": 3,
+      "docs": [
+        "seed-001",
+        "seed-003",
+        "seed-016"
+      ],
+      "kind": "term_posting",
+      "discriminative": true
+    },
+    {
+      "term": "moonshadowai",
+      "df": 3,
+      "docs": [
+        "seed-001",
+        "seed-003",
+        "seed-016"
+      ],
+      "kind": "term_posting",
+      "discriminative": true
+    },
+    {
+      "term": "准库",
+      "df": 3,
+      "docs": [
+        "seed-002",
+        "seed-006",
+        "seed-013"
+      ],
+      "kind": "term_posting",
+      "discriminative": true
+    },
+    {
+      "term": "与求",
+      "df": 3,
+      "docs": [
+        "seed-002",
+        "seed-013",
+        "seed-023"
+      ],
+      "kind": "term_posting",
+      "discriminative": true
+    },
+    {
+      "term": "内存",
+      "df": 3,
+      "docs": [
+        "seed-002",
+        "seed-011",
+        "seed-020"
+      ],
+      "kind": "term_posting",
+      "discriminative": true
+    },
+    {
+      "term": "标准",
+      "df": 3,
+      "docs": [
+        "seed-002",
+        "seed-006",
+        "seed-013"
+      ],
+      "kind": "term_posting",
+      "discriminative": true
+    },
+    {
+      "term": "结果",
+      "df": 3,
+      "docs": [
+        "seed-003",
+        "seed-017",
+        "seed-018"
+      ],
+      "kind": "term_posting",
+      "discriminative": true
+    },
+    {
+      "term": "抽取",
+      "df": 3,
+      "docs": [
+        "seed-003",
+        "seed-012",
+        "seed-014"
+      ],
+      "kind": "term_posting",
+      "discriminative": true
+    },
+    {
+      "term": "混合",
+      "df": 3,
+      "docs": [
+        "seed-004",
+        "seed-023",
+        "seed-024"
+      ],
+      "kind": "term_posting",
+      "discriminative": true
+    },
+    {
+      "term": "bigram",
+      "df": 3,
+      "docs": [
+        "seed-004",
+        "seed-005",
+        "seed-021"
+      ],
+      "kind": "term_posting",
+      "discriminative": true
+    },
+    {
+      "term": "python",
+      "df": 3,
+      "docs": [
+        "seed-006",
+        "seed-009",
+        "seed-013"
+      ],
+      "kind": "term_posting",
+      "discriminative": true
+    },
+    {
+      "term": "命中",
+      "df": 3,
+      "docs": [
+        "seed-006",
+        "seed-019",
+        "seed-021"
+      ],
+      "kind": "term_posting",
+      "discriminative": true
+    },
+    {
+      "term": "艾特",
+      "df": 3,
+      "docs": [
+        "seed-007",
+        "seed-009",
+        "seed-015"
+      ],
+      "kind": "term_posting",
+      "discriminative": true
+    },
+    {
+      "term": "时延",
+      "df": 3,
+      "docs": [
+        "seed-011",
+        "seed-016",
+        "seed-020"
+      ],
+      "kind": "term_posting",
+      "discriminative": true
+    },
+    {
+      "term": "端侧",
+      "df": 3,
+      "docs": [
+        "seed-011",
+        "seed-016",
+        "seed-022"
+      ],
+      "kind": "term_posting",
+      "discriminative": true
+    },
+    {
+      "term": "作为",
+      "df": 3,
+      "docs": [
+        "seed-012",
+        "seed-017",
+        "seed-023"
+      ],
+      "kind": "term_posting",
+      "discriminative": true
+    },
+    {
+      "term": "calc",
+      "df": 3,
+      "docs": [
+        "seed-014",
+        "seed-017",
+        "seed-023"
+      ],
+      "kind": "term_posting",
+      "discriminative": true
+    },
+    {
+      "term": "作答",
+      "df": 3,
+      "docs": [
+        "seed-014",
+        "seed-018",
+        "seed-024"
+      ],
+      "kind": "term_posting",
+      "discriminative": true
+    },
+    {
+      "term": "指标",
+      "df": 3,
+      "docs": [
+        "seed-015",
+        "seed-016",
+        "seed-022"
+      ],
+      "kind": "term_posting",
+      "discriminative": true
+    },
+    {
+      "term": "题库",
+      "df": 3,
+      "docs": [
+        "seed-020",
+        "seed-022",
+        "seed-024"
+      ],
+      "kind": "term_posting",
+      "discriminative": true
+    },
+    {
+      "term": "规模",
+      "df": 3,
+      "docs": [
+        "seed-021",
+        "seed-022",
+        "seed-024"
+      ],
+      "kind": "term_posting",
+      "discriminative": true
+    },
+    {
+      "term": "事实",
+      "df": 3,
+      "docs": [
+        "seed-022",
+        "seed-023",
+        "seed-024"
+      ],
+      "kind": "term_posting",
+      "discriminative": true
+    },
+    {
+      "term": "是什",
+      "df": 2,
+      "docs": [
+        "seed-001",
+        "seed-003"
+      ],
+      "kind": "term_posting",
+      "discriminative": true
+    },
+    {
+      "term": "网也",
+      "df": 2,
+      "docs": [
+        "seed-001",
+        "seed-013"
+      ],
+      "kind": "term_posting",
+      "discriminative": true
+    },
+    {
+      "term": "倒排",
+      "df": 2,
+      "docs": [
+        "seed-001",
+        "seed-006"
+      ],
+      "kind": "term_posting",
+      "discriminative": true
+    },
+    {
+      "term": "和确",
+      "df": 2,
+      "docs": [
+        "seed-001",
+        "seed-018"
+      ],
+      "kind": "term_posting",
+      "discriminative": true
+    },
+    {
+      "term": "练框",
+      "df": 2,
+      "docs": [
+        "seed-002",
+        "seed-003"
+      ],
+      "kind": "term_posting",
+      "discriminative": true
+    },
+    {
+      "term": "装包",
+      "df": 2,
+      "docs": [
+        "seed-002",
+        "seed-009"
+      ],
+      "kind": "term_posting",
+      "discriminative": true
+    },
+    {
+      "term": "禁止",
+      "df": 2,
+      "docs": [
+        "seed-002",
+        "seed-013"
+      ],
+      "kind": "term_posting",
+      "discriminative": true
+    },
+    {
+      "term": "训练",
+      "df": 2,
+      "docs": [
+        "seed-002",
+        "seed-003"
+      ],
+      "kind": "term_posting",
+      "discriminative": true
+    },
+    {
+      "term": "明确",
+      "df": 2,
+      "docs": [
+        "seed-002",
+        "seed-008"
+      ],
+      "kind": "term_posting",
+      "discriminative": true
+    },
+    {
+      "term": "算力",
+      "df": 2,
+      "docs": [
+        "seed-002",
+        "seed-011"
+      ],
+      "kind": "term_posting",
+      "discriminative": true
+    },
+    {
+      "term": "完成",
+      "df": 2,
+      "docs": [
+        "seed-002",
+        "seed-011"
+      ],
+      "kind": "term_posting",
+      "discriminative": true
+    },
+    {
+      "term": "用纯",
+      "df": 2,
+      "docs": [
+        "seed-002",
+        "seed-006"
+      ],
+      "kind": "term_posting",
+      "discriminative": true
+    },
+    {
+      "term": "力与",
+      "df": 2,
+      "docs": [
+        "seed-002",
+        "seed-011"
+      ],
+      "kind": "term_posting",
+      "discriminative": true
+    },
+    {
+      "term": "框架",
+      "df": 2,
+      "docs": [
+        "seed-002",
+        "seed-003"
+      ],
+      "kind": "term_posting",
+      "discriminative": true
+    },
+    {
+      "term": "安装",
+      "df": 2,
+      "docs": [
+        "seed-002",
+        "seed-009"
+      ],
+      "kind": "term_posting",
+      "discriminative": true
+    },
+    {
+      "term": "而不",
+      "df": 2,
+      "docs": [
+        "seed-003",
+        "seed-012"
+      ],
+      "kind": "term_posting",
+      "discriminative": true
+    },
+    {
+      "term": "合成",
+      "df": 2,
+      "docs": [
+        "seed-003",
+        "seed-004"
+      ],
+      "kind": "term_posting",
+      "discriminative": true
+    },
+    {
+      "term": "路由",
+      "df": 2,
+      "docs": [
+        "seed-003",
+        "seed-004"
+      ],
+      "kind": "term_posting",
+      "discriminative": true
+    },
+    {
+      "term": "不是",
+      "df": 2,
+      "docs": [
+        "seed-003",
+        "seed-012"
+      ],
+      "kind": "term_posting",
+      "discriminative": true
+    },
+    {
+      "term": "校验",
+      "df": 2,
+      "docs": [
+        "seed-003",
+        "seed-019"
+      ],
+      "kind": "term_posting",
+      "discriminative": true
+    },
+    {
+      "term": "具调",
+      "df": 2,
+      "docs": [
+        "seed-003",
+        "seed-015"
+      ],
+      "kind": "term_posting",
+      "discriminative": true
+    },
+    {
+      "term": "harness",
+      "df": 2,
+      "docs": [
+        "seed-003",
+        "seed-016"
+      ],
+      "kind": "term_posting",
+      "discriminative": true
+    },
+    {
+      "term": "召回",
+      "df": 2,
+      "docs": [
+        "seed-004",
+        "seed-005"
+      ],
+      "kind": "term_posting",
+      "discriminative": true
+    },
+    {
+      "term": "日期",
+      "df": 2,
+      "docs": [
+        "seed-004",
+        "seed-014"
+      ],
+      "kind": "term_posting",
+      "discriminative": true
+    },
+    {
+      "term": "同时",
+      "df": 2,
+      "docs": [
+        "seed-004",
+        "seed-023"
+      ],
+      "kind": "term_posting",
+      "discriminative": true
+    },
+    {
+      "term": "的问",
+      "df": 2,
+      "docs": [
+        "seed-004",
+        "seed-013"
+      ],
+      "kind": "term_posting",
+      "discriminative": true
+    },
+    {
+      "term": "单位",
+      "df": 2,
+      "docs": [
+        "seed-004",
+        "seed-014"
+      ],
+      "kind": "term_posting",
+      "discriminative": true
+    },
+    {
+      "term": "是检",
+      "df": 2,
+      "docs": [
+        "seed-004",
+        "seed-023"
+      ],
+      "kind": "term_posting",
+      "discriminative": true
+    },
+    {
+      "term": "索加",
+      "df": 2,
+      "docs": [
+        "seed-004",
+        "seed-014"
+      ],
+      "kind": "term_posting",
+      "discriminative": true
+    },
+    {
+      "term": "没有",
+      "df": 2,
+      "docs": [
+        "seed-005",
+        "seed-008"
+      ],
+      "kind": "term_posting",
+      "discriminative": true
+    },
+    {
+      "term": "系统",
+      "df": 2,
+      "docs": [
+        "seed-005",
+        "seed-008"
+      ],
+      "kind": "term_posting",
+      "discriminative": true
+    },
+    {
+      "term": "环境",
+      "df": 2,
+      "docs": [
+        "seed-005",
+        "seed-010"
+      ],
+      "kind": "term_posting",
+      "discriminative": true
+    },
+    {
+      "term": "自动",
+      "df": 2,
+      "docs": [
+        "seed-005",
+        "seed-024"
+      ],
+      "kind": "term_posting",
+      "discriminative": true
+    },
+    {
+      "term": "降级",
+      "df": 2,
+      "docs": [
+        "seed-005",
+        "seed-021"
+      ],
+      "kind": "term_posting",
+      "discriminative": true
+    },
+    {
+      "term": "单字",
+      "df": 2,
+      "docs": [
+        "seed-005",
+        "seed-021"
+      ],
+      "kind": "term_posting",
+      "discriminative": true
+    },
+    {
+      "term": "分词",
+      "df": 2,
+      "docs": [
+        "seed-005",
+        "seed-019"
+      ],
+      "kind": "term_posting",
+      "discriminative": true
+    },
+    {
+      "term": "流程",
+      "df": 2,
+      "docs": [
+        "seed-005",
+        "seed-015"
+      ],
+      "kind": "term_posting",
+      "discriminative": true
+    },
+    {
+      "term": "中词",
+      "df": 2,
+      "docs": [
+        "seed-006",
+        "seed-021"
+      ],
+      "kind": "term_posting",
+      "discriminative": true
+    },
+    {
+      "term": "允许",
+      "df": 2,
+      "docs": [
+        "seed-007",
+        "seed-013"
+      ],
+      "kind": "term_posting",
+      "discriminative": true
+    },
+    {
+      "term": "文本",
+      "df": 2,
+      "docs": [
+        "seed-007",
+        "seed-008"
+      ],
+      "kind": "term_posting",
+      "discriminative": true
+    },
+    {
+      "term": "url",
+      "df": 2,
+      "docs": [
+        "seed-007",
+        "seed-013"
+      ],
+      "kind": "term_posting",
+      "discriminative": true
+    },
+    {
+      "term": "爬虫",
+      "df": 2,
+      "docs": [
+        "seed-007",
+        "seed-013"
+      ],
+      "kind": "term_posting",
+      "discriminative": true
+    },
+    {
+      "term": "必须",
+      "df": 2,
+      "docs": [
+        "seed-008",
+        "seed-013"
+      ],
+      "kind": "term_posting",
+      "discriminative": true
+    },
+    {
+      "term": "给出",
+      "df": 2,
+      "docs": [
+        "seed-008",
+        "seed-017"
+      ],
+      "kind": "term_posting",
+      "discriminative": true
+    },
+    {
+      "term": "不编",
+      "df": 2,
+      "docs": [
+        "seed-008",
+        "seed-018"
+      ],
+      "kind": "term_posting",
+      "discriminative": true
+    },
+    {
+      "term": "案必",
+      "df": 2,
+      "docs": [
+        "seed-008",
+        "seed-013"
+      ],
+      "kind": "term_posting",
+      "discriminative": true
+    },
+    {
+      "term": "编造",
+      "df": 2,
+      "docs": [
+        "seed-008",
+        "seed-018"
+      ],
+      "kind": "term_posting",
+      "discriminative": true
+    },
+    {
+      "term": "生成",
+      "df": 2,
+      "docs": [
+        "seed-008",
+        "seed-012"
+      ],
+      "kind": "term_posting",
+      "discriminative": true
+    },
+    {
+      "term": "原文",
+      "df": 2,
+      "docs": [
+        "seed-008",
+        "seed-012"
+      ],
+      "kind": "term_posting",
+      "discriminative": true
+    },
+    {
+      "term": "算公",
+      "df": 2,
+      "docs": [
+        "seed-008",
+        "seed-018"
+      ],
+      "kind": "term_posting",
+      "discriminative": true
+    },
+    {
+      "term": "公式",
+      "df": 2,
+      "docs": [
+        "seed-008",
+        "seed-018"
+      ],
+      "kind": "term_posting",
+      "discriminative": true
+    },
+    {
+      "term": "群内",
+      "df": 2,
+      "docs": [
+        "seed-009",
+        "seed-015"
+      ],
+      "kind": "term_posting",
+      "discriminative": true
+    },
+    {
+      "term": "人后",
+      "df": 2,
+      "docs": [
+        "seed-010",
+        "seed-015"
+      ],
+      "kind": "term_posting",
+      "discriminative": true
+    },
+    {
+      "term": "场景",
+      "df": 2,
+      "docs": [
+        "seed-010",
+        "seed-012"
+      ],
+      "kind": "term_posting",
+      "discriminative": true
+    },
+    {
+      "term": "机器",
+      "df": 2,
+      "docs": [
+        "seed-010",
+        "seed-015"
+      ],
+      "kind": "term_posting",
+      "discriminative": true
+    },
+    {
+      "term": "器人",
+      "df": 2,
+      "docs": [
+        "seed-010",
+        "seed-015"
+      ],
+      "kind": "term_posting",
+      "discriminative": true
+    },
+    {
+      "term": "与内",
+      "df": 2,
+      "docs": [
+        "seed-011",
+        "seed-022"
+      ],
+      "kind": "term_posting",
+      "discriminative": true
+    },
+    {
+      "term": "可用",
+      "df": 2,
+      "docs": [
+        "seed-011",
+        "seed-015"
+      ],
+      "kind": "term_posting",
+      "discriminative": true
+    },
+    {
+      "term": "取式",
+      "df": 2,
+      "docs": [
+        "seed-012",
+        "seed-014"
+      ],
+      "kind": "term_posting",
+      "discriminative": true
+    },
+    {
+      "term": "片段",
+      "df": 2,
+      "docs": [
+        "seed-012",
+        "seed-018"
+      ],
+      "kind": "term_posting",
+      "discriminative": true
+    },
+    {
+      "term": "置知",
+      "df": 2,
+      "docs": [
+        "seed-013",
+        "seed-022"
+      ],
+      "kind": "term_posting",
+      "discriminative": true
+    },
+    {
+      "term": "约束",
+      "df": 2,
+      "docs": [
+        "seed-013",
+        "seed-018"
+      ],
+      "kind": "term_posting",
+      "discriminative": true
+    },
+    {
+      "term": "内置",
+      "df": 2,
+      "docs": [
+        "seed-013",
+        "seed-022"
+      ],
+      "kind": "term_posting",
+      "discriminative": true
+    },
+    {
+      "term": "retrieve",
+      "df": 2,
+      "docs": [
+        "seed-014",
+        "seed-018"
+      ],
+      "kind": "term_posting",
+      "discriminative": true
+    },
+    {
+      "term": "时统",
+      "df": 2,
+      "docs": [
+        "seed-014",
+        "seed-022"
+      ],
+      "kind": "term_posting",
+      "discriminative": true
+    },
+    {
+      "term": "清单",
+      "df": 2,
+      "docs": [
+        "seed-014",
+        "seed-015"
+      ],
+      "kind": "term_posting",
+      "discriminative": true
+    },
+    {
+      "term": "卡查",
+      "df": 2,
+      "docs": [
+        "seed-014",
+        "seed-021"
+      ],
+      "kind": "term_posting",
+      "discriminative": true
+    },
+    {
+      "term": "查表",
+      "df": 2,
+      "docs": [
+        "seed-014",
+        "seed-021"
+      ],
+      "kind": "term_posting",
+      "discriminative": true
+    },
+    {
+      "term": "统计",
+      "df": 2,
+      "docs": [
+        "seed-014",
+        "seed-022"
+      ],
+      "kind": "term_posting",
+      "discriminative": true
+    },
+    {
+      "term": "由运",
+      "df": 2,
+      "docs": [
+        "seed-014",
+        "seed-022"
+      ],
+      "kind": "term_posting",
+      "discriminative": true
+    },
+    {
+      "term": "unit",
+      "df": 2,
+      "docs": [
+        "seed-014",
+        "seed-017"
+      ],
+      "kind": "term_posting",
+      "discriminative": true
+    },
+    {
+      "term": "结构",
+      "df": 2,
+      "docs": [
+        "seed-014",
+        "seed-023"
+      ],
+      "kind": "term_posting",
+      "discriminative": true
+    },
+    {
+      "term": "数量",
+      "df": 2,
+      "docs": [
+        "seed-014",
+        "seed-022"
+      ],
+      "kind": "term_posting",
+      "discriminative": true
+    },
+    {
+      "term": "化数",
+      "df": 2,
+      "docs": [
+        "seed-014",
+        "seed-023"
+      ],
+      "kind": "term_posting",
+      "discriminative": true
+    },
+    {
+      "term": "量由",
+      "df": 2,
+      "docs": [
+        "seed-014",
+        "seed-022"
+      ],
+      "kind": "term_posting",
+      "discriminative": true
+    },
+    {
+      "term": "具清",
+      "df": 2,
+      "docs": [
+        "seed-014",
+        "seed-015"
+      ],
+      "kind": "term_posting",
+      "discriminative": true
+    },
+    {
+      "term": "fact",
+      "df": 2,
+      "docs": [
+        "seed-014",
+        "seed-023"
+      ],
+      "kind": "term_posting",
+      "discriminative": true
+    },
+    {
+      "term": "构化",
+      "df": 2,
+      "docs": [
+        "seed-014",
+        "seed-023"
+      ],
+      "kind": "term_posting",
+      "discriminative": true
+    },
+    {
+      "term": "prev",
+      "df": 2,
+      "docs": [
+        "seed-017",
+        "seed-023"
+      ],
+      "kind": "term_posting",
+      "discriminative": true
+    },
+    {
+      "term": "注入",
+      "df": 2,
+      "docs": [
+        "seed-017",
+        "seed-023"
+      ],
+      "kind": "term_posting",
+      "discriminative": true
+    },
+    {
+      "term": "保证",
+      "df": 2,
+      "docs": [
+        "seed-018",
+        "seed-021"
+      ],
+      "kind": "term_posting",
+      "discriminative": true
+    },
+    {
+      "term": "拒绝",
+      "df": 2,
+      "docs": [
+        "seed-018",
+        "seed-024"
+      ],
+      "kind": "term_posting",
+      "discriminative": true
+    },
+    {
+      "term": "内容",
+      "df": 2,
+      "docs": [
+        "seed-015",
+        "seed-018"
+      ],
+      "kind": "term_posting",
+      "discriminative": true
+    },
+    {
+      "term": "绝作",
+      "df": 2,
+      "docs": [
+        "seed-018",
+        "seed-024"
+      ],
+      "kind": "term_posting",
+      "discriminative": true
+    },
+    {
+      "term": "避免",
+      "df": 2,
+      "docs": [
+        "seed-018",
+        "seed-021"
+      ],
+      "kind": "term_posting",
+      "discriminative": true
+    },
+    {
+      "term": "解题",
+      "df": 2,
+      "docs": [
+        "seed-016",
+        "seed-020"
+      ],
+      "kind": "term_posting",
+      "discriminative": true
+    },
+    {
+      "term": "出处覆盖率",
+      "df": 2,
+      "docs": [
+        "seed-016",
+        "seed-020"
+      ],
+      "kind": "term_posting",
+      "discriminative": true
+    },
+    {
+      "term": "标是",
+      "df": 2,
+      "docs": [
+        "seed-016",
+        "seed-022"
+      ],
+      "kind": "term_posting",
+      "discriminative": true
+    },
+    {
+      "term": "正确",
+      "df": 2,
+      "docs": [
+        "seed-016",
+        "seed-020"
+      ],
+      "kind": "term_posting",
+      "discriminative": true
+    },
+    {
+      "term": "题正",
+      "df": 2,
+      "docs": [
+        "seed-016",
+        "seed-020"
+      ],
+      "kind": "term_posting",
+      "discriminative": true
+    },
+    {
+      "term": "确率",
+      "df": 2,
+      "docs": [
+        "seed-016",
+        "seed-020"
+      ],
+      "kind": "term_posting",
+      "discriminative": true
+    },
+    {
+      "term": "冷启动",
+      "df": 2,
+      "docs": [
+        "seed-019",
+        "seed-020"
+      ],
+      "kind": "term_posting",
+      "discriminative": true
+    },
+    {
+      "term": "度量",
+      "df": 2,
+      "docs": [
+        "seed-019",
+        "seed-020"
+      ],
+      "kind": "term_posting",
+      "discriminative": true
+    },
+    {
+      "term": "一致",
+      "df": 2,
+      "docs": [
+        "seed-019",
+        "seed-021"
+      ],
+      "kind": "term_posting",
+      "discriminative": true
+    },
+    {
+      "term": "预算",
+      "df": 2,
+      "docs": [
+        "seed-020",
+        "seed-022"
+      ],
+      "kind": "term_posting",
+      "discriminative": true
+    },
+    {
+      "term": "库与",
+      "df": 2,
+      "docs": [
+        "seed-020",
+        "seed-022"
+      ],
+      "kind": "term_posting",
+      "discriminative": true
+    },
+    {
+      "term": "步链",
+      "df": 2,
+      "docs": [
+        "seed-020",
+        "seed-024"
+      ],
+      "kind": "term_posting",
+      "discriminative": true
+    },
+    {
+      "term": "fatfishbench",
+      "df": 2,
+      "docs": [
+        "seed-020",
+        "seed-024"
+      ],
+      "kind": "term_posting",
+      "discriminative": true
+    },
+    {
+      "term": "多步",
+      "df": 2,
+      "docs": [
+        "seed-020",
+        "seed-024"
+      ],
+      "kind": "term_posting",
+      "discriminative": true
+    },
+    {
+      "term": "表规",
+      "df": 2,
+      "docs": [
+        "seed-021",
+        "seed-022"
+      ],
+      "kind": "term_posting",
+      "discriminative": true
+    },
+    {
+      "term": "置信下限",
+      "df": 2,
+      "docs": [
+        "seed-021",
+        "seed-022"
+      ],
+      "kind": "term_posting",
+      "discriminative": true
+    },
+    {
+      "term": "缩放",
+      "df": 2,
+      "docs": [
+        "seed-021",
+        "seed-022"
+      ],
+      "kind": "term_posting",
+      "discriminative": true
+    },
+    {
+      "term": "随词",
+      "df": 2,
+      "docs": [
+        "seed-021",
+        "seed-022"
+      ],
+      "kind": "term_posting",
+      "discriminative": true
+    },
+    {
+      "term": "词表",
+      "df": 2,
+      "docs": [
+        "seed-021",
+        "seed-022"
+      ],
+      "kind": "term_posting",
+      "discriminative": true
+    },
+    {
+      "term": "实际",
+      "df": 2,
+      "docs": [
+        "seed-022",
+        "seed-024"
+      ],
+      "kind": "term_posting",
+      "discriminative": true
+    },
+    {
+      "term": "具表",
+      "df": 2,
+      "docs": [
+        "seed-022",
+        "seed-024"
+      ],
+      "kind": "term_posting",
+      "discriminative": true
+    },
+    {
+      "term": "评测",
+      "df": 2,
+      "docs": [
+        "seed-022",
+        "seed-024"
+      ],
+      "kind": "term_posting",
+      "discriminative": true
+    },
+    {
+      "term": "测题",
+      "df": 2,
+      "docs": [
+        "seed-022",
+        "seed-024"
+      ],
+      "kind": "term_posting",
+      "discriminative": true
+    },
+    {
+      "term": "派生",
+      "df": 2,
+      "docs": [
+        "seed-022",
+        "seed-024"
+      ],
+      "kind": "term_posting",
+      "discriminative": true
+    },
+    {
+      "term": "具求",
+      "df": 1,
+      "docs": [
+        "seed-001"
+      ],
+      "kind": "term_posting",
+      "discriminative": true
+    },
+    {
+      "term": "机的",
+      "df": 1,
+      "docs": [
+        "seed-001"
+      ],
+      "kind": "term_posting",
+      "discriminative": true
+    },
+    {
+      "term": "面向",
+      "df": 1,
+      "docs": [
+        "seed-001"
+      ],
+      "kind": "term_posting",
+      "discriminative": true
+    },
+    {
+      "term": "不使",
+      "df": 1,
+      "docs": [
+        "seed-001"
+      ],
+      "kind": "term_posting",
+      "discriminative": true
+    },
+    {
+      "term": "权重",
+      "df": 1,
+      "docs": [
+        "seed-001"
+      ],
+      "kind": "term_posting",
+      "discriminative": true
+    },
+    {
+      "term": "内核",
+      "df": 1,
+      "docs": [
+        "seed-001"
+      ],
+      "kind": "term_posting",
+      "discriminative": true
+    },
+    {
+      "term": "向手",
+      "df": 1,
+      "docs": [
+        "seed-001"
+      ],
+      "kind": "term_posting",
+      "discriminative": true
+    },
+    {
+      "term": "来回",
+      "df": 1,
+      "docs": [
+        "seed-001"
+      ],
+      "kind": "term_posting",
+      "discriminative": true
+    },
+    {
+      "term": "是面",
+      "df": 1,
+      "docs": [
+        "seed-001"
+      ],
+      "kind": "term_posting",
+      "discriminative": true
+    },
+    {
+      "term": "它不",
+      "df": 1,
+      "docs": [
+        "seed-001"
+      ],
+      "kind": "term_posting",
+      "discriminative": true
+    },
+    {
+      "term": "大模",
+      "df": 1,
+      "docs": [
+        "seed-001"
+      ],
+      "kind": "term_posting",
+      "discriminative": true
+    },
+    {
+      "term": "断网",
+      "df": 1,
+      "docs": [
+        "seed-001"
+      ],
+      "kind": "term_posting",
+      "discriminative": true
+    },
+    {
+      "term": "型权",
+      "df": 1,
+      "docs": [
+        "seed-001"
+      ],
+      "kind": "term_posting",
+      "discriminative": true
+    },
+    {
+      "term": "加载",
+      "df": 1,
+      "docs": [
+        "seed-001"
+      ],
+      "kind": "term_posting",
+      "discriminative": true
+    },
+    {
+      "term": "能运",
+      "df": 1,
+      "docs": [
+        "seed-001"
+      ],
+      "kind": "term_posting",
+      "discriminative": true
+    },
+    {
+      "term": "不加",
+      "df": 1,
+      "docs": [
+        "seed-001"
+      ],
+      "kind": "term_posting",
+      "discriminative": true
+    },
+    {
+      "term": "解来",
+      "df": 1,
+      "docs": [
+        "seed-001"
+      ],
+      "kind": "term_posting",
+      "discriminative": true
+    },
+    {
+      "term": "的本",
+      "df": 1,
+      "docs": [
+        "seed-001"
+      ],
+      "kind": "term_posting",
+      "discriminative": true
+    },
+    {
+      "term": "索和",
+      "df": 1,
+      "docs": [
+        "seed-001"
+      ],
+      "kind": "term_posting",
+      "discriminative": true
+    },
+    {
+      "term": "载大",
+      "df": 1,
+      "docs": [
+        "seed-001"
+      ],
+      "kind": "term_posting",
+      "discriminative": true
+    },
+    {
+      "term": "答问",
+      "df": 1,
+      "docs": [
+        "seed-001"
+      ],
+      "kind": "term_posting",
+      "discriminative": true
+    },
+    {
+      "term": "排检",
+      "df": 1,
+      "docs": [
+        "seed-001"
+      ],
+      "kind": "term_posting",
+      "discriminative": true
+    },
+    {
+      "term": "受限",
+      "df": 1,
+      "docs": [
+        "seed-002"
+      ],
+      "kind": "term_posting",
+      "discriminative": true
+    },
+    {
+      "term": "包体",
+      "df": 1,
+      "docs": [
+        "seed-002"
+      ],
+      "kind": "term_posting",
+      "discriminative": true
+    },
+    {
+      "term": "为什",
+      "df": 1,
+      "docs": [
+        "seed-002"
+      ],
+      "kind": "term_posting",
+      "discriminative": true
+    },
+    {
+      "term": "地毫",
+      "df": 1,
+      "docs": [
+        "seed-002"
+      ],
+      "kind": "term_posting",
+      "discriminative": true
+    },
+    {
+      "term": "部可",
+      "df": 1,
+      "docs": [
+        "seed-002"
+      ],
+      "kind": "term_posting",
+      "discriminative": true
+    },
+    {
+      "term": "以在",
+      "df": 1,
+      "docs": [
+        "seed-002"
+      ],
+      "kind": "term_posting",
+      "discriminative": true
+    },
+    {
+      "term": "学习",
+      "df": 1,
+      "docs": [
+        "seed-002"
+      ],
+      "kind": "term_posting",
+      "discriminative": true
+    },
+    {
+      "term": "体积",
+      "df": 1,
+      "docs": [
+        "seed-002"
+      ],
+      "kind": "term_posting",
+      "discriminative": true
+    },
+    {
+      "term": "与安",
+      "df": 1,
+      "docs": [
+        "seed-002"
+      ],
+      "kind": "term_posting",
+      "discriminative": true
+    },
+    {
+      "term": "级完",
+      "df": 1,
+      "docs": [
+        "seed-002"
+      ],
+      "kind": "term_posting",
+      "discriminative": true
+    },
+    {
+      "term": "器全",
+      "df": 1,
+      "docs": [
+        "seed-002"
+      ],
+      "kind": "term_posting",
+      "discriminative": true
+    },
+    {
+      "term": "及任",
+      "df": 1,
+      "docs": [
+        "seed-002"
+      ],
+      "kind": "term_posting",
+      "discriminative": true
+    },
+    {
+      "term": "端内",
+      "df": 1,
+      "docs": [
+        "seed-002"
+      ],
+      "kind": "term_posting",
+      "discriminative": true
+    },
+    {
+      "term": "确禁",
+      "df": 1,
+      "docs": [
+        "seed-002"
+      ],
+      "kind": "term_posting",
+      "discriminative": true
+    },
+    {
+      "term": "改用",
+      "df": 1,
+      "docs": [
+        "seed-002"
+      ],
+      "kind": "term_posting",
+      "discriminative": true
+    },
+    {
+      "term": "么不",
+      "df": 1,
+      "docs": [
+        "seed-002"
+      ],
+      "kind": "term_posting",
+      "discriminative": true
+    },
+    {
+      "term": "因是",
+      "df": 1,
+      "docs": [
+        "seed-002"
+      ],
+      "kind": "term_posting",
+      "discriminative": true
+    },
+    {
+      "term": "秒级",
+      "df": 1,
+      "docs": [
+        "seed-002"
+      ],
+      "kind": "term_posting",
+      "discriminative": true
+    },
+    {
+      "term": "都受",
+      "df": 1,
+      "docs": [
+        "seed-002"
+      ],
+      "kind": "term_posting",
+      "discriminative": true
+    },
+    {
+      "term": "积都",
+      "df": 1,
+      "docs": [
+        "seed-002"
+      ],
+      "kind": "term_posting",
+      "discriminative": true
+    },
+    {
+      "term": "不用",
+      "df": 1,
+      "docs": [
+        "seed-002"
+      ],
+      "kind": "term_posting",
+      "discriminative": true
+    },
+    {
+      "term": "任何",
+      "df": 1,
+      "docs": [
+        "seed-002"
+      ],
+      "kind": "term_posting",
+      "discriminative": true
+    },
+    {
+      "term": "的组",
+      "df": 1,
+      "docs": [
+        "seed-002"
+      ],
+      "kind": "term_posting",
+      "discriminative": true
+    },
+    {
+      "term": "在本",
+      "df": 1,
+      "docs": [
+        "seed-002"
+      ],
+      "kind": "term_posting",
+      "discriminative": true
+    },
+    {
+      "term": "全部",
+      "df": 1,
+      "docs": [
+        "seed-002"
+      ],
+      "kind": "term_posting",
+      "discriminative": true
+    },
+    {
+      "term": "毫秒",
+      "df": 1,
+      "docs": [
+        "seed-002"
+      ],
+      "kind": "term_posting",
+      "discriminative": true
+    },
+    {
+      "term": "原因",
+      "df": 1,
+      "docs": [
+        "seed-002"
+      ],
+      "kind": "term_posting",
+      "discriminative": true
+    },
+    {
+      "term": "何深",
+      "df": 1,
+      "docs": [
+        "seed-002"
+      ],
+      "kind": "term_posting",
+      "discriminative": true
+    },
+    {
+      "term": "深度",
+      "df": 1,
+      "docs": [
+        "seed-002"
+      ],
+      "kind": "term_posting",
+      "discriminative": true
+    },
+    {
+      "term": "机端",
+      "df": 1,
+      "docs": [
+        "seed-002"
+      ],
+      "kind": "term_posting",
+      "discriminative": true
+    },
+    {
+      "term": "习训",
+      "df": 1,
+      "docs": [
+        "seed-002"
+      ],
+      "kind": "term_posting",
+      "discriminative": true
+    },
+    {
+      "term": "组合",
+      "df": 1,
+      "docs": [
+        "seed-002"
+      ],
+      "kind": "term_posting",
+      "discriminative": true
+    },
+    {
+      "term": "纯标",
+      "df": 1,
+      "docs": [
+        "seed-002"
+      ],
+      "kind": "term_posting",
+      "discriminative": true
+    },
+    {
+      "term": "是手",
+      "df": 1,
+      "docs": [
+        "seed-002"
+      ],
+      "kind": "term_posting",
+      "discriminative": true
+    },
+    {
+      "term": "库加",
+      "df": 1,
+      "docs": [
+        "seed-002"
+      ],
+      "kind": "term_posting",
+      "discriminative": true
+    },
+    {
+      "term": "度学",
+      "df": 1,
+      "docs": [
+        "seed-002"
+      ],
+      "kind": "term_posting",
+      "discriminative": true
+    },
+    {
+      "term": "骨架",
+      "df": 1,
+      "docs": [
+        "seed-003"
+      ],
+      "kind": "term_posting",
+      "discriminative": true
+    },
+    {
+      "term": "案合",
+      "df": 1,
+      "docs": [
+        "seed-003"
+      ],
+      "kind": "term_posting",
+      "discriminative": true
+    },
+    {
+      "term": "具解",
+      "df": 1,
+      "docs": [
+        "seed-003"
+      ],
+      "kind": "term_posting",
+      "discriminative": true
+    },
+    {
+      "term": "参数",
+      "df": 1,
+      "docs": [
+        "seed-003"
+      ],
+      "kind": "term_posting",
+      "discriminative": true
+    },
+    {
+      "term": "只能",
+      "df": 1,
+      "docs": [
+        "seed-003"
+      ],
+      "kind": "term_posting",
+      "discriminative": true
+    },
+    {
+      "term": "能接",
+      "df": 1,
+      "docs": [
+        "seed-003"
+      ],
+      "kind": "term_posting",
+      "discriminative": true
+    },
+    {
+      "term": "排骨",
+      "df": 1,
+      "docs": [
+        "seed-003"
+      ],
+      "kind": "term_posting",
+      "discriminative": true
+    },
+    {
+      "term": "决问",
+      "df": 1,
+      "docs": [
+        "seed-003"
+      ],
+      "kind": "term_posting",
+      "discriminative": true
+    },
+    {
+      "term": "具编",
+      "df": 1,
+      "docs": [
+        "seed-003"
+      ],
+      "kind": "term_posting",
+      "discriminative": true
+    },
+    {
+      "term": "数抽",
+      "df": 1,
+      "docs": [
+        "seed-003"
+      ],
+      "kind": "term_posting",
+      "discriminative": true
+    },
+    {
+      "term": "接话",
+      "df": 1,
+      "docs": [
+        "seed-003"
+      ],
+      "kind": "term_posting",
+      "discriminative": true
+    },
+    {
+      "term": "的工",
+      "df": 1,
+      "docs": [
+        "seed-003"
+      ],
+      "kind": "term_posting",
+      "discriminative": true
+    },
+    {
+      "term": "的存",
+      "df": 1,
+      "docs": [
+        "seed-003"
+      ],
+      "kind": "term_posting",
+      "discriminative": true
+    },
+    {
+      "term": "责意",
+      "df": 1,
+      "docs": [
+        "seed-003"
+      ],
+      "kind": "term_posting",
+      "discriminative": true
+    },
+    {
+      "term": "负责",
+      "df": 1,
+      "docs": [
+        "seed-003"
+      ],
+      "kind": "term_posting",
+      "discriminative": true
+    },
+    {
+      "term": "验与",
+      "df": 1,
+      "docs": [
+        "seed-003"
+      ],
+      "kind": "term_posting",
+      "discriminative": true
+    },
+    {
+      "term": "编排",
+      "df": 1,
+      "docs": [
+        "seed-003"
+      ],
+      "kind": "term_posting",
+      "discriminative": true
+    },
+    {
+      "term": "果校",
+      "df": 1,
+      "docs": [
+        "seed-003"
+      ],
+      "kind": "term_posting",
+      "discriminative": true
+    },
+    {
+      "term": "解决",
+      "df": 1,
+      "docs": [
+        "seed-003"
+      ],
+      "kind": "term_posting",
+      "discriminative": true
+    },
+    {
+      "term": "是只",
+      "df": 1,
+      "docs": [
+        "seed-003"
+      ],
+      "kind": "term_posting",
+      "discriminative": true
+    },
+    {
+      "term": "是训",
+      "df": 1,
+      "docs": [
+        "seed-003"
+      ],
+      "kind": "term_posting",
+      "discriminative": true
+    },
+    {
+      "term": "与答",
+      "df": 1,
+      "docs": [
+        "seed-003"
+      ],
+      "kind": "term_posting",
+      "discriminative": true
+    },
+    {
+      "term": "图路",
+      "df": 1,
+      "docs": [
+        "seed-003"
+      ],
+      "kind": "term_posting",
+      "discriminative": true
+    },
+    {
+      "term": "存在",
+      "df": 1,
+      "docs": [
+        "seed-003"
+      ],
+      "kind": "term_posting",
+      "discriminative": true
+    },
+    {
+      "term": "意图",
+      "df": 1,
+      "docs": [
+        "seed-003"
+      ],
+      "kind": "term_posting",
+      "discriminative": true
+    },
+    {
+      "term": "在让",
+      "df": 1,
+      "docs": [
+        "seed-003"
+      ],
+      "kind": "term_posting",
+      "discriminative": true
+    },
+    {
+      "term": "能调",
+      "df": 1,
+      "docs": [
+        "seed-003"
+      ],
+      "kind": "term_posting",
+      "discriminative": true
+    },
+    {
+      "term": "它的",
+      "df": 1,
+      "docs": [
+        "seed-003"
+      ],
+      "kind": "term_posting",
+      "discriminative": true
+    },
+    {
+      "term": "用工",
+      "df": 1,
+      "docs": [
+        "seed-003"
+      ],
+      "kind": "term_posting",
+      "discriminative": true
+    },
+    {
+      "term": "路线",
+      "df": 1,
+      "docs": [
+        "seed-004"
+      ],
+      "kind": "term_posting",
+      "discriminative": true
+    },
+    {
+      "term": "加求",
+      "df": 1,
+      "docs": [
+        "seed-004"
+      ],
+      "kind": "term_posting",
+      "discriminative": true
+    },
+    {
+      "term": "引做",
+      "df": 1,
+      "docs": [
+        "seed-004"
+      ],
+      "kind": "term_posting",
+      "discriminative": true
+    },
+    {
+      "term": "的能",
+      "df": 1,
+      "docs": [
+        "seed-004"
+      ],
+      "kind": "term_posting",
+      "discriminative": true
+    },
+    {
+      "term": "词后",
+      "df": 1,
+      "docs": [
+        "seed-004"
+      ],
+      "kind": "term_posting",
+      "discriminative": true
+    },
+    {
+      "term": "题路",
+      "df": 1,
+      "docs": [
+        "seed-004"
+      ],
+      "kind": "term_posting",
+      "discriminative": true
+    },
+    {
+      "term": "带数",
+      "df": 1,
+      "docs": [
+        "seed-004"
+      ],
+      "kind": "term_posting",
+      "discriminative": true
+    },
+    {
+      "term": "成带",
+      "df": 1,
+      "docs": [
+        "seed-004"
+      ],
+      "kind": "term_posting",
+      "discriminative": true
+    },
+    {
+      "term": "时把",
+      "df": 1,
+      "docs": [
+        "seed-004"
+      ],
+      "kind": "term_posting",
+      "discriminative": true
+    },
+    {
+      "term": "到确",
+      "df": 1,
+      "docs": [
+        "seed-004"
+      ],
+      "kind": "term_posting",
+      "discriminative": true
+    },
+    {
+      "term": "把带",
+      "df": 1,
+      "docs": [
+        "seed-004"
+      ],
+      "kind": "term_posting",
+      "discriminative": true
+    },
+    {
+      "term": "的答",
+      "df": 1,
+      "docs": [
+        "seed-004"
+      ],
+      "kind": "term_posting",
+      "discriminative": true
+    },
+    {
+      "term": "做语",
+      "df": 1,
+      "docs": [
+        "seed-004"
+      ],
+      "kind": "term_posting",
+      "discriminative": true
+    },
+    {
+      "term": "由到",
+      "df": 1,
+      "docs": [
+        "seed-004"
+      ],
+      "kind": "term_posting",
+      "discriminative": true
+    },
+    {
+      "term": "线是",
+      "df": 1,
+      "docs": [
+        "seed-004"
+      ],
+      "kind": "term_posting",
+      "discriminative": true
+    },
+    {
+      "term": "后建",
+      "df": 1,
+      "docs": [
+        "seed-004"
+      ],
+      "kind": "term_posting",
+      "discriminative": true
+    },
+    {
+      "term": "料召",
+      "df": 1,
+      "docs": [
+        "seed-004"
+      ],
+      "kind": "term_posting",
+      "discriminative": true
+    },
+    {
+      "term": "后合",
+      "df": 1,
+      "docs": [
+        "seed-004"
+      ],
+      "kind": "term_posting",
+      "discriminative": true
+    },
+    {
+      "term": "或字",
+      "df": 1,
+      "docs": [
+        "seed-004"
+      ],
+      "kind": "term_posting",
+      "discriminative": true
+    },
+    {
+      "term": "最后",
+      "df": 1,
+      "docs": [
+        "seed-004"
+      ],
+      "kind": "term_posting",
+      "discriminative": true
+    },
+    {
+      "term": "主线",
+      "df": 1,
+      "docs": [
+        "seed-004"
+      ],
+      "kind": "term_posting",
+      "discriminative": true
+    },
+    {
+      "term": "能力",
+      "df": 1,
+      "docs": [
+        "seed-004"
+      ],
+      "kind": "term_posting",
+      "discriminative": true
+    },
+    {
+      "term": "期的",
+      "df": 1,
+      "docs": [
+        "seed-004"
+      ],
+      "kind": "term_posting",
+      "discriminative": true
+    },
+    {
+      "term": "性求",
+      "df": 1,
+      "docs": [
+        "seed-004"
+      ],
+      "kind": "term_posting",
+      "discriminative": true
+    },
+    {
+      "term": "解混",
+      "df": 1,
+      "docs": [
+        "seed-004"
+      ],
+      "kind": "term_posting",
+      "discriminative": true
+    },
+    {
+      "term": "力主",
+      "df": 1,
+      "docs": [
+        "seed-004"
+      ],
+      "kind": "term_posting",
+      "discriminative": true
+    },
+    {
+      "term": "算的",
+      "df": 1,
+      "docs": [
+        "seed-004"
+      ],
+      "kind": "term_posting",
+      "discriminative": true
+    },
+    {
+      "term": "合路",
+      "df": 1,
+      "docs": [
+        "seed-004"
+      ],
+      "kind": "term_posting",
+      "discriminative": true
+    },
+    {
+      "term": "机环",
+      "df": 1,
+      "docs": [
+        "seed-005"
+      ],
+      "kind": "term_posting",
+      "discriminative": true
+    },
+    {
+      "term": "索流",
+      "df": 1,
+      "docs": [
+        "seed-005"
+      ],
+      "kind": "term_posting",
+      "discriminative": true
+    },
+    {
+      "term": "级为",
+      "df": 1,
+      "docs": [
+        "seed-005"
+      ],
+      "kind": "term_posting",
+      "discriminative": true
+    },
+    {
+      "term": "以提",
+      "df": 1,
+      "docs": [
+        "seed-005"
+      ],
+      "kind": "term_posting",
+      "discriminative": true
+    },
+    {
+      "term": "的细",
+      "df": 1,
+      "docs": [
+        "seed-005"
+      ],
+      "kind": "term_posting",
+      "discriminative": true
+    },
+    {
+      "term": "分以",
+      "df": 1,
+      "docs": [
+        "seed-005"
+      ],
+      "kind": "term_posting",
+      "discriminative": true
+    },
+    {
+      "term": "统中",
+      "df": 1,
+      "docs": [
+        "seed-005"
+      ],
+      "kind": "term_posting",
+      "discriminative": true
+    },
+    {
+      "term": "有装",
+      "df": 1,
+      "docs": [
+        "seed-005"
+      ],
+      "kind": "term_posting",
+      "discriminative": true
+    },
+    {
+      "term": "中文",
+      "df": 1,
+      "docs": [
+        "seed-005"
+      ],
+      "kind": "term_posting",
+      "discriminative": true
+    },
+    {
+      "term": "加字",
+      "df": 1,
+      "docs": [
+        "seed-005"
+      ],
+      "kind": "term_posting",
+      "discriminative": true
+    },
+    {
+      "term": "不变",
+      "df": 1,
+      "docs": [
+        "seed-005"
+      ],
+      "kind": "term_posting",
+      "discriminative": true
+    },
+    {
+      "term": "引时",
+      "df": 1,
+      "docs": [
+        "seed-005"
+      ],
+      "kind": "term_posting",
+      "discriminative": true
+    },
+    {
+      "term": "中的",
+      "df": 1,
+      "docs": [
+        "seed-005"
+      ],
+      "kind": "term_posting",
+      "discriminative": true
+    },
+    {
+      "term": "提高",
+      "df": 1,
+      "docs": [
+        "seed-005"
+      ],
+      "kind": "term_posting",
+      "discriminative": true
+    },
+    {
+      "term": "若手",
+      "df": 1,
+      "docs": [
+        "seed-005"
+      ],
+      "kind": "term_posting",
+      "discriminative": true
+    },
+    {
+      "term": "境没",
+      "df": 1,
+      "docs": [
+        "seed-005"
+      ],
+      "kind": "term_posting",
+      "discriminative": true
+    },
+    {
+      "term": "于中",
+      "df": 1,
+      "docs": [
+        "seed-005"
+      ],
+      "kind": "term_posting",
+      "discriminative": true
+    },
+    {
+      "term": "粒度",
+      "df": 1,
+      "docs": [
+        "seed-005"
+      ],
+      "kind": "term_posting",
+      "discriminative": true
+    },
+    {
+      "term": "统自",
+      "df": 1,
+      "docs": [
+        "seed-005"
+      ],
+      "kind": "term_posting",
+      "discriminative": true
+    },
+    {
+      "term": "与检",
+      "df": 1,
+      "docs": [
+        "seed-005"
+      ],
+      "kind": "term_posting",
+      "discriminative": true
+    },
+    {
+      "term": "作用",
+      "df": 1,
+      "docs": [
+        "seed-005"
+      ],
+      "kind": "term_posting",
+      "discriminative": true
+    },
+    {
+      "term": "建索",
+      "df": 1,
+      "docs": [
+        "seed-005"
+      ],
+      "kind": "term_posting",
+      "discriminative": true
+    },
+    {
+      "term": "时使",
+      "df": 1,
+      "docs": [
+        "seed-005"
+      ],
+      "kind": "term_posting",
+      "discriminative": true
+    },
+    {
+      "term": "程不",
+      "df": 1,
+      "docs": [
+        "seed-005"
+      ],
+      "kind": "term_posting",
+      "discriminative": true
+    },
+    {
+      "term": "字加",
+      "df": 1,
+      "docs": [
+        "seed-005"
+      ],
+      "kind": "term_posting",
+      "discriminative": true
+    },
+    {
+      "term": "度切",
+      "df": 1,
+      "docs": [
+        "seed-005"
+      ],
+      "kind": "term_posting",
+      "discriminative": true
+    },
+    {
+      "term": "文分",
+      "df": 1,
+      "docs": [
+        "seed-005"
+      ],
+      "kind": "term_posting",
+      "discriminative": true
+    },
+    {
+      "term": "的作",
+      "df": 1,
+      "docs": [
+        "seed-005"
+      ],
+      "kind": "term_posting",
+      "discriminative": true
+    },
+    {
+      "term": "高召",
+      "df": 1,
+      "docs": [
+        "seed-005"
+      ],
+      "kind": "term_posting",
+      "discriminative": true
+    },
+    {
+      "term": "在系",
+      "df": 1,
+      "docs": [
+        "seed-005"
+      ],
+      "kind": "term_posting",
+      "discriminative": true
+    },
+    {
+      "term": "lcut_for_search",
+      "df": 1,
+      "docs": [
+        "seed-005"
+      ],
+      "kind": "term_posting",
+      "discriminative": true
+    },
+    {
+      "term": "为单",
+      "df": 1,
+      "docs": [
+        "seed-005"
+      ],
+      "kind": "term_posting",
+      "discriminative": true
+    },
+    {
+      "term": "切分",
+      "df": 1,
+      "docs": [
+        "seed-005"
+      ],
+      "kind": "term_posting",
+      "discriminative": true
+    },
+    {
+      "term": "动降",
+      "df": 1,
+      "docs": [
+        "seed-005"
+      ],
+      "kind": "term_posting",
+      "discriminative": true
+    },
+    {
+      "term": "细粒",
+      "df": 1,
+      "docs": [
+        "seed-005"
+      ],
+      "kind": "term_posting",
+      "discriminative": true
+    },
+    {
+      "term": "用于",
+      "df": 1,
+      "docs": [
+        "seed-005"
+      ],
+      "kind": "term_posting",
+      "discriminative": true
+    },
+    {
+      "term": "与逆",
+      "df": 1,
+      "docs": [
+        "seed-006"
+      ],
+      "kind": "term_posting",
+      "discriminative": true
+    },
+    {
+      "term": "词频",
+      "df": 1,
+      "docs": [
+        "seed-006"
+      ],
+      "kind": "term_posting",
+      "discriminative": true
+    },
+    {
+      "term": "打分",
+      "df": 1,
+      "docs": [
+        "seed-006"
+      ],
+      "kind": "term_posting",
+      "discriminative": true
+    },
+    {
+      "term": "人工",
+      "df": 1,
+      "docs": [
+        "seed-006"
+      ],
+      "kind": "term_posting",
+      "discriminative": true
+    },
+    {
+      "term": "一化",
+      "df": 1,
+      "docs": [
+        "seed-006"
+      ],
+      "kind": "term_posting",
+      "discriminative": true
+    },
+    {
+      "term": "逆文",
+      "df": 1,
+      "docs": [
+        "seed-006"
+      ],
+      "kind": "term_posting",
+      "discriminative": true
+    },
+    {
+      "term": "时按",
+      "df": 1,
+      "docs": [
+        "seed-006"
+      ],
+      "kind": "term_posting",
+      "discriminative": true
+    },
+    {
+      "term": "带命",
+      "df": 1,
+      "docs": [
+        "seed-006"
+      ],
+      "kind": "term_posting",
+      "discriminative": true
+    },
+    {
+      "term": "于人",
+      "df": 1,
+      "docs": [
+        "seed-006"
+      ],
+      "kind": "term_posting",
+      "discriminative": true
+    },
+    {
+      "term": "top3",
+      "df": 1,
+      "docs": [
+        "seed-006"
+      ],
+      "kind": "term_posting",
+      "discriminative": true
+    },
+    {
+      "term": "函数",
+      "df": 1,
+      "docs": [
+        "seed-006"
+      ],
+      "kind": "term_posting",
+      "discriminative": true
+    },
+    {
+      "term": "化打",
+      "df": 1,
+      "docs": [
+        "seed-006"
+      ],
+      "kind": "term_posting",
+      "discriminative": true
+    },
+    {
+      "term": "是一",
+      "df": 1,
+      "docs": [
+        "seed-006"
+      ],
+      "kind": "term_posting",
+      "discriminative": true
+    },
+    {
+      "term": "种基",
+      "df": 1,
+      "docs": [
+        "seed-006"
+      ],
+      "kind": "term_posting",
+      "discriminative": true
+    },
+    {
+      "term": "于词",
+      "df": 1,
+      "docs": [
+        "seed-006"
+      ],
+      "kind": "term_posting",
+      "discriminative": true
+    },
+    {
+      "term": "工复",
+      "df": 1,
+      "docs": [
+        "seed-006"
+      ],
+      "kind": "term_posting",
+      "discriminative": true
+    },
+    {
+      "term": "复核",
+      "df": 1,
+      "docs": [
+        "seed-006"
+      ],
+      "kind": "term_posting",
+      "discriminative": true
+    },
+    {
+      "term": "长度",
+      "df": 1,
+      "docs": [
+        "seed-006"
+      ],
+      "kind": "term_posting",
+      "discriminative": true
+    },
+    {
+      "term": "基于",
+      "df": 1,
+      "docs": [
+        "seed-006"
+      ],
+      "kind": "term_posting",
+      "discriminative": true
+    },
+    {
+      "term": "询时",
+      "df": 1,
+      "docs": [
+        "seed-006"
+      ],
+      "kind": "term_posting",
+      "discriminative": true
+    },
+    {
+      "term": "排索",
+      "df": 1,
+      "docs": [
+        "seed-006"
+      ],
+      "kind": "term_posting",
+      "discriminative": true
+    },
+    {
+      "term": "的排",
+      "df": 1,
+      "docs": [
+        "seed-006"
+      ],
+      "kind": "term_posting",
+      "discriminative": true
+    },
+    {
+      "term": "附带",
+      "df": 1,
+      "docs": [
+        "seed-006"
+      ],
+      "kind": "term_posting",
+      "discriminative": true
+    },
+    {
+      "term": "并附",
+      "df": 1,
+      "docs": [
+        "seed-006"
+      ],
+      "kind": "term_posting",
+      "discriminative": true
+    },
+    {
+      "term": "一种",
+      "df": 1,
+      "docs": [
+        "seed-006"
+      ],
+      "kind": "term_posting",
+      "discriminative": true
+    },
+    {
+      "term": "查询",
+      "df": 1,
+      "docs": [
+        "seed-006"
+      ],
+      "kind": "term_posting",
+      "discriminative": true
+    },
+    {
+      "term": "归一",
+      "df": 1,
+      "docs": [
+        "seed-006"
+      ],
+      "kind": "term_posting",
+      "discriminative": true
+    },
+    {
+      "term": "中并",
+      "df": 1,
+      "docs": [
+        "seed-006"
+      ],
+      "kind": "term_posting",
+      "discriminative": true
+    },
+    {
+      "term": "排表",
+      "df": 1,
+      "docs": [
+        "seed-006"
+      ],
+      "kind": "term_posting",
+      "discriminative": true
+    },
+    {
+      "term": "idf",
+      "df": 1,
+      "docs": [
+        "seed-006"
+      ],
+      "kind": "term_posting",
+      "discriminative": true
+    },
+    {
+      "term": "频与",
+      "df": 1,
+      "docs": [
+        "seed-006"
+      ],
+      "kind": "term_posting",
+      "discriminative": true
+    },
+    {
+      "term": "便于",
+      "df": 1,
+      "docs": [
+        "seed-006"
+      ],
+      "kind": "term_posting",
+      "discriminative": true
+    },
+    {
+      "term": "与文",
+      "df": 1,
+      "docs": [
+        "seed-006"
+      ],
+      "kind": "term_posting",
+      "discriminative": true
+    },
+    {
+      "term": "率的",
+      "df": 1,
+      "docs": [
+        "seed-006"
+      ],
+      "kind": "term_posting",
+      "discriminative": true
+    },
+    {
+      "term": "实现",
+      "df": 1,
+      "docs": [
+        "seed-006"
+      ],
+      "kind": "term_posting",
+      "discriminative": true
+    },
+    {
+      "term": "度归",
+      "df": 1,
+      "docs": [
+        "seed-006"
+      ],
+      "kind": "term_posting",
+      "discriminative": true
+    },
+    {
+      "term": "文档",
+      "df": 1,
+      "docs": [
+        "seed-006"
+      ],
+      "kind": "term_posting",
+      "discriminative": true
+    },
+    {
+      "term": "频率",
+      "df": 1,
+      "docs": [
+        "seed-006"
+      ],
+      "kind": "term_posting",
+      "discriminative": true
+    },
+    {
+      "term": "序函",
+      "df": 1,
+      "docs": [
+        "seed-006"
+      ],
+      "kind": "term_posting",
+      "discriminative": true
+    },
+    {
+      "term": "排序",
+      "df": 1,
+      "docs": [
+        "seed-006"
+      ],
+      "kind": "term_posting",
+      "discriminative": true
+    },
+    {
+      "term": "现倒",
+      "df": 1,
+      "docs": [
+        "seed-006"
+      ],
+      "kind": "term_posting",
+      "discriminative": true
+    },
+    {
+      "term": "库实",
+      "df": 1,
+      "docs": [
+        "seed-006"
+      ],
+      "kind": "term_posting",
+      "discriminative": true
+    },
+    {
+      "term": "档频",
+      "df": 1,
+      "docs": [
+        "seed-006"
+      ],
+      "kind": "term_posting",
+      "discriminative": true
+    },
+    {
+      "term": "档长",
+      "df": 1,
+      "docs": [
+        "seed-006"
+      ],
+      "kind": "term_posting",
+      "discriminative": true
+    },
+    {
+      "term": "返回",
+      "df": 1,
+      "docs": [
+        "seed-006"
+      ],
+      "kind": "term_posting",
+      "discriminative": true
+    },
+    {
+      "term": "并保",
+      "df": 1,
+      "docs": [
+        "seed-007"
+      ],
+      "kind": "term_posting",
+      "discriminative": true
+    },
+    {
+      "term": "洗规",
+      "df": 1,
+      "docs": [
+        "seed-007"
+      ],
+      "kind": "term_posting",
+      "discriminative": true
+    },
+    {
+      "term": "控制",
+      "df": 1,
+      "docs": [
+        "seed-007"
+      ],
+      "kind": "term_posting",
+      "discriminative": true
+    },
+    {
+      "term": "切块",
+      "df": 1,
+      "docs": [
+        "seed-007"
+      ],
+      "kind": "term_posting",
+      "discriminative": true
+    },
+    {
+      "term": "喂给",
+      "df": 1,
+      "docs": [
+        "seed-007"
+      ],
+      "kind": "term_posting",
+      "discriminative": true
+    },
+    {
+      "term": "去掉",
+      "df": 1,
+      "docs": [
+        "seed-007"
+      ],
+      "kind": "term_posting",
+      "discriminative": true
+    },
+    {
+      "term": "网页",
+      "df": 1,
+      "docs": [
+        "seed-007"
+      ],
+      "kind": "term_posting",
+      "discriminative": true
+    },
+    {
+      "term": "的网",
+      "df": 1,
+      "docs": [
+        "seed-007"
+      ],
+      "kind": "term_posting",
+      "discriminative": true
+    },
+    {
+      "term": "的文",
+      "df": 1,
+      "docs": [
+        "seed-007"
+      ],
+      "kind": "term_posting",
+      "discriminative": true
+    },
+    {
+      "term": "虫拉",
+      "df": 1,
+      "docs": [
+        "seed-007"
+      ],
+      "kind": "term_posting",
+      "discriminative": true
+    },
+    {
+      "term": "块并",
+      "df": 1,
+      "docs": [
+        "seed-007"
+      ],
+      "kind": "term_posting",
+      "discriminative": true
+    },
+    {
+      "term": "拉回",
+      "df": 1,
+      "docs": [
+        "seed-007"
+      ],
+      "kind": "term_posting",
+      "discriminative": true
+    },
+    {
+      "term": "的艾",
+      "df": 1,
+      "docs": [
+        "seed-007"
+      ],
+      "kind": "term_posting",
+      "discriminative": true
+    },
+    {
+      "term": "与控",
+      "df": 1,
+      "docs": [
+        "seed-007"
+      ],
+      "kind": "term_posting",
+      "discriminative": true
+    },
+    {
+      "term": "重叠",
+      "df": 1,
+      "docs": [
+        "seed-007"
+      ],
+      "kind": "term_posting",
+      "discriminative": true
+    },
+    {
+      "term": "统一",
+      "df": 1,
+      "docs": [
+        "seed-007"
+      ],
+      "kind": "term_posting",
+      "discriminative": true
+    },
+    {
+      "term": "前统",
+      "df": 1,
+      "docs": [
+        "seed-007"
+      ],
+      "kind": "term_posting",
+      "discriminative": true
+    },
+    {
+      "term": "html",
+      "df": 1,
+      "docs": [
+        "seed-007"
+      ],
+      "kind": "term_posting",
+      "discriminative": true
+    },
+    {
+      "term": "标签",
+      "df": 1,
+      "docs": [
+        "seed-007"
+      ],
+      "kind": "term_posting",
+      "discriminative": true
+    },
+    {
+      "term": "前缀",
+      "df": 1,
+      "docs": [
+        "seed-007"
+      ],
+      "kind": "term_posting",
+      "discriminative": true
+    },
+    {
+      "term": "洗后",
+      "df": 1,
+      "docs": [
+        "seed-007"
+      ],
+      "kind": "term_posting",
+      "discriminative": true
+    },
+    {
+      "term": "号切",
+      "df": 1,
+      "docs": [
+        "seed-007"
+      ],
+      "kind": "term_posting",
+      "discriminative": true
+    },
+    {
+      "term": "制字",
+      "df": 1,
+      "docs": [
+        "seed-007"
+      ],
+      "kind": "term_posting",
+      "discriminative": true
+    },
+    {
+      "term": "给索",
+      "df": 1,
+      "docs": [
+        "seed-007"
+      ],
+      "kind": "term_posting",
+      "discriminative": true
+    },
+    {
+      "term": "规则",
+      "df": 1,
+      "docs": [
+        "seed-007"
+      ],
+      "kind": "term_posting",
+      "discriminative": true
+    },
+    {
+      "term": "一清",
+      "df": 1,
+      "docs": [
+        "seed-007"
+      ],
+      "kind": "term_posting",
+      "discriminative": true
+    },
+    {
+      "term": "入库",
+      "df": 1,
+      "docs": [
+        "seed-007"
+      ],
+      "kind": "term_posting",
+      "discriminative": true
+    },
+    {
+      "term": "码与",
+      "df": 1,
+      "docs": [
+        "seed-007"
+      ],
+      "kind": "term_posting",
+      "discriminative": true
+    },
+    {
+      "term": "再按",
+      "df": 1,
+      "docs": [
+        "seed-007"
+      ],
+      "kind": "term_posting",
+      "discriminative": true
+    },
+    {
+      "term": "窗口",
+      "df": 1,
+      "docs": [
+        "seed-007"
+      ],
+      "kind": "term_posting",
+      "discriminative": true
+    },
+    {
+      "term": "保留",
+      "df": 1,
+      "docs": [
+        "seed-007"
+      ],
+      "kind": "term_posting",
+      "discriminative": true
+    },
+    {
+      "term": "留重",
+      "df": 1,
+      "docs": [
+        "seed-007"
+      ],
+      "kind": "term_posting",
+      "discriminative": true
+    },
+    {
+      "term": "库前",
+      "df": 1,
+      "docs": [
+        "seed-007"
+      ],
+      "kind": "term_posting",
+      "discriminative": true
+    },
+    {
+      "term": "许喂",
+      "df": 1,
+      "docs": [
+        "seed-007"
+      ],
+      "kind": "term_posting",
+      "discriminative": true
+    },
+    {
+      "term": "情码",
+      "df": 1,
+      "docs": [
+        "seed-007"
+      ],
+      "kind": "term_posting",
+      "discriminative": true
+    },
+    {
+      "term": "叠窗",
+      "df": 1,
+      "docs": [
+        "seed-007"
+      ],
+      "kind": "term_posting",
+      "discriminative": true
+    },
+    {
+      "term": "后的",
+      "df": 1,
+      "docs": [
+        "seed-007"
+      ],
+      "kind": "term_posting",
+      "discriminative": true
+    },
+    {
+      "term": "特前",
+      "df": 1,
+      "docs": [
+        "seed-007"
+      ],
+      "kind": "term_posting",
+      "discriminative": true
+    },
+    {
+      "term": "料清",
+      "df": 1,
+      "docs": [
+        "seed-007"
+      ],
+      "kind": "term_posting",
+      "discriminative": true
+    },
+    {
+      "term": "页在",
+      "df": 1,
+      "docs": [
+        "seed-007"
+      ],
+      "kind": "term_posting",
+      "discriminative": true
+    },
+    {
+      "term": "表情",
+      "df": 1,
+      "docs": [
+        "seed-007"
+      ],
+      "kind": "term_posting",
+      "discriminative": true
+    },
+    {
+      "term": "按句",
+      "df": 1,
+      "docs": [
+        "seed-007"
+      ],
+      "kind": "term_posting",
+      "discriminative": true
+    },
+    {
+      "term": "邮箱",
+      "df": 1,
+      "docs": [
+        "seed-007"
+      ],
+      "kind": "term_posting",
+      "discriminative": true
+    },
+    {
+      "term": "在入",
+      "df": 1,
+      "docs": [
+        "seed-007"
+      ],
+      "kind": "term_posting",
+      "discriminative": true
+    },
+    {
+      "term": "才允",
+      "df": 1,
+      "docs": [
+        "seed-007"
+      ],
+      "kind": "term_posting",
+      "discriminative": true
+    },
+    {
+      "term": "本才",
+      "df": 1,
+      "docs": [
+        "seed-007"
+      ],
+      "kind": "term_posting",
+      "discriminative": true
+    },
+    {
+      "term": "句号",
+      "df": 1,
+      "docs": [
+        "seed-007"
+      ],
+      "kind": "term_posting",
+      "discriminative": true
+    },
+    {
+      "term": "清洗",
+      "df": 1,
+      "docs": [
+        "seed-007"
+      ],
+      "kind": "term_posting",
+      "discriminative": true
+    },
+    {
+      "term": "回的",
+      "df": 1,
+      "docs": [
+        "seed-007"
+      ],
+      "kind": "term_posting",
+      "discriminative": true
+    },
+    {
+      "term": "且可",
+      "df": 1,
+      "docs": [
+        "seed-008"
+      ],
+      "kind": "term_posting",
+      "discriminative": true
+    },
+    {
+      "term": "绝不",
+      "df": 1,
+      "docs": [
+        "seed-008"
+      ],
+      "kind": "term_posting",
+      "discriminative": true
+    },
+    {
+      "term": "不生",
+      "df": 1,
+      "docs": [
+        "seed-008"
+      ],
+      "kind": "term_posting",
+      "discriminative": true
+    },
+    {
+      "term": "有工",
+      "df": 1,
+      "docs": [
+        "seed-008"
+      ],
+      "kind": "term_posting",
+      "discriminative": true
+    },
+    {
+      "term": "靠解",
+      "df": 1,
+      "docs": [
+        "seed-008"
+      ],
+      "kind": "term_posting",
+      "discriminative": true
+    },
+    {
+      "term": "出可",
+      "df": 1,
+      "docs": [
+        "seed-008"
+      ],
+      "kind": "term_posting",
+      "discriminative": true
+    },
+    {
+      "term": "无法",
+      "df": 1,
+      "docs": [
+        "seed-008"
+      ],
+      "kind": "term_posting",
+      "discriminative": true
+    },
+    {
+      "term": "成自",
+      "df": 1,
+      "docs": [
+        "seed-008"
+      ],
+      "kind": "term_posting",
+      "discriminative": true
+    },
+    {
+      "term": "具能",
+      "df": 1,
+      "docs": [
+        "seed-008"
+      ],
+      "kind": "term_posting",
+      "discriminative": true
+    },
+    {
+      "term": "解且",
+      "df": 1,
+      "docs": [
+        "seed-008"
+      ],
+      "kind": "term_posting",
+      "discriminative": true
+    },
+    {
+      "term": "确回",
+      "df": 1,
+      "docs": [
+        "seed-008"
+      ],
+      "kind": "term_posting",
+      "discriminative": true
+    },
+    {
+      "term": "索工",
+      "df": 1,
+      "docs": [
+        "seed-008"
+      ],
+      "kind": "term_posting",
+      "discriminative": true
+    },
+    {
+      "term": "解答",
+      "df": 1,
+      "docs": [
+        "seed-008"
+      ],
+      "kind": "term_posting",
+      "discriminative": true
+    },
+    {
+      "term": "摘录",
+      "df": 1,
+      "docs": [
+        "seed-008"
+      ],
+      "kind": "term_posting",
+      "discriminative": true
+    },
+    {
+      "term": "法可",
+      "df": 1,
+      "docs": [
+        "seed-008"
+      ],
+      "kind": "term_posting",
+      "discriminative": true
+    },
+    {
+      "term": "具给",
+      "df": 1,
+      "docs": [
+        "seed-008"
+      ],
+      "kind": "term_posting",
+      "discriminative": true
+    },
+    {
+      "term": "处且",
+      "df": 1,
+      "docs": [
+        "seed-008"
+      ],
+      "kind": "term_posting",
+      "discriminative": true
+    },
+    {
+      "term": "与来",
+      "df": 1,
+      "docs": [
+        "seed-008"
+      ],
+      "kind": "term_posting",
+      "discriminative": true
+    },
+    {
+      "term": "来源",
+      "df": 1,
+      "docs": [
+        "seed-008"
+      ],
+      "kind": "term_posting",
+      "discriminative": true
+    },
+    {
+      "term": "文摘",
+      "df": 1,
+      "docs": [
+        "seed-008"
+      ],
+      "kind": "term_posting",
+      "discriminative": true
+    },
+    {
+      "term": "无依",
+      "df": 1,
+      "docs": [
+        "seed-008"
+      ],
+      "kind": "term_posting",
+      "discriminative": true
+    },
+    {
+      "term": "录与",
+      "df": 1,
+      "docs": [
+        "seed-008"
+      ],
+      "kind": "term_posting",
+      "discriminative": true
+    },
+    {
+      "term": "能解",
+      "df": 1,
+      "docs": [
+        "seed-008"
+      ],
+      "kind": "term_posting",
+      "discriminative": true
+    },
+    {
+      "term": "依据",
+      "df": 1,
+      "docs": [
+        "seed-008"
+      ],
+      "kind": "term_posting",
+      "discriminative": true
+    },
+    {
+      "term": "本答",
+      "df": 1,
+      "docs": [
+        "seed-008"
+      ],
+      "kind": "term_posting",
+      "discriminative": true
+    },
+    {
+      "term": "料无",
+      "df": 1,
+      "docs": [
+        "seed-008"
+      ],
+      "kind": "term_posting",
+      "discriminative": true
+    },
+    {
+      "term": "出原",
+      "df": 1,
+      "docs": [
+        "seed-008"
+      ],
+      "kind": "term_posting",
+      "discriminative": true
+    },
+    {
+      "term": "由文",
+      "df": 1,
+      "docs": [
+        "seed-008"
+      ],
+      "kind": "term_posting",
+      "discriminative": true
+    },
+    {
+      "term": "分数",
+      "df": 1,
+      "docs": [
+        "seed-008"
+      ],
+      "kind": "term_posting",
+      "discriminative": true
+    },
+    {
+      "term": "据时",
+      "df": 1,
+      "docs": [
+        "seed-008"
+      ],
+      "kind": "term_posting",
+      "discriminative": true
+    },
+    {
+      "term": "doc_id",
+      "df": 1,
+      "docs": [
+        "seed-008"
+      ],
+      "kind": "term_posting",
+      "discriminative": true
+    },
+    {
+      "term": "可靠",
+      "df": 1,
+      "docs": [
+        "seed-008"
+      ],
+      "kind": "term_posting",
+      "discriminative": true
+    },
+    {
+      "term": "答无",
+      "df": 1,
+      "docs": [
+        "seed-008"
+      ],
+      "kind": "term_posting",
+      "discriminative": true
+    },
+    {
+      "term": "统明",
+      "df": 1,
+      "docs": [
+        "seed-008"
+      ],
+      "kind": "term_posting",
+      "discriminative": true
+    },
+    {
+      "term": "须带",
+      "df": 1,
+      "docs": [
+        "seed-008"
+      ],
+      "kind": "term_posting",
+      "discriminative": true
+    },
+    {
+      "term": "自由",
+      "df": 1,
+      "docs": [
+        "seed-008"
+      ],
+      "kind": "term_posting",
+      "discriminative": true
+    },
+    {
+      "term": "且语",
+      "df": 1,
+      "docs": [
+        "seed-008"
+      ],
+      "kind": "term_posting",
+      "discriminative": true
+    },
+    {
+      "term": "试群",
+      "df": 1,
+      "docs": [
+        "seed-009"
+      ],
+      "kind": "term_posting",
+      "discriminative": true
+    },
+    {
+      "term": "要订",
+      "df": 1,
+      "docs": [
+        "seed-009"
+      ],
+      "kind": "term_posting",
+      "discriminative": true
+    },
+    {
+      "term": "订阅",
+      "df": 1,
+      "docs": [
+        "seed-009"
+      ],
+      "kind": "term_posting",
+      "discriminative": true
+    },
+    {
+      "term": "qqbotsdk",
+      "df": 1,
+      "docs": [
+        "seed-009"
+      ],
+      "kind": "term_posting",
+      "discriminative": true
+    },
+    {
+      "term": "过官",
+      "df": 1,
+      "docs": [
+        "seed-009"
+      ],
+      "kind": "term_posting",
+      "discriminative": true
+    },
+    {
+      "term": "botpy",
+      "df": 1,
+      "docs": [
+        "seed-009"
+      ],
+      "kind": "term_posting",
+      "discriminative": true
+    },
+    {
+      "term": "qq-botpy",
+      "df": 1,
+      "docs": [
+        "seed-009"
+      ],
+      "kind": "term_posting",
+      "discriminative": true
+    },
+    {
+      "term": "需要",
+      "df": 1,
+      "docs": [
+        "seed-009"
+      ],
+      "kind": "term_posting",
+      "discriminative": true
+    },
+    {
+      "term": "内被",
+      "df": 1,
+      "docs": [
+        "seed-009"
+      ],
+      "kind": "term_posting",
+      "discriminative": true
+    },
+    {
+      "term": "接入",
+      "df": 1,
+      "docs": [
+        "seed-009"
+      ],
+      "kind": "term_posting",
+      "discriminative": true
+    },
+    {
+      "term": "public_messages",
+      "df": 1,
+      "docs": [
+        "seed-009"
+      ],
+      "kind": "term_posting",
+      "discriminative": true
+    },
+    {
+      "term": "被艾",
+      "df": 1,
+      "docs": [
+        "seed-009"
+      ],
+      "kind": "term_posting",
+      "discriminative": true
+    },
+    {
+      "term": "回调",
+      "df": 1,
+      "docs": [
+        "seed-009"
+      ],
+      "kind": "term_posting",
+      "discriminative": true
+    },
+    {
+      "term": "测试",
+      "df": 1,
+      "docs": [
+        "seed-009"
+      ],
+      "kind": "term_posting",
+      "discriminative": true
+    },
+    {
+      "term": "官方",
+      "df": 1,
+      "docs": [
+        "seed-009"
+      ],
+      "kind": "term_posting",
+      "discriminative": true
+    },
+    {
+      "term": "触发",
+      "df": 1,
+      "docs": [
+        "seed-009"
+      ],
+      "kind": "term_posting",
+      "discriminative": true
+    },
+    {
+      "term": "时触",
+      "df": 1,
+      "docs": [
+        "seed-009"
+      ],
+      "kind": "term_posting",
+      "discriminative": true
+    },
+    {
+      "term": "message.reply",
+      "df": 1,
+      "docs": [
+        "seed-009"
+      ],
+      "kind": "term_posting",
+      "discriminative": true
+    },
+    {
+      "term": "群通",
+      "df": 1,
+      "docs": [
+        "seed-009"
+      ],
+      "kind": "term_posting",
+      "discriminative": true
+    },
+    {
+      "term": "代码",
+      "df": 1,
+      "docs": [
+        "seed-009"
+      ],
+      "kind": "term_posting",
+      "discriminative": true
+    },
+    {
+      "term": "导入",
+      "df": 1,
+      "docs": [
+        "seed-009"
+      ],
+      "kind": "term_posting",
+      "discriminative": true
+    },
+    {
+      "term": "特时",
+      "df": 1,
+      "docs": [
+        "seed-009"
+      ],
+      "kind": "term_posting",
+      "discriminative": true
+    },
+    {
+      "term": "码导",
+      "df": 1,
+      "docs": [
+        "seed-009"
+      ],
+      "kind": "term_posting",
+      "discriminative": true
+    },
+    {
+      "term": "入方",
+      "df": 1,
+      "docs": [
+        "seed-009"
+      ],
+      "kind": "term_posting",
+      "discriminative": true
+    },
+    {
+      "term": "入名",
+      "df": 1,
+      "docs": [
+        "seed-009"
+      ],
+      "kind": "term_posting",
+      "discriminative": true
+    },
+    {
+      "term": "通过",
+      "df": 1,
+      "docs": [
+        "seed-009"
+      ],
+      "kind": "term_posting",
+      "discriminative": true
+    },
+    {
+      "term": "名为",
+      "df": 1,
+      "docs": [
+        "seed-009"
+      ],
+      "kind": "term_posting",
+      "discriminative": true
+    },
+    {
+      "term": "回复",
+      "df": 1,
+      "docs": [
+        "seed-009"
+      ],
+      "kind": "term_posting",
+      "discriminative": true
+    },
+    {
+      "term": "方式",
+      "df": 1,
+      "docs": [
+        "seed-009"
+      ],
+      "kind": "term_posting",
+      "discriminative": true
+    },
+    {
+      "term": "sdk",
+      "df": 1,
+      "docs": [
+        "seed-009"
+      ],
+      "kind": "term_posting",
+      "discriminative": true
+    },
+    {
+      "term": "intent",
+      "df": 1,
+      "docs": [
+        "seed-009"
+      ],
+      "kind": "term_posting",
+      "discriminative": true
+    },
+    {
+      "term": "名是",
+      "df": 1,
+      "docs": [
+        "seed-009"
+      ],
+      "kind": "term_posting",
+      "discriminative": true
+    },
+    {
+      "term": "包名",
+      "df": 1,
+      "docs": [
+        "seed-009"
+      ],
+      "kind": "term_posting",
+      "discriminative": true
+    },
+    {
+      "term": "聊场",
+      "df": 1,
+      "docs": [
+        "seed-010"
+      ],
+      "kind": "term_posting",
+      "discriminative": true
+    },
+    {
+      "term": "等待",
+      "df": 1,
+      "docs": [
+        "seed-010"
+      ],
+      "kind": "term_posting",
+      "discriminative": true
+    },
+    {
+      "term": "放平",
+      "df": 1,
+      "docs": [
+        "seed-010"
+      ],
+      "kind": "term_posting",
+      "discriminative": true
+    },
+    {
+      "term": "后默",
+      "df": 1,
+      "docs": [
+        "seed-010"
+      ],
+      "kind": "term_posting",
+      "discriminative": true
+    },
+    {
+      "term": "需额",
+      "df": 1,
+      "docs": [
+        "seed-010"
+      ],
+      "kind": "term_posting",
+      "discriminative": true
+    },
+    {
+      "term": "在环",
+      "df": 1,
+      "docs": [
+        "seed-010"
+      ],
+      "kind": "term_posting",
+      "discriminative": true
+    },
+    {
+      "term": "变量",
+      "df": 1,
+      "docs": [
+        "seed-010"
+      ],
+      "kind": "term_posting",
+      "discriminative": true
+    },
+    {
+      "term": "平台",
+      "df": 1,
+      "docs": [
+        "seed-010"
+      ],
+      "kind": "term_posting",
+      "discriminative": true
+    },
+    {
+      "term": "创建",
+      "df": 1,
+      "docs": [
+        "seed-010"
+      ],
+      "kind": "term_posting",
+      "discriminative": true
+    },
+    {
+      "term": "qqbot_app_secret",
+      "df": 1,
+      "docs": [
+        "seed-010"
+      ],
+      "kind": "term_posting",
+      "discriminative": true
+    },
+    {
+      "term": "额外",
+      "df": 1,
+      "docs": [
+        "seed-010"
+      ],
+      "kind": "term_posting",
+      "discriminative": true
+    },
+    {
+      "term": "权限",
+      "df": 1,
+      "docs": [
+        "seed-010"
+      ],
+      "kind": "term_posting",
+      "discriminative": true
+    },
+    {
+      "term": "appsecret",
+      "df": 1,
+      "docs": [
+        "seed-010"
+      ],
+      "kind": "term_posting",
+      "discriminative": true
+    },
+    {
+      "term": "默认",
+      "df": 1,
+      "docs": [
+        "seed-010"
+      ],
+      "kind": "term_posting",
+      "discriminative": true
+    },
+    {
+      "term": "并等",
+      "df": 1,
+      "docs": [
+        "seed-010"
+      ],
+      "kind": "term_posting",
+      "discriminative": true
+    },
+    {
+      "term": "里使",
+      "df": 1,
+      "docs": [
+        "seed-010"
+      ],
+      "kind": "term_posting",
+      "discriminative": true
+    },
+    {
+      "term": "只有",
+      "df": 1,
+      "docs": [
+        "seed-010"
+      ],
+      "kind": "term_posting",
+      "discriminative": true
+    },
+    {
+      "term": "在群",
+      "df": 1,
+      "docs": [
+        "seed-010"
+      ],
+      "kind": "term_posting",
+      "discriminative": true
+    },
+    {
+      "term": "qqbot_app_id",
+      "df": 1,
+      "docs": [
+        "seed-010"
+      ],
+      "kind": "term_posting",
+      "discriminative": true
+    },
+    {
+      "term": "有频",
+      "df": 1,
+      "docs": [
+        "seed-010"
+      ],
+      "kind": "term_posting",
+      "discriminative": true
+    },
+    {
+      "term": "选群",
+      "df": 1,
+      "docs": [
+        "seed-010"
+      ],
+      "kind": "term_posting",
+      "discriminative": true
+    },
+    {
+      "term": "权使",
+      "df": 1,
+      "docs": [
+        "seed-010"
+      ],
+      "kind": "term_posting",
+      "discriminative": true
+    },
+    {
+      "term": "开放",
+      "df": 1,
+      "docs": [
+        "seed-010"
+      ],
+      "kind": "term_posting",
+      "discriminative": true
+    },
+    {
+      "term": "审核",
+      "df": 1,
+      "docs": [
+        "seed-010"
+      ],
+      "kind": "term_posting",
+      "discriminative": true
+    },
+    {
+      "term": "建机",
+      "df": 1,
+      "docs": [
+        "seed-010"
+      ],
+      "kind": "term_posting",
+      "discriminative": true
+    },
+    {
+      "term": "台创",
+      "df": 1,
+      "docs": [
+        "seed-010"
+      ],
+      "kind": "term_posting",
+      "discriminative": true
+    },
+    {
+      "term": "写在",
+      "df": 1,
+      "docs": [
+        "seed-010"
+      ],
+      "kind": "term_posting",
+      "discriminative": true
+    },
+    {
+      "term": "聊里",
+      "df": 1,
+      "docs": [
+        "seed-010"
+      ],
+      "kind": "term_posting",
+      "discriminative": true
+    },
+    {
+      "term": "appid",
+      "df": 1,
+      "docs": [
+        "seed-010"
+      ],
+      "kind": "term_posting",
+      "discriminative": true
+    },
+    {
+      "term": "景申",
+      "df": 1,
+      "docs": [
+        "seed-010"
+      ],
+      "kind": "term_posting",
+      "discriminative": true
+    },
+    {
+      "term": "待审",
+      "df": 1,
+      "docs": [
+        "seed-010"
+      ],
+      "kind": "term_posting",
+      "discriminative": true
+    },
+    {
+      "term": "申请",
+      "df": 1,
+      "docs": [
+        "seed-010"
+      ],
+      "kind": "term_posting",
+      "discriminative": true
+    },
+    {
+      "term": "要在",
+      "df": 1,
+      "docs": [
+        "seed-010"
+      ],
+      "kind": "term_posting",
+      "discriminative": true
+    },
+    {
+      "term": "用需",
+      "df": 1,
+      "docs": [
+        "seed-010"
+      ],
+      "kind": "term_posting",
+      "discriminative": true
+    },
+    {
+      "term": "外勾",
+      "df": 1,
+      "docs": [
+        "seed-010"
+      ],
+      "kind": "term_posting",
+      "discriminative": true
+    },
+    {
+      "term": "勾选",
+      "df": 1,
+      "docs": [
+        "seed-010"
+      ],
+      "kind": "term_posting",
+      "discriminative": true
+    },
+    {
+      "term": "鉴权",
+      "df": 1,
+      "docs": [
+        "seed-010"
+      ],
+      "kind": "term_posting",
+      "discriminative": true
+    },
+    {
+      "term": "群聊",
+      "df": 1,
+      "docs": [
+        "seed-010"
+      ],
+      "kind": "term_posting",
+      "discriminative": true
+    },
+    {
+      "term": "景并",
+      "df": 1,
+      "docs": [
+        "seed-010"
+      ],
+      "kind": "term_posting",
+      "discriminative": true
+    },
+    {
+      "term": "频道",
+      "df": 1,
+      "docs": [
+        "seed-010"
+      ],
+      "kind": "term_posting",
+      "discriminative": true
+    },
+    {
+      "term": "境变",
+      "df": 1,
+      "docs": [
+        "seed-010"
+      ],
+      "kind": "term_posting",
+      "discriminative": true
+    },
+    {
+      "term": "认只",
+      "df": 1,
+      "docs": [
+        "seed-010"
+      ],
+      "kind": "term_posting",
+      "discriminative": true
+    },
+    {
+      "term": "道权",
+      "df": 1,
+      "docs": [
+        "seed-010"
+      ],
+      "kind": "term_posting",
+      "discriminative": true
+    },
+    {
+      "term": "与数",
+      "df": 1,
+      "docs": [
+        "seed-011"
+      ],
+      "kind": "term_posting",
+      "discriminative": true
+    },
+    {
+      "term": "线可",
+      "df": 1,
+      "docs": [
+        "seed-011"
+      ],
+      "kind": "term_posting",
+      "discriminative": true
+    },
+    {
+      "term": "到云",
+      "df": 1,
+      "docs": [
+        "seed-011"
+      ],
+      "kind": "term_posting",
+      "discriminative": true
+    },
+    {
+      "term": "数据",
+      "df": 1,
+      "docs": [
+        "seed-011"
+      ],
+      "kind": "term_posting",
+      "discriminative": true
+    },
+    {
+      "term": "离线",
+      "df": 1,
+      "docs": [
+        "seed-011"
+      ],
+      "kind": "term_posting",
+      "discriminative": true
+    },
+    {
+      "term": "户设",
+      "df": 1,
+      "docs": [
+        "seed-011"
+      ],
+      "kind": "term_posting",
+      "discriminative": true
+    },
+    {
+      "term": "成计",
+      "df": 1,
+      "docs": [
+        "seed-011"
+      ],
+      "kind": "term_posting",
+      "discriminative": true
+    },
+    {
+      "term": "都留",
+      "df": 1,
+      "docs": [
+        "seed-011"
+      ],
+      "kind": "term_posting",
+      "discriminative": true
+    },
+    {
+      "term": "备上",
+      "df": 1,
+      "docs": [
+        "seed-011"
+      ],
+      "kind": "term_posting",
+      "discriminative": true
+    },
+    {
+      "term": "延稳",
+      "df": 1,
+      "docs": [
+        "seed-011"
+      ],
+      "kind": "term_posting",
+      "discriminative": true
+    },
+    {
+      "term": "留在",
+      "df": 1,
+      "docs": [
+        "seed-011"
+      ],
+      "kind": "term_posting",
+      "discriminative": true
+    },
+    {
+      "term": "侧推",
+      "df": 1,
+      "docs": [
+        "seed-011"
+      ],
+      "kind": "term_posting",
+      "discriminative": true
+    },
+    {
+      "term": "更好",
+      "df": 1,
+      "docs": [
+        "seed-011"
+      ],
+      "kind": "term_posting",
+      "discriminative": true
+    },
+    {
+      "term": "据都",
+      "df": 1,
+      "docs": [
+        "seed-011"
+      ],
+      "kind": "term_posting",
+      "discriminative": true
+    },
+    {
+      "term": "是可",
+      "df": 1,
+      "docs": [
+        "seed-011"
+      ],
+      "kind": "term_posting",
+      "discriminative": true
+    },
+    {
+      "term": "云端",
+      "df": 1,
+      "docs": [
+        "seed-011"
+      ],
+      "kind": "term_posting",
+      "discriminative": true
+    },
+    {
+      "term": "用算",
+      "df": 1,
+      "docs": [
+        "seed-011"
+      ],
+      "kind": "term_posting",
+      "discriminative": true
+    },
+    {
+      "term": "存有",
+      "df": 1,
+      "docs": [
+        "seed-011"
+      ],
+      "kind": "term_posting",
+      "discriminative": true
+    },
+    {
+      "term": "上完",
+      "df": 1,
+      "docs": [
+        "seed-011"
+      ],
+      "kind": "term_posting",
+      "discriminative": true
+    },
+    {
+      "term": "用户",
+      "df": 1,
+      "docs": [
+        "seed-011"
+      ],
+      "kind": "term_posting",
+      "discriminative": true
+    },
+    {
+      "term": "价是",
+      "df": 1,
+      "docs": [
+        "seed-011"
+      ],
+      "kind": "term_posting",
+      "discriminative": true
+    },
+    {
+      "term": "把请",
+      "df": 1,
+      "docs": [
+        "seed-011"
+      ],
+      "kind": "term_posting",
+      "discriminative": true
+    },
+    {
+      "term": "代价",
+      "df": 1,
+      "docs": [
+        "seed-011"
+      ],
+      "kind": "term_posting",
+      "discriminative": true
+    },
+    {
+      "term": "理的",
+      "df": 1,
+      "docs": [
+        "seed-011"
+      ],
+      "kind": "term_posting",
+      "discriminative": true
+    },
+    {
+      "term": "设备",
+      "df": 1,
+      "docs": [
+        "seed-011"
+      ],
+      "kind": "term_posting",
+      "discriminative": true
+    },
+    {
+      "term": "在用",
+      "df": 1,
+      "docs": [
+        "seed-011"
+      ],
+      "kind": "term_posting",
+      "discriminative": true
+    },
+    {
+      "term": "稳定",
+      "df": 1,
+      "docs": [
+        "seed-011"
+      ],
+      "kind": "term_posting",
+      "discriminative": true
+    },
+    {
+      "term": "请求",
+      "df": 1,
+      "docs": [
+        "seed-011"
+      ],
+      "kind": "term_posting",
+      "discriminative": true
+    },
+    {
+      "term": "型与",
+      "df": 1,
+      "docs": [
+        "seed-011"
+      ],
+      "kind": "term_posting",
+      "discriminative": true
+    },
+    {
+      "term": "隐私",
+      "df": 1,
+      "docs": [
+        "seed-011"
+      ],
+      "kind": "term_posting",
+      "discriminative": true
+    },
+    {
+      "term": "的定",
+      "df": 1,
+      "docs": [
+        "seed-011"
+      ],
+      "kind": "term_posting",
+      "discriminative": true
+    },
+    {
+      "term": "理指",
+      "df": 1,
+      "docs": [
+        "seed-011"
+      ],
+      "kind": "term_posting",
+      "discriminative": true
+    },
+    {
+      "term": "点是",
+      "df": 1,
+      "docs": [
+        "seed-011"
+      ],
+      "kind": "term_posting",
+      "discriminative": true
+    },
+    {
+      "term": "发到",
+      "df": 1,
+      "docs": [
+        "seed-011"
+      ],
+      "kind": "term_posting",
+      "discriminative": true
+    },
+    {
+      "term": "定义",
+      "df": 1,
+      "docs": [
+        "seed-011"
+      ],
+      "kind": "term_posting",
+      "discriminative": true
+    },
+    {
+      "term": "是离",
+      "df": 1,
+      "docs": [
+        "seed-011"
+      ],
+      "kind": "term_posting",
+      "discriminative": true
+    },
+    {
+      "term": "私更",
+      "df": 1,
+      "docs": [
+        "seed-011"
+      ],
+      "kind": "term_posting",
+      "discriminative": true
+    },
+    {
+      "term": "优点",
+      "df": 1,
+      "docs": [
+        "seed-011"
+      ],
+      "kind": "term_posting",
+      "discriminative": true
+    },
+    {
+      "term": "有限",
+      "df": 1,
+      "docs": [
+        "seed-011"
+      ],
+      "kind": "term_posting",
+      "discriminative": true
+    },
+    {
+      "term": "求发",
+      "df": 1,
+      "docs": [
+        "seed-011"
+      ],
+      "kind": "term_posting",
+      "discriminative": true
+    },
+    {
+      "term": "指模",
+      "df": 1,
+      "docs": [
+        "seed-011"
+      ],
+      "kind": "term_posting",
+      "discriminative": true
+    },
+    {
+      "term": "不把",
+      "df": 1,
+      "docs": [
+        "seed-011"
+      ],
+      "kind": "term_posting",
+      "discriminative": true
+    },
+    {
+      "term": "推理",
+      "df": 1,
+      "docs": [
+        "seed-011"
+      ],
+      "kind": "term_posting",
+      "discriminative": true
+    },
+    {
+      "term": "的原",
+      "df": 1,
+      "docs": [
+        "seed-012"
+      ],
+      "kind": "term_posting",
+      "discriminative": true
+    },
+    {
+      "term": "找出",
+      "df": 1,
+      "docs": [
+        "seed-012"
+      ],
+      "kind": "term_posting",
+      "discriminative": true
+    },
+    {
+      "term": "料中",
+      "df": 1,
+      "docs": [
+        "seed-012"
+      ],
+      "kind": "term_posting",
+      "discriminative": true
+    },
+    {
+      "term": "文片",
+      "df": 1,
+      "docs": [
+        "seed-012"
+      ],
+      "kind": "term_posting",
+      "discriminative": true
+    },
+    {
+      "term": "中找",
+      "df": 1,
+      "docs": [
+        "seed-012"
+      ],
+      "kind": "term_posting",
+      "discriminative": true
+    },
+    {
+      "term": "从已",
+      "df": 1,
+      "docs": [
+        "seed-012"
+      ],
+      "kind": "term_posting",
+      "discriminative": true
+    },
+    {
+      "term": "出最",
+      "df": 1,
+      "docs": [
+        "seed-012"
+      ],
+      "kind": "term_posting",
+      "discriminative": true
+    },
+    {
+      "term": "成新",
+      "df": 1,
+      "docs": [
+        "seed-012"
+      ],
+      "kind": "term_posting",
+      "discriminative": true
+    },
+    {
+      "term": "最相",
+      "df": 1,
+      "docs": [
+        "seed-012"
+      ],
+      "kind": "term_posting",
+      "discriminative": true
+    },
+    {
+      "term": "小模",
+      "df": 1,
+      "docs": [
+        "seed-012"
+      ],
+      "kind": "term_posting",
+      "discriminative": true
+    },
+    {
+      "term": "字生",
+      "df": 1,
+      "docs": [
+        "seed-012"
+      ],
+      "kind": "term_posting",
+      "discriminative": true
+    },
+    {
+      "term": "它天",
+      "df": 1,
+      "docs": [
+        "seed-012"
+      ],
+      "kind": "term_posting",
+      "discriminative": true
+    },
+    {
+      "term": "已有",
+      "df": 1,
+      "docs": [
+        "seed-012"
+      ],
+      "kind": "term_posting",
+      "discriminative": true
+    },
+    {
+      "term": "与本",
+      "df": 1,
+      "docs": [
+        "seed-012"
+      ],
+      "kind": "term_posting",
+      "discriminative": true
+    },
+    {
+      "term": "地小",
+      "df": 1,
+      "docs": [
+        "seed-012"
+      ],
+      "kind": "term_posting",
+      "discriminative": true
+    },
+    {
+      "term": "险低",
+      "df": 1,
+      "docs": [
+        "seed-012"
+      ],
+      "kind": "term_posting",
+      "discriminative": true
+    },
+    {
+      "term": "句子",
+      "df": 1,
+      "docs": [
+        "seed-012"
+      ],
+      "kind": "term_posting",
+      "discriminative": true
+    },
+    {
+      "term": "风险",
+      "df": 1,
+      "docs": [
+        "seed-012"
+      ],
+      "kind": "term_posting",
+      "discriminative": true
+    },
+    {
+      "term": "为答",
+      "df": 1,
+      "docs": [
+        "seed-012"
+      ],
+      "kind": "term_posting",
+      "discriminative": true
+    },
+    {
+      "term": "然带",
+      "df": 1,
+      "docs": [
+        "seed-012"
+      ],
+      "kind": "term_posting",
+      "discriminative": true
+    },
+    {
+      "term": "适合",
+      "df": 1,
+      "docs": [
+        "seed-012"
+      ],
+      "kind": "term_posting",
+      "discriminative": true
+    },
+    {
+      "term": "式问",
+      "df": 1,
+      "docs": [
+        "seed-012"
+      ],
+      "kind": "term_posting",
+      "discriminative": true
+    },
+    {
+      "term": "答从",
+      "df": 1,
+      "docs": [
+        "seed-012"
+      ],
+      "kind": "term_posting",
+      "discriminative": true
+    },
+    {
+      "term": "型问",
+      "df": 1,
+      "docs": [
+        "seed-012"
+      ],
+      "kind": "term_posting",
+      "discriminative": true
+    },
+    {
+      "term": "段作",
+      "df": 1,
+      "docs": [
+        "seed-012"
+      ],
+      "kind": "term_posting",
+      "discriminative": true
+    },
+    {
+      "term": "是逐",
+      "df": 1,
+      "docs": [
+        "seed-012"
+      ],
+      "kind": "term_posting",
+      "discriminative": true
+    },
+    {
+      "term": "相关",
+      "df": 1,
+      "docs": [
+        "seed-012"
+      ],
+      "kind": "term_posting",
+      "discriminative": true
+    },
+    {
+      "term": "识型",
+      "df": 1,
+      "docs": [
+        "seed-012"
+      ],
+      "kind": "term_posting",
+      "discriminative": true
+    },
+    {
+      "term": "幻觉",
+      "df": 1,
+      "docs": [
+        "seed-012"
+      ],
+      "kind": "term_posting",
+      "discriminative": true
+    },
+    {
+      "term": "觉风",
+      "df": 1,
+      "docs": [
+        "seed-012"
+      ],
+      "kind": "term_posting",
+      "discriminative": true
+    },
+    {
+      "term": "有语",
+      "df": 1,
+      "docs": [
+        "seed-012"
+      ],
+      "kind": "term_posting",
+      "discriminative": true
+    },
+    {
+      "term": "型场",
+      "df": 1,
+      "docs": [
+        "seed-012"
+      ],
+      "kind": "term_posting",
+      "discriminative": true
+    },
+    {
+      "term": "问答",
+      "df": 1,
+      "docs": [
+        "seed-012"
+      ],
+      "kind": "term_posting",
+      "discriminative": true
+    },
+    {
+      "term": "关的",
+      "df": 1,
+      "docs": [
+        "seed-012"
+      ],
+      "kind": "term_posting",
+      "discriminative": true
+    },
+    {
+      "term": "天然",
+      "df": 1,
+      "docs": [
+        "seed-012"
+      ],
+      "kind": "term_posting",
+      "discriminative": true
+    },
+    {
+      "term": "合知",
+      "df": 1,
+      "docs": [
+        "seed-012"
+      ],
+      "kind": "term_posting",
+      "discriminative": true
+    },
+    {
+      "term": "逐字",
+      "df": 1,
+      "docs": [
+        "seed-012"
+      ],
+      "kind": "term_posting",
+      "discriminative": true
+    },
+    {
+      "term": "题与",
+      "df": 1,
+      "docs": [
+        "seed-012"
+      ],
+      "kind": "term_posting",
+      "discriminative": true
+    },
+    {
+      "term": "新句",
+      "df": 1,
+      "docs": [
+        "seed-012"
+      ],
+      "kind": "term_posting",
+      "discriminative": true
+    },
+    {
+      "term": "去除",
+      "df": 1,
+      "docs": [
+        "seed-013"
+      ],
+      "kind": "term_posting",
+      "discriminative": true
+    },
+    {
+      "term": "能回",
+      "df": 1,
+      "docs": [
+        "seed-013"
+      ],
+      "kind": "term_posting",
+      "discriminative": true
+    },
+    {
+      "term": "联网",
+      "df": 1,
+      "docs": [
+        "seed-013"
+      ],
+      "kind": "term_posting",
+      "discriminative": true
+    },
+    {
+      "term": "库拉",
+      "df": 1,
+      "docs": [
+        "seed-013"
+      ],
+      "kind": "term_posting",
+      "discriminative": true
+    },
+    {
+      "term": "内的",
+      "df": 1,
+      "docs": [
+        "seed-013"
+      ],
+      "kind": "term_posting",
+      "discriminative": true
+    },
+    {
+      "term": "时约",
+      "df": 1,
+      "docs": [
+        "seed-013"
+      ],
+      "kind": "term_posting",
+      "discriminative": true
+    },
+    {
+      "term": "答内",
+      "df": 1,
+      "docs": [
+        "seed-013"
+      ],
+      "kind": "term_posting",
+      "discriminative": true
+    },
+    {
+      "term": "卡范",
+      "df": 1,
+      "docs": [
+        "seed-013"
+      ],
+      "kind": "term_posting",
+      "discriminative": true
+    },
+    {
+      "term": "并去",
+      "df": 1,
+      "docs": [
+        "seed-013"
+      ],
+      "kind": "term_posting",
+      "discriminative": true
+    },
+    {
+      "term": "料并",
+      "df": 1,
+      "docs": [
+        "seed-013"
+      ],
+      "kind": "term_posting",
+      "discriminative": true
+    },
+    {
+      "term": "算或",
+      "df": 1,
+      "docs": [
+        "seed-013"
+      ],
+      "kind": "term_posting",
+      "discriminative": true
+    },
+    {
+      "term": "围内",
+      "df": 1,
+      "docs": [
+        "seed-013"
+      ],
+      "kind": "term_posting",
+      "discriminative": true
+    },
+    {
+      "term": "拉语",
+      "df": 1,
+      "docs": [
+        "seed-013"
+      ],
+      "kind": "term_posting",
+      "discriminative": true
+    },
+    {
+      "term": "须可",
+      "df": 1,
+      "docs": [
+        "seed-013"
+      ],
+      "kind": "term_posting",
+      "discriminative": true
+    },
+    {
+      "term": "或带",
+      "df": 1,
+      "docs": [
+        "seed-013"
+      ],
+      "kind": "term_posting",
+      "discriminative": true
+    },
+    {
+      "term": "虫库",
+      "df": 1,
+      "docs": [
+        "seed-013"
+      ],
+      "kind": "term_posting",
+      "discriminative": true
+    },
+    {
+      "term": "不联",
+      "df": 1,
+      "docs": [
+        "seed-013"
+      ],
+      "kind": "term_posting",
+      "discriminative": true
+    },
+    {
+      "term": "许爬",
+      "df": 1,
+      "docs": [
+        "seed-013"
+      ],
+      "kind": "term_posting",
+      "discriminative": true
+    },
+    {
+      "term": "范围",
+      "df": 1,
+      "docs": [
+        "seed-013"
+      ],
+      "kind": "term_posting",
+      "discriminative": true
+    },
+    {
+      "term": "器只",
+      "df": 1,
+      "docs": [
+        "seed-013"
+      ],
+      "kind": "term_posting",
+      "discriminative": true
+    },
+    {
+      "term": "只用",
+      "df": 1,
+      "docs": [
+        "seed-013"
+      ],
+      "kind": "term_posting",
+      "discriminative": true
+    },
+    {
+      "term": "制互",
+      "df": 1,
+      "docs": [
+        "seed-014"
+      ],
+      "kind": "term_posting",
+      "discriminative": true
+    },
+    {
+      "term": "date",
+      "df": 1,
+      "docs": [
+        "seed-014"
+      ],
+      "kind": "term_posting",
+      "discriminative": true
+    },
+    {
+      "term": "度时",
+      "df": 1,
+      "docs": [
+        "seed-014"
+      ],
+      "kind": "term_posting",
+      "discriminative": true
+    },
+    {
+      "term": "期与",
+      "df": 1,
+      "docs": [
+        "seed-014"
+      ],
+      "kind": "term_posting",
+      "discriminative": true
+    },
+    {
+      "term": "求值",
+      "df": 1,
+      "docs": [
+        "seed-014"
+      ],
+      "kind": "term_posting",
+      "discriminative": true
+    },
+    {
+      "term": "间互",
+      "df": 1,
+      "docs": [
+        "seed-014"
+      ],
+      "kind": "term_posting",
+      "discriminative": true
+    },
+    {
+      "term": "互转",
+      "df": 1,
+      "docs": [
+        "seed-014"
+      ],
+      "kind": "term_posting",
+      "discriminative": true
+    },
+    {
+      "term": "加抽",
+      "df": 1,
+      "docs": [
+        "seed-014"
+      ],
+      "kind": "term_posting",
+      "discriminative": true
+    },
+    {
+      "term": "percent",
+      "df": 1,
+      "docs": [
+        "seed-014"
+      ],
+      "kind": "term_posting",
+      "discriminative": true
+    },
+    {
+      "term": "涨跌",
+      "df": 1,
+      "docs": [
+        "seed-014"
+      ],
+      "kind": "term_posting",
+      "discriminative": true
+    },
+    {
+      "term": "式作",
+      "df": 1,
+      "docs": [
+        "seed-014"
+      ],
+      "kind": "term_posting",
+      "discriminative": true
+    },
+    {
+      "term": "最大公约数",
+      "df": 1,
+      "docs": [
+        "seed-014"
+      ],
+      "kind": "term_posting",
+      "discriminative": true
+    },
+    {
+      "term": "最小公倍数",
+      "df": 1,
+      "docs": [
+        "seed-014"
+      ],
+      "kind": "term_posting",
+      "discriminative": true
+    },
+    {
+      "term": "比与",
+      "df": 1,
+      "docs": [
+        "seed-014"
+      ],
+      "kind": "term_posting",
+      "discriminative": true
+    },
+    {
+      "term": "全表",
+      "df": 1,
+      "docs": [
+        "seed-014"
+      ],
+      "kind": "term_posting",
+      "discriminative": true
+    },
+    {
+      "term": "达式",
+      "df": 1,
+      "docs": [
+        "seed-014"
+      ],
+      "kind": "term_posting",
+      "discriminative": true
+    },
+    {
+      "term": "速度",
+      "df": 1,
+      "docs": [
+        "seed-014"
+      ],
+      "kind": "term_posting",
+      "discriminative": true
+    },
+    {
+      "term": "位换",
+      "df": 1,
+      "docs": [
+        "seed-014"
+      ],
+      "kind": "term_posting",
+      "discriminative": true
+    },
+    {
+      "term": "具体",
+      "df": 1,
+      "docs": [
+        "seed-014"
+      ],
+      "kind": "term_posting",
+      "discriminative": true
+    },
+    {
+      "term": "与星",
+      "df": 1,
+      "docs": [
+        "seed-014"
+      ],
+      "kind": "term_posting",
+      "discriminative": true
+    },
+    {
+      "term": "跌幅",
+      "df": 1,
+      "docs": [
+        "seed-014"
+      ],
+      "kind": "term_posting",
+      "discriminative": true
+    },
+    {
+      "term": "表达",
+      "df": 1,
+      "docs": [
+        "seed-014"
+      ],
+      "kind": "term_posting",
+      "discriminative": true
+    },
+    {
+      "term": "base",
+      "df": 1,
+      "docs": [
+        "seed-014"
+      ],
+      "kind": "term_posting",
+      "discriminative": true
+    },
+    {
+      "term": "体数",
+      "df": 1,
+      "docs": [
+        "seed-014"
+      ],
+      "kind": "term_posting",
+      "discriminative": true
+    },
+    {
+      "term": "注册",
+      "df": 1,
+      "docs": [
+        "seed-014"
+      ],
+      "kind": "term_posting",
+      "discriminative": true
+    },
+    {
+      "term": "百分",
+      "df": 1,
+      "docs": [
+        "seed-014"
+      ],
+      "kind": "term_posting",
+      "discriminative": true
+    },
+    {
+      "term": "换算",
+      "df": 1,
+      "docs": [
+        "seed-014"
+      ],
+      "kind": "term_posting",
+      "discriminative": true
+    },
+    {
+      "term": "路程",
+      "df": 1,
+      "docs": [
+        "seed-014"
+      ],
+      "kind": "term_posting",
+      "discriminative": true
+    },
+    {
+      "term": "与涨",
+      "df": 1,
+      "docs": [
+        "seed-014"
+      ],
+      "kind": "term_posting",
+      "discriminative": true
+    },
+    {
+      "term": "册工",
+      "df": 1,
+      "docs": [
+        "seed-014"
+      ],
+      "kind": "term_posting",
+      "discriminative": true
+    },
+    {
+      "term": "gcdlcm",
+      "df": 1,
+      "docs": [
+        "seed-014"
+      ],
+      "kind": "term_posting",
+      "discriminative": true
+    },
+    {
+      "term": "进制",
+      "df": 1,
+      "docs": [
+        "seed-014"
+      ],
+      "kind": "term_posting",
+      "discriminative": true
+    },
+    {
+      "term": "时间",
+      "df": 1,
+      "docs": [
+        "seed-014"
+      ],
+      "kind": "term_posting",
+      "discriminative": true
+    },
+    {
+      "term": "地知",
+      "df": 1,
+      "docs": [
+        "seed-014"
+      ],
+      "kind": "term_posting",
+      "discriminative": true
+    },
+    {
+      "term": "星期",
+      "df": 1,
+      "docs": [
+        "seed-014"
+      ],
+      "kind": "term_posting",
+      "discriminative": true
+    },
+    {
+      "term": "lookup",
+      "df": 1,
+      "docs": [
+        "seed-014"
+      ],
+      "kind": "term_posting",
+      "discriminative": true
+    },
+    {
+      "term": "数列",
+      "df": 1,
+      "docs": [
+        "seed-014"
+      ],
+      "kind": "term_posting",
+      "discriminative": true
+    },
+    {
+      "term": "speed",
+      "df": 1,
+      "docs": [
+        "seed-014"
+      ],
+      "kind": "term_posting",
+      "discriminative": true
+    },
+    {
+      "term": "程速",
+      "df": 1,
+      "docs": [
+        "seed-014"
+      ],
+      "kind": "term_posting",
+      "discriminative": true
+    },
+    {
+      "term": "列统",
+      "df": 1,
+      "docs": [
+        "seed-014"
+      ],
+      "kind": "term_posting",
+      "discriminative": true
+    },
+    {
+      "term": "安全",
+      "df": 1,
+      "docs": [
+        "seed-014"
+      ],
+      "kind": "term_posting",
+      "discriminative": true
+    },
+    {
+      "term": "stat",
+      "df": 1,
+      "docs": [
+        "seed-014"
+      ],
+      "kind": "term_posting",
+      "discriminative": true
+    },
+    {
+      "term": "式求",
+      "df": 1,
+      "docs": [
+        "seed-014"
+      ],
+      "kind": "term_posting",
+      "discriminative": true
+    },
+    {
+      "term": "取结",
+      "df": 1,
+      "docs": [
+        "seed-014"
+      ],
+      "kind": "term_posting",
+      "discriminative": true
+    },
+    {
+      "term": "已注",
+      "df": 1,
+      "docs": [
+        "seed-014"
+      ],
+      "kind": "term_posting",
+      "discriminative": true
+    },
+    {
+      "term": "分比",
+      "df": 1,
+      "docs": [
+        "seed-014"
+      ],
+      "kind": "term_posting",
+      "discriminative": true
+    },
+    {
+      "term": "互求",
+      "df": 1,
+      "docs": [
+        "seed-014"
+      ],
+      "kind": "term_posting",
+      "discriminative": true
+    },
+    {
+      "term": "的数",
+      "df": 1,
+      "docs": [
+        "seed-017"
+      ],
+      "kind": "term_posting",
+      "discriminative": true
+    },
+    {
+      "term": "除以",
+      "df": 1,
+      "docs": [
+        "seed-017"
+      ],
+      "kind": "term_posting",
+      "discriminative": true
+    },
+    {
+      "term": "案和",
+      "df": 1,
+      "docs": [
+        "seed-017"
+      ],
+      "kind": "term_posting",
+      "discriminative": true
+    },
+    {
+      "term": "步的",
+      "df": 1,
+      "docs": [
+        "seed-017"
+      ],
+      "kind": "term_posting",
+      "discriminative": true
+    },
+    {
+      "term": "出分",
+      "df": 1,
+      "docs": [
+        "seed-017"
+      ],
+      "kind": "term_posting",
+      "discriminative": true
+    },
+    {
+      "term": "mb",
+      "df": 1,
+      "docs": [
+        "seed-017"
+      ],
+      "kind": "term_posting",
+      "discriminative": true
+    },
+    {
+      "term": "个步",
+      "df": 1,
+      "docs": [
+        "seed-017"
+      ],
+      "kind": "term_posting",
+      "discriminative": true
+    },
+    {
+      "term": "多个",
+      "df": 1,
+      "docs": [
+        "seed-017"
+      ],
+      "kind": "term_posting",
+      "discriminative": true
+    },
+    {
+      "term": "词拆",
+      "df": 1,
+      "docs": [
+        "seed-017"
+      ],
+      "kind": "term_posting",
+      "discriminative": true
+    },
+    {
+      "term": "1gb",
+      "df": 1,
+      "docs": [
+        "seed-017"
+      ],
+      "kind": "term_posting",
+      "discriminative": true
+    },
+    {
+      "term": "句用",
+      "df": 1,
+      "docs": [
+        "seed-017"
+      ],
+      "kind": "term_posting",
+      "discriminative": true
+    },
+    {
+      "term": "是多",
+      "df": 1,
+      "docs": [
+        "seed-017"
+      ],
+      "kind": "term_posting",
+      "discriminative": true
+    },
+    {
+      "term": "例如",
+      "df": 1,
+      "docs": [
+        "seed-017"
+      ],
+      "kind": "term_posting",
+      "discriminative": true
+    },
+    {
+      "term": "依次",
+      "df": 1,
+      "docs": [
+        "seed-017"
+      ],
+      "kind": "term_posting",
+      "discriminative": true
+    },
+    {
+      "term": "果作",
+      "df": 1,
+      "docs": [
+        "seed-017"
+      ],
+      "kind": "term_posting",
+      "discriminative": true
+    },
+    {
+      "term": "步答",
+      "df": 1,
+      "docs": [
+        "seed-017"
+      ],
+      "kind": "term_posting",
+      "discriminative": true
+    },
+    {
+      "term": "上一",
+      "df": 1,
+      "docs": [
+        "seed-017"
+      ],
+      "kind": "term_posting",
+      "discriminative": true
+    },
+    {
+      "term": "并给",
+      "df": 1,
+      "docs": [
+        "seed-017"
+      ],
+      "kind": "term_posting",
+      "discriminative": true
+    },
+    {
+      "term": "步一",
+      "df": 1,
+      "docs": [
+        "seed-017"
+      ],
+      "kind": "term_posting",
+      "discriminative": true
+    },
+    {
+      "term": "成多",
+      "df": 1,
+      "docs": [
+        "seed-017"
+      ],
+      "kind": "term_posting",
+      "discriminative": true
+    },
+    {
+      "term": "终结",
+      "df": 1,
+      "docs": [
+        "seed-017"
+      ],
+      "kind": "term_posting",
+      "discriminative": true
+    },
+    {
+      "term": "会依",
+      "df": 1,
+      "docs": [
+        "seed-017"
+      ],
+      "kind": "term_posting",
+      "discriminative": true
+    },
+    {
+      "term": "用再",
+      "df": 1,
+      "docs": [
+        "seed-017"
+      ],
+      "kind": "term_posting",
+      "discriminative": true
+    },
+    {
+      "term": "分步",
+      "df": 1,
+      "docs": [
+        "seed-017"
+      ],
+      "kind": "term_posting",
+      "discriminative": true
+    },
+    {
+      "term": "多步工具链",
+      "df": 1,
+      "docs": [
+        "seed-017"
+      ],
+      "kind": "term_posting",
+      "discriminative": true
+    },
+    {
+      "term": "再除",
+      "df": 1,
+      "docs": [
+        "seed-017"
+      ],
+      "kind": "term_posting",
+      "discriminative": true
+    },
+    {
+      "term": "等词",
+      "df": 1,
+      "docs": [
+        "seed-017"
+      ],
+      "kind": "term_posting",
+      "discriminative": true
+    },
+    {
+      "term": "着等",
+      "df": 1,
+      "docs": [
+        "seed-017"
+      ],
+      "kind": "term_posting",
+      "discriminative": true
+    },
+    {
+      "term": "入下",
+      "df": 1,
+      "docs": [
+        "seed-017"
+      ],
+      "kind": "term_posting",
+      "discriminative": true
+    },
+    {
+      "term": "一工",
+      "df": 1,
+      "docs": [
+        "seed-017"
+      ],
+      "kind": "term_posting",
+      "discriminative": true
+    },
+    {
+      "term": "值结",
+      "df": 1,
+      "docs": [
+        "seed-017"
+      ],
+      "kind": "term_posting",
+      "discriminative": true
+    },
+    {
+      "term": "次调",
+      "df": 1,
+      "docs": [
+        "seed-017"
+      ],
+      "kind": "term_posting",
+      "discriminative": true
+    },
+    {
+      "term": "最终",
+      "df": 1,
+      "docs": [
+        "seed-017"
+      ],
+      "kind": "term_posting",
+      "discriminative": true
+    },
+    {
+      "term": "一步",
+      "df": 1,
+      "docs": [
+        "seed-017"
+      ],
+      "kind": "term_posting",
+      "discriminative": true
+    },
+    {
+      "term": "支持",
+      "df": 1,
+      "docs": [
+        "seed-017"
+      ],
+      "kind": "term_posting",
+      "discriminative": true
+    },
+    {
+      "term": "拆成",
+      "df": 1,
+      "docs": [
+        "seed-017"
+      ],
+      "kind": "term_posting",
+      "discriminative": true
+    },
+    {
+      "term": "下一",
+      "df": 1,
+      "docs": [
+        "seed-017"
+      ],
+      "kind": "term_posting",
+      "discriminative": true
+    },
+    {
+      "term": "接着",
+      "df": 1,
+      "docs": [
+        "seed-017"
+      ],
+      "kind": "term_posting",
+      "discriminative": true
+    },
+    {
+      "term": "和最",
+      "df": 1,
+      "docs": [
+        "seed-017"
+      ],
+      "kind": "term_posting",
+      "discriminative": true
+    },
+    {
+      "term": "问句",
+      "df": 1,
+      "docs": [
+        "seed-017"
+      ],
+      "kind": "term_posting",
+      "discriminative": true
+    },
+    {
+      "term": "步骤",
+      "df": 1,
+      "docs": [
+        "seed-017"
+      ],
+      "kind": "term_posting",
+      "discriminative": true
+    },
+    {
+      "term": "索置",
+      "df": 1,
+      "docs": [
+        "seed-018"
+      ],
+      "kind": "term_posting",
+      "discriminative": true
+    },
+    {
+      "term": "式一",
+      "df": 1,
+      "docs": [
+        "seed-018"
+      ],
+      "kind": "term_posting",
+      "discriminative": true
+    },
+    {
+      "term": "这项",
+      "df": 1,
+      "docs": [
+        "seed-018"
+      ],
+      "kind": "term_posting",
+      "discriminative": true
+    },
+    {
+      "term": "信阈",
+      "df": 1,
+      "docs": [
+        "seed-018"
+      ],
+      "kind": "term_posting",
+      "discriminative": true
+    },
+    {
+      "term": "被当",
+      "df": 1,
+      "docs": [
+        "seed-018"
+      ],
+      "kind": "term_posting",
+      "discriminative": true
+    },
+    {
+      "term": "阈值",
+      "df": 1,
+      "docs": [
+        "seed-018"
+      ],
+      "kind": "term_posting",
+      "discriminative": true
+    },
+    {
+      "term": "值时",
+      "df": 1,
+      "docs": [
+        "seed-018"
+      ],
+      "kind": "term_posting",
+      "discriminative": true
+    },
+    {
+      "term": "段被",
+      "df": 1,
+      "docs": [
+        "seed-018"
+      ],
+      "kind": "term_posting",
+      "discriminative": true
+    },
+    {
+      "term": "无关",
+      "df": 1,
+      "docs": [
+        "seed-018"
+      ],
+      "kind": "term_posting",
+      "discriminative": true
+    },
+    {
+      "term": "分无",
+      "df": 1,
+      "docs": [
+        "seed-018"
+      ],
+      "kind": "term_posting",
+      "discriminative": true
+    },
+    {
+      "term": "成答",
+      "df": 1,
+      "docs": [
+        "seed-018"
+      ],
+      "kind": "term_posting",
+      "discriminative": true
+    },
+    {
+      "term": "当成",
+      "df": 1,
+      "docs": [
+        "seed-018"
+      ],
+      "kind": "term_posting",
+      "discriminative": true
+    },
+    {
+      "term": "果的",
+      "df": 1,
+      "docs": [
+        "seed-018"
+      ],
+      "kind": "term_posting",
+      "discriminative": true
+    },
+    {
+      "term": "造内",
+      "df": 1,
+      "docs": [
+        "seed-018"
+      ],
+      "kind": "term_posting",
+      "discriminative": true
+    },
+    {
+      "term": "分低",
+      "df": 1,
+      "docs": [
+        "seed-018"
+      ],
+      "kind": "term_posting",
+      "discriminative": true
+    },
+    {
+      "term": "项约",
+      "df": 1,
+      "docs": [
+        "seed-018"
+      ],
+      "kind": "term_posting",
+      "discriminative": true
+    },
+    {
+      "term": "关片",
+      "df": 1,
+      "docs": [
+        "seed-018"
+      ],
+      "kind": "term_posting",
+      "discriminative": true
+    },
+    {
+      "term": "的最",
+      "df": 1,
+      "docs": [
+        "seed-018"
+      ],
+      "kind": "term_posting",
+      "discriminative": true
+    },
+    {
+      "term": "低于",
+      "df": 1,
+      "docs": [
+        "seed-018"
+      ],
+      "kind": "term_posting",
+      "discriminative": true
+    },
+    {
+      "term": "高分",
+      "df": 1,
+      "docs": [
+        "seed-018"
+      ],
+      "kind": "term_posting",
+      "discriminative": true
+    },
+    {
+      "term": "具的",
+      "df": 1,
+      "docs": [
+        "seed-018"
+      ],
+      "kind": "term_posting",
+      "discriminative": true
+    },
+    {
+      "term": "免低",
+      "df": 1,
+      "docs": [
+        "seed-018"
+      ],
+      "kind": "term_posting",
+      "discriminative": true
+    },
+    {
+      "term": "具拒",
+      "df": 1,
+      "docs": [
+        "seed-018"
+      ],
+      "kind": "term_posting",
+      "discriminative": true
+    },
+    {
+      "term": "最高",
+      "df": 1,
+      "docs": [
+        "seed-018"
+      ],
+      "kind": "term_posting",
+      "discriminative": true
+    },
+    {
+      "term": "置信",
+      "df": 1,
+      "docs": [
+        "seed-018"
+      ],
+      "kind": "term_posting",
+      "discriminative": true
+    },
+    {
+      "term": "于阈",
+      "df": 1,
+      "docs": [
+        "seed-018"
+      ],
+      "kind": "term_posting",
+      "discriminative": true
+    },
+    {
+      "term": "的可",
+      "df": 1,
+      "docs": [
+        "seed-018"
+      ],
+      "kind": "term_posting",
+      "discriminative": true
+    },
+    {
+      "term": "束和",
+      "df": 1,
+      "docs": [
+        "seed-018"
+      ],
+      "kind": "term_posting",
+      "discriminative": true
+    },
+    {
+      "term": "索结",
+      "df": 1,
+      "docs": [
+        "seed-018"
+      ],
+      "kind": "term_posting",
+      "discriminative": true
+    },
+    {
+      "term": "一起",
+      "df": 1,
+      "docs": [
+        "seed-018"
+      ],
+      "kind": "term_posting",
+      "discriminative": true
+    },
+    {
+      "term": "低分",
+      "df": 1,
+      "docs": [
+        "seed-018"
+      ],
+      "kind": "term_posting",
+      "discriminative": true
+    },
+    {
+      "term": "stats",
+      "df": 1,
+      "docs": [
+        "seed-015"
+      ],
+      "kind": "term_posting",
+      "discriminative": true
+    },
+    {
+      "term": "trace",
+      "df": 1,
+      "docs": [
+        "seed-015"
+      ],
+      "kind": "term_posting",
+      "discriminative": true
+    },
+    {
+      "term": "接进",
+      "df": 1,
+      "docs": [
+        "seed-015"
+      ],
+      "kind": "term_posting",
+      "discriminative": true
+    },
+    {
+      "term": "题查",
+      "df": 1,
+      "docs": [
+        "seed-015"
+      ],
+      "kind": "term_posting",
+      "discriminative": true
+    },
+    {
+      "term": "看工",
+      "df": 1,
+      "docs": [
+        "seed-015"
+      ],
+      "kind": "term_posting",
+      "discriminative": true
+    },
+    {
+      "term": "容直",
+      "df": 1,
+      "docs": [
+        "seed-015"
+      ],
+      "kind": "term_posting",
+      "discriminative": true
+    },
+    {
+      "term": "解流",
+      "df": 1,
+      "docs": [
+        "seed-015"
+      ],
+      "kind": "term_posting",
+      "discriminative": true
+    },
+    {
+      "term": "特机",
+      "df": 1,
+      "docs": [
+        "seed-015"
+      ],
+      "kind": "term_posting",
+      "discriminative": true
+    },
+    {
+      "term": "行指",
+      "df": 1,
+      "docs": [
+        "seed-015"
+      ],
+      "kind": "term_posting",
+      "discriminative": true
+    },
+    {
+      "term": "余内",
+      "df": 1,
+      "docs": [
+        "seed-015"
+      ],
+      "kind": "term_posting",
+      "discriminative": true
+    },
+    {
+      "term": "查看",
+      "df": 1,
+      "docs": [
+        "seed-015"
+      ],
+      "kind": "term_posting",
+      "discriminative": true
+    },
+    {
+      "term": "帮助",
+      "df": 1,
+      "docs": [
+        "seed-015"
+      ],
+      "kind": "term_posting",
+      "discriminative": true
+    },
+    {
+      "term": "tools",
+      "df": 1,
+      "docs": [
+        "seed-015"
+      ],
+      "kind": "term_posting",
+      "discriminative": true
+    },
+    {
+      "term": "群可",
+      "df": 1,
+      "docs": [
+        "seed-015"
+      ],
+      "kind": "term_posting",
+      "discriminative": true
+    },
+    {
+      "term": "其余",
+      "df": 1,
+      "docs": [
+        "seed-015"
+      ],
+      "kind": "term_posting",
+      "discriminative": true
+    },
+    {
+      "term": "轨迹",
+      "df": 1,
+      "docs": [
+        "seed-015"
+      ],
+      "kind": "term_posting",
+      "discriminative": true
+    },
+    {
+      "term": "后可",
+      "df": 1,
+      "docs": [
+        "seed-015"
+      ],
+      "kind": "term_posting",
+      "discriminative": true
+    },
+    {
+      "term": "指令",
+      "df": 1,
+      "docs": [
+        "seed-015"
+      ],
+      "kind": "term_posting",
+      "discriminative": true
+    },
+    {
+      "term": "help",
+      "df": 1,
+      "docs": [
+        "seed-015"
+      ],
+      "kind": "term_posting",
+      "discriminative": true
+    },
+    {
+      "term": "内艾",
+      "df": 1,
+      "docs": [
+        "seed-015"
+      ],
+      "kind": "term_posting",
+      "discriminative": true
+    },
+    {
+      "term": "加问",
+      "df": 1,
+      "docs": [
+        "seed-015"
+      ],
+      "kind": "term_posting",
+      "discriminative": true
+    },
+    {
+      "term": "用轨",
+      "df": 1,
+      "docs": [
+        "seed-015"
+      ],
+      "kind": "term_posting",
+      "discriminative": true
+    },
+    {
+      "term": "用指",
+      "df": 1,
+      "docs": [
+        "seed-015"
+      ],
+      "kind": "term_posting",
+      "discriminative": true
+    },
+    {
+      "term": "直接",
+      "df": 1,
+      "docs": [
+        "seed-015"
+      ],
+      "kind": "term_posting",
+      "discriminative": true
+    },
+    {
+      "term": "进入",
+      "df": 1,
+      "docs": [
+        "seed-015"
+      ],
+      "kind": "term_posting",
+      "discriminative": true
+    },
+    {
+      "term": "定位",
+      "df": 1,
+      "docs": [
+        "seed-016"
+      ],
+      "kind": "term_posting",
+      "discriminative": true
+    },
+    {
+      "term": "核心",
+      "df": 1,
+      "docs": [
+        "seed-016"
+      ],
+      "kind": "term_posting",
+      "discriminative": true
+    },
+    {
+      "term": "能用",
+      "df": 1,
+      "docs": [
+        "seed-016"
+      ],
+      "kind": "term_posting",
+      "discriminative": true
+    },
+    {
+      "term": "位是",
+      "df": 1,
+      "docs": [
+        "seed-016"
+      ],
+      "kind": "term_posting",
+      "discriminative": true
+    },
+    {
+      "term": "好用",
+      "df": 1,
+      "docs": [
+        "seed-016"
+      ],
+      "kind": "term_posting",
+      "discriminative": true
+    },
+    {
+      "term": "是让",
+      "df": 1,
+      "docs": [
+        "seed-016"
+      ],
+      "kind": "term_posting",
+      "discriminative": true
+    },
+    {
+      "term": "项目",
+      "df": 1,
+      "docs": [
+        "seed-016"
+      ],
+      "kind": "term_posting",
+      "discriminative": true
+    },
+    {
+      "term": "让手",
+      "df": 1,
+      "docs": [
+        "seed-016"
+      ],
+      "kind": "term_posting",
+      "discriminative": true
+    },
+    {
+      "term": "的好",
+      "df": 1,
+      "docs": [
+        "seed-016"
+      ],
+      "kind": "term_posting",
+      "discriminative": true
+    },
+    {
+      "term": "与端",
+      "df": 1,
+      "docs": [
+        "seed-016"
+      ],
+      "kind": "term_posting",
+      "discriminative": true
+    },
+    {
+      "term": "名称",
+      "df": 1,
+      "docs": [
+        "seed-016"
+      ],
+      "kind": "term_posting",
+      "discriminative": true
+    },
+    {
+      "term": "机也",
+      "df": 1,
+      "docs": [
+        "seed-016"
+      ],
+      "kind": "term_posting",
+      "discriminative": true
+    },
+    {
+      "term": "心指",
+      "df": 1,
+      "docs": [
+        "seed-016"
+      ],
+      "kind": "term_posting",
+      "discriminative": true
+    },
+    {
+      "term": "上本",
+      "df": 1,
+      "docs": [
+        "seed-016"
+      ],
+      "kind": "term_posting",
+      "discriminative": true
+    },
+    {
+      "term": "目名",
+      "df": 1,
+      "docs": [
+        "seed-016"
+      ],
+      "kind": "term_posting",
+      "discriminative": true
+    },
+    {
+      "term": "地的",
+      "df": 1,
+      "docs": [
+        "seed-016"
+      ],
+      "kind": "term_posting",
+      "discriminative": true
+    },
+    {
+      "term": "是解",
+      "df": 1,
+      "docs": [
+        "seed-016"
+      ],
+      "kind": "term_posting",
+      "discriminative": true
+    },
+    {
+      "term": "版本",
+      "df": 1,
+      "docs": [
+        "seed-016"
+      ],
+      "kind": "term_posting",
+      "discriminative": true
+    },
+    {
+      "term": "本与",
+      "df": 1,
+      "docs": [
+        "seed-016"
+      ],
+      "kind": "term_posting",
+      "discriminative": true
+    },
+    {
+      "term": "侧时",
+      "df": 1,
+      "docs": [
+        "seed-016"
+      ],
+      "kind": "term_posting",
+      "discriminative": true
+    },
+    {
+      "term": "代号",
+      "df": 1,
+      "docs": [
+        "seed-016"
+      ],
+      "kind": "term_posting",
+      "discriminative": true
+    },
+    {
+      "term": "用上",
+      "df": 1,
+      "docs": [
+        "seed-016"
+      ],
+      "kind": "term_posting",
+      "discriminative": true
+    },
+    {
+      "term": "与代",
+      "df": 1,
+      "docs": [
+        "seed-016"
+      ],
+      "kind": "term_posting",
+      "discriminative": true
+    },
+    {
+      "term": "致性",
+      "df": 1,
+      "docs": [
+        "seed-019"
+      ],
+      "kind": "term_posting",
+      "discriminative": true
+    },
+    {
+      "term": "过重",
+      "df": 1,
+      "docs": [
+        "seed-019"
+      ],
+      "kind": "term_posting",
+      "discriminative": true
+    },
+    {
+      "term": "压缩",
+      "df": 1,
+      "docs": [
+        "seed-019"
+      ],
+      "kind": "term_posting",
+      "discriminative": true
+    },
+    {
+      "term": "引可",
+      "df": 1,
+      "docs": [
+        "seed-019"
+      ],
+      "kind": "term_posting",
+      "discriminative": true
+    },
+    {
+      "term": "签名",
+      "df": 1,
+      "docs": [
+        "seed-019"
+      ],
+      "kind": "term_posting",
+      "discriminative": true
+    },
+    {
+      "term": "跳过",
+      "df": 1,
+      "docs": [
+        "seed-019"
+      ],
+      "kind": "term_posting",
+      "discriminative": true
+    },
+    {
+      "term": "引擎",
+      "df": 1,
+      "docs": [
+        "seed-019"
+      ],
+      "kind": "term_posting",
+      "discriminative": true
+    },
+    {
+      "term": "json",
+      "df": 1,
+      "docs": [
+        "seed-019"
+      ],
+      "kind": "term_posting",
+      "discriminative": true
+    },
+    {
+      "term": "索引持久化",
+      "df": 1,
+      "docs": [
+        "seed-019"
+      ],
+      "kind": "term_posting",
+      "discriminative": true
+    },
+    {
+      "term": "名校",
+      "df": 1,
+      "docs": [
+        "seed-019"
+      ],
+      "kind": "term_posting",
+      "discriminative": true
+    },
+    {
+      "term": "段显",
+      "df": 1,
+      "docs": [
+        "seed-019"
+      ],
+      "kind": "term_posting",
+      "discriminative": true
+    },
+    {
+      "term": "式预",
+      "df": 1,
+      "docs": [
+        "seed-019"
+      ],
+      "kind": "term_posting",
+      "discriminative": true
+    },
+    {
+      "term": "可持",
+      "df": 1,
+      "docs": [
+        "seed-019"
+      ],
+      "kind": "term_posting",
+      "discriminative": true
+    },
+    {
+      "term": "本可",
+      "df": 1,
+      "docs": [
+        "seed-019"
+      ],
+      "kind": "term_posting",
+      "discriminative": true
+    },
+    {
+      "term": "重建",
+      "df": 1,
+      "docs": [
+        "seed-019"
+      ],
+      "kind": "term_posting",
+      "discriminative": true
+    },
+    {
+      "term": "缓存",
+      "df": 1,
+      "docs": [
+        "seed-019"
+      ],
+      "kind": "term_posting",
+      "discriminative": true
+    },
+    {
+      "term": "化为",
+      "df": 1,
+      "docs": [
+        "seed-019"
+      ],
+      "kind": "term_posting",
+      "discriminative": true
+    },
+    {
+      "term": "在构",
+      "df": 1,
+      "docs": [
+        "seed-019"
+      ],
+      "kind": "term_posting",
+      "discriminative": true
+    },
+    {
+      "term": "缩的",
+      "df": 1,
+      "docs": [
+        "seed-019"
+      ],
+      "kind": "term_posting",
+      "discriminative": true
+    },
+    {
+      "term": "词词",
+      "df": 1,
+      "docs": [
+        "seed-019"
+      ],
+      "kind": "term_posting",
+      "discriminative": true
+    },
+    {
+      "term": "构造",
+      "df": 1,
+      "docs": [
+        "seed-019"
+      ],
+      "kind": "term_posting",
+      "discriminative": true
+    },
+    {
+      "term": "预热",
+      "df": 1,
+      "docs": [
+        "seed-019"
+      ],
+      "kind": "term_posting",
+      "discriminative": true
+    },
+    {
+      "term": "zlib",
+      "df": 1,
+      "docs": [
+        "seed-019"
+      ],
+      "kind": "term_posting",
+      "discriminative": true
+    },
+    {
+      "term": "持久",
+      "df": 1,
+      "docs": [
+        "seed-019"
+      ],
+      "kind": "term_posting",
+      "discriminative": true
+    },
+    {
+      "term": "可度",
+      "df": 1,
+      "docs": [
+        "seed-019"
+      ],
+      "kind": "term_posting",
+      "discriminative": true
+    },
+    {
+      "term": "用语",
+      "df": 1,
+      "docs": [
+        "seed-019"
+      ],
+      "kind": "term_posting",
+      "discriminative": true
+    },
+    {
+      "term": "词典",
+      "df": 1,
+      "docs": [
+        "seed-019"
+      ],
+      "kind": "term_posting",
+      "discriminative": true
+    },
+    {
+      "term": "中缓",
+      "df": 1,
+      "docs": [
+        "seed-019"
+      ],
+      "kind": "term_posting",
+      "discriminative": true
+    },
+    {
+      "term": "擎在",
+      "df": 1,
+      "docs": [
+        "seed-019"
+      ],
+      "kind": "term_posting",
+      "discriminative": true
+    },
+    {
+      "term": "显式",
+      "df": 1,
+      "docs": [
+        "seed-019"
+      ],
+      "kind": "term_posting",
+      "discriminative": true
+    },
+    {
+      "term": "时跳",
+      "df": 1,
+      "docs": [
+        "seed-019"
+      ],
+      "kind": "term_posting",
+      "discriminative": true
+    },
+    {
+      "term": "验一",
+      "df": 1,
+      "docs": [
+        "seed-019"
+      ],
+      "kind": "term_posting",
+      "discriminative": true
+    },
+    {
+      "term": "造阶",
+      "df": 1,
+      "docs": [
+        "seed-019"
+      ],
+      "kind": "term_posting",
+      "discriminative": true
+    },
+    {
+      "term": "久化",
+      "df": 1,
+      "docs": [
+        "seed-019"
+      ],
+      "kind": "term_posting",
+      "discriminative": true
+    },
+    {
+      "term": "文件",
+      "df": 1,
+      "docs": [
+        "seed-019"
+      ],
+      "kind": "term_posting",
+      "discriminative": true
+    },
+    {
+      "term": "存时",
+      "df": 1,
+      "docs": [
+        "seed-019"
+      ],
+      "kind": "term_posting",
+      "discriminative": true
+    },
+    {
+      "term": "成本",
+      "df": 1,
+      "docs": [
+        "seed-019"
+      ],
+      "kind": "term_posting",
+      "discriminative": true
+    },
+    {
+      "term": "热分",
+      "df": 1,
+      "docs": [
+        "seed-019"
+      ],
+      "kind": "term_posting",
+      "discriminative": true
+    },
+    {
+      "term": "料签",
+      "df": 1,
+      "docs": [
+        "seed-019"
+      ],
+      "kind": "term_posting",
+      "discriminative": true
+    },
+    {
+      "term": "阶段",
+      "df": 1,
+      "docs": [
+        "seed-019"
+      ],
+      "kind": "term_posting",
+      "discriminative": true
+    },
+    {
+      "term": "器度",
+      "df": 1,
+      "docs": [
+        "seed-020"
+      ],
+      "kind": "term_posting",
+      "discriminative": true
+    },
+    {
+      "term": "回归",
+      "df": 1,
+      "docs": [
+        "seed-020"
+      ],
+      "kind": "term_posting",
+      "discriminative": true
+    },
+    {
+      "term": "基准",
+      "df": 1,
+      "docs": [
+        "seed-020"
+      ],
+      "kind": "term_posting",
+      "discriminative": true
+    },
+    {
+      "term": "单次",
+      "df": 1,
+      "docs": [
+        "seed-020"
+      ],
+      "kind": "term_posting",
+      "discriminative": true
+    },
+    {
+      "term": "存预",
+      "df": 1,
+      "docs": [
+        "seed-020"
+      ],
+      "kind": "term_posting",
+      "discriminative": true
+    },
+    {
+      "term": "归看",
+      "df": 1,
+      "docs": [
+        "seed-020"
+      ],
+      "kind": "term_posting",
+      "discriminative": true
+    },
+    {
+      "term": "次时",
+      "df": 1,
+      "docs": [
+        "seed-020"
+      ],
+      "kind": "term_posting",
+      "discriminative": true
+    },
+    {
+      "term": "链正",
+      "df": 1,
+      "docs": [
+        "seed-020"
+      ],
+      "kind": "term_posting",
+      "discriminative": true
+    },
+    {
+      "term": "和峰",
+      "df": 1,
+      "docs": [
+        "seed-020"
+      ],
+      "kind": "term_posting",
+      "discriminative": true
+    },
+    {
+      "term": "值内",
+      "df": 1,
+      "docs": [
+        "seed-020"
+      ],
+      "kind": "term_posting",
+      "discriminative": true
+    },
+    {
+      "term": "及单",
+      "df": 1,
+      "docs": [
+        "seed-020"
+      ],
+      "kind": "term_posting",
+      "discriminative": true
+    },
+    {
+      "term": "用题",
+      "df": 1,
+      "docs": [
+        "seed-020"
+      ],
+      "kind": "term_posting",
+      "discriminative": true
+    },
+    {
+      "term": "与判",
+      "df": 1,
+      "docs": [
+        "seed-020"
+      ],
+      "kind": "term_posting",
+      "discriminative": true
+    },
+    {
+      "term": "量解",
+      "df": 1,
+      "docs": [
+        "seed-020"
+      ],
+      "kind": "term_posting",
+      "discriminative": true
+    },
+    {
+      "term": "的回",
+      "df": 1,
+      "docs": [
+        "seed-020"
+      ],
+      "kind": "term_posting",
+      "discriminative": true
+    },
+    {
+      "term": "看板",
+      "df": 1,
+      "docs": [
+        "seed-020"
+      ],
+      "kind": "term_posting",
+      "discriminative": true
+    },
+    {
+      "term": "幻觉率",
+      "df": 1,
+      "docs": [
+        "seed-020"
+      ],
+      "kind": "term_posting",
+      "discriminative": true
+    },
+    {
+      "term": "峰值",
+      "df": 1,
+      "docs": [
+        "seed-020"
+      ],
+      "kind": "term_posting",
+      "discriminative": true
+    },
+    {
+      "term": "归基",
+      "df": 1,
+      "docs": [
+        "seed-020"
+      ],
+      "kind": "term_posting",
+      "discriminative": true
+    },
+    {
+      "term": "判分",
+      "df": 1,
+      "docs": [
+        "seed-020"
+      ],
+      "kind": "term_posting",
+      "discriminative": true
+    },
+    {
+      "term": "分器",
+      "df": 1,
+      "docs": [
+        "seed-020"
+      ],
+      "kind": "term_posting",
+      "discriminative": true
+    },
+    {
+      "term": "两条",
+      "df": 1,
+      "docs": [
+        "seed-021"
+      ],
+      "kind": "term_posting",
+      "discriminative": true
+    },
+    {
+      "term": "并要",
+      "df": 1,
+      "docs": [
+        "seed-021"
+      ],
+      "kind": "term_posting",
+      "discriminative": true
+    },
+    {
+      "term": "子串",
+      "df": 1,
+      "docs": [
+        "seed-021"
+      ],
+      "kind": "term_posting",
+      "discriminative": true
+    },
+    {
+      "term": "求命",
+      "df": 1,
+      "docs": [
+        "seed-021"
+      ],
+      "kind": "term_posting",
+      "discriminative": true
+    },
+    {
+      "term": "中刷",
+      "df": 1,
+      "docs": [
+        "seed-021"
+      ],
+      "kind": "term_posting",
+      "discriminative": true
+    },
+    {
+      "term": "条切",
+      "df": 1,
+      "docs": [
+        "seed-021"
+      ],
+      "kind": "term_posting",
+      "discriminative": true
+    },
+    {
+      "term": "匹配",
+      "df": 1,
+      "docs": [
+        "seed-021"
+      ],
+      "kind": "term_posting",
+      "discriminative": true
+    },
+    {
+      "term": "模自",
+      "df": 1,
+      "docs": [
+        "seed-021"
+      ],
+      "kind": "term_posting",
+      "discriminative": true
+    },
+    {
+      "term": "应缩",
+      "df": 1,
+      "docs": [
+        "seed-021"
+      ],
+      "kind": "term_posting",
+      "discriminative": true
+    },
+    {
+      "term": "字命",
+      "df": 1,
+      "docs": [
+        "seed-021"
+      ],
+      "kind": "term_posting",
+      "discriminative": true
+    },
+    {
+      "term": "词里",
+      "df": 1,
+      "docs": [
+        "seed-021"
+      ],
+      "kind": "term_posting",
+      "discriminative": true
+    },
+    {
+      "term": "词路",
+      "df": 1,
+      "docs": [
+        "seed-021"
+      ],
+      "kind": "term_posting",
+      "discriminative": true
+    },
+    {
+      "term": "串匹",
+      "df": 1,
+      "docs": [
+        "seed-021"
+      ],
+      "kind": "term_posting",
+      "discriminative": true
+    },
+    {
+      "term": "靠单",
+      "df": 1,
+      "docs": [
+        "seed-021"
+      ],
+      "kind": "term_posting",
+      "discriminative": true
+    },
+    {
+      "term": "适应",
+      "df": 1,
+      "docs": [
+        "seed-021"
+      ],
+      "kind": "term_posting",
+      "discriminative": true
+    },
+    {
+      "term": "路径",
+      "df": 1,
+      "docs": [
+        "seed-021"
+      ],
+      "kind": "term_posting",
+      "discriminative": true
+    },
+    {
+      "term": "级路",
+      "df": 1,
+      "docs": [
+        "seed-021"
+      ],
+      "kind": "term_posting",
+      "discriminative": true
+    },
+    {
+      "term": "证两",
+      "df": 1,
+      "docs": [
+        "seed-021"
+      ],
+      "kind": "term_posting",
+      "discriminative": true
+    },
+    {
+      "term": "免字",
+      "df": 1,
+      "docs": [
+        "seed-021"
+      ],
+      "kind": "term_posting",
+      "discriminative": true
+    },
+    {
+      "term": "用关",
+      "df": 1,
+      "docs": [
+        "seed-021"
+      ],
+      "kind": "term_posting",
+      "discriminative": true
+    },
+    {
+      "term": "关键",
+      "df": 1,
+      "docs": [
+        "seed-021"
+      ],
+      "kind": "term_posting",
+      "discriminative": true
+    },
+    {
+      "term": "径一",
+      "df": 1,
+      "docs": [
+        "seed-021"
+      ],
+      "kind": "term_posting",
+      "discriminative": true
+    },
+    {
+      "term": "词子",
+      "df": 1,
+      "docs": [
+        "seed-021"
+      ],
+      "kind": "term_posting",
+      "discriminative": true
+    },
+    {
+      "term": "口径",
+      "df": 1,
+      "docs": [
+        "seed-021"
+      ],
+      "kind": "term_posting",
+      "discriminative": true
+    },
+    {
+      "term": "要求",
+      "df": 1,
+      "docs": [
+        "seed-021"
+      ],
+      "kind": "term_posting",
+      "discriminative": true
+    },
+    {
+      "term": "字项",
+      "df": 1,
+      "docs": [
+        "seed-021"
+      ],
+      "kind": "term_posting",
+      "discriminative": true
+    },
+    {
+      "term": "径靠",
+      "df": 1,
+      "docs": [
+        "seed-021"
+      ],
+      "kind": "term_posting",
+      "discriminative": true
+    },
+    {
+      "term": "径口",
+      "df": 1,
+      "docs": [
+        "seed-021"
+      ],
+      "kind": "term_posting",
+      "discriminative": true
+    },
+    {
+      "term": "非单",
+      "df": 1,
+      "docs": [
+        "seed-021"
+      ],
+      "kind": "term_posting",
+      "discriminative": true
+    },
+    {
+      "term": "里有",
+      "df": 1,
+      "docs": [
+        "seed-021"
+      ],
+      "kind": "term_posting",
+      "discriminative": true
+    },
+    {
+      "term": "加权",
+      "df": 1,
+      "docs": [
+        "seed-021"
+      ],
+      "kind": "term_posting",
+      "discriminative": true
+    },
+    {
+      "term": "有非",
+      "df": 1,
+      "docs": [
+        "seed-021"
+      ],
+      "kind": "term_posting",
+      "discriminative": true
+    },
+    {
+      "term": "自适",
+      "df": 1,
+      "docs": [
+        "seed-021"
+      ],
+      "kind": "term_posting",
+      "discriminative": true
+    },
+    {
+      "term": "刷分",
+      "df": 1,
+      "docs": [
+        "seed-021"
+      ],
+      "kind": "term_posting",
+      "discriminative": true
+    },
+    {
+      "term": "配加",
+      "df": 1,
+      "docs": [
+        "seed-021"
+      ],
+      "kind": "term_posting",
+      "discriminative": true
+    },
+    {
+      "term": "表用",
+      "df": 1,
+      "docs": [
+        "seed-021"
+      ],
+      "kind": "term_posting",
+      "discriminative": true
+    },
+    {
+      "term": "键词",
+      "df": 1,
+      "docs": [
+        "seed-021"
+      ],
+      "kind": "term_posting",
+      "discriminative": true
+    },
+    {
+      "term": "活事",
+      "df": 1,
+      "docs": [
+        "seed-022"
+      ],
+      "kind": "term_posting",
+      "discriminative": true
+    },
+    {
+      "term": "次提",
+      "df": 1,
+      "docs": [
+        "seed-022"
+      ],
+      "kind": "term_posting",
+      "discriminative": true
+    },
+    {
+      "term": "的端",
+      "df": 1,
+      "docs": [
+        "seed-022"
+      ],
+      "kind": "term_posting",
+      "discriminative": true
+    },
+    {
+      "term": "提问",
+      "df": 1,
+      "docs": [
+        "seed-022"
+      ],
+      "kind": "term_posting",
+      "discriminative": true
+    },
+    {
+      "term": "用若",
+      "df": 1,
+      "docs": [
+        "seed-022"
+      ],
+      "kind": "term_posting",
+      "discriminative": true
+    },
+    {
+      "term": "侧预",
+      "df": 1,
+      "docs": [
+        "seed-022"
+      ],
+      "kind": "term_posting",
+      "discriminative": true
+    },
+    {
+      "term": "卡数",
+      "df": 1,
+      "docs": [
+        "seed-022"
+      ],
+      "kind": "term_posting",
+      "discriminative": true
+    },
+    {
+      "term": "在语",
+      "df": 1,
+      "docs": [
+        "seed-022"
+      ],
+      "kind": "term_posting",
+      "discriminative": true
+    },
+    {
+      "term": "不写",
+      "df": 1,
+      "docs": [
+        "seed-022"
+      ],
+      "kind": "term_posting",
+      "discriminative": true
+    },
+    {
+      "term": "多调",
+      "df": 1,
+      "docs": [
+        "seed-022"
+      ],
+      "kind": "term_posting",
+      "discriminative": true
+    },
+    {
+      "term": "一次",
+      "df": 1,
+      "docs": [
+        "seed-022"
+      ],
+      "kind": "term_posting",
+      "discriminative": true
+    },
+    {
+      "term": "是活",
+      "df": 1,
+      "docs": [
+        "seed-022"
+      ],
+      "kind": "term_posting",
+      "discriminative": true
+    },
+    {
+      "term": "干次",
+      "df": 1,
+      "docs": [
+        "seed-022"
+      ],
+      "kind": "term_posting",
+      "discriminative": true
+    },
+    {
+      "term": "次工",
+      "df": 1,
+      "docs": [
+        "seed-022"
+      ],
+      "kind": "term_posting",
+      "discriminative": true
+    },
+    {
+      "term": "这些",
+      "df": 1,
+      "docs": [
+        "seed-022"
+      ],
+      "kind": "term_posting",
+      "discriminative": true
+    },
+    {
+      "term": "问最",
+      "df": 1,
+      "docs": [
+        "seed-022"
+      ],
+      "kind": "term_posting",
+      "discriminative": true
+    },
+    {
+      "term": "际索",
+      "df": 1,
+      "docs": [
+        "seed-022"
+      ],
+      "kind": "term_posting",
+      "discriminative": true
+    },
+    {
+      "term": "与工",
+      "df": 1,
+      "docs": [
+        "seed-022"
+      ],
+      "kind": "term_posting",
+      "discriminative": true
+    },
+    {
+      "term": "最多",
+      "df": 1,
+      "docs": [
+        "seed-022"
+      ],
+      "kind": "term_posting",
+      "discriminative": true
+    },
+    {
+      "term": "若干",
+      "df": 1,
+      "docs": [
+        "seed-022"
+      ],
+      "kind": "term_posting",
+      "discriminative": true
+    },
+    {
+      "term": "死在",
+      "df": 1,
+      "docs": [
+        "seed-022"
+      ],
+      "kind": "term_posting",
+      "discriminative": true
+    },
+    {
+      "term": "料里",
+      "df": 1,
+      "docs": [
+        "seed-022"
+      ],
+      "kind": "term_posting",
+      "discriminative": true
+    },
+    {
+      "term": "些指",
+      "df": 1,
+      "docs": [
+        "seed-022"
+      ],
+      "kind": "term_posting",
+      "discriminative": true
+    },
+    {
+      "term": "模缩",
+      "df": 1,
+      "docs": [
+        "seed-022"
+      ],
+      "kind": "term_posting",
+      "discriminative": true
+    },
+    {
+      "term": "表派",
+      "df": 1,
+      "docs": [
+        "seed-022"
+      ],
+      "kind": "term_posting",
+      "discriminative": true
+    },
+    {
+      "term": "算指",
+      "df": 1,
+      "docs": [
+        "seed-022"
+      ],
+      "kind": "term_posting",
+      "discriminative": true
+    },
+    {
+      "term": "从实",
+      "df": 1,
+      "docs": [
+        "seed-022"
+      ],
+      "kind": "term_posting",
+      "discriminative": true
+    },
+    {
+      "term": "写死",
+      "df": 1,
+      "docs": [
+        "seed-022"
+      ],
+      "kind": "term_posting",
+      "discriminative": true
+    },
+    {
+      "term": "出来",
+      "df": 1,
+      "docs": [
+        "seed-023"
+      ],
+      "kind": "term_posting",
+      "discriminative": true
+    },
+    {
+      "term": "抽出",
+      "df": 1,
+      "docs": [
+        "seed-023"
+      ],
+      "kind": "term_posting",
+      "discriminative": true
+    },
+    {
+      "term": "值抽",
+      "df": 1,
+      "docs": [
+        "seed-023"
+      ],
+      "kind": "term_posting",
+      "discriminative": true
+    },
+    {
+      "term": "述已",
+      "df": 1,
+      "docs": [
+        "seed-023"
+      ],
+      "kind": "term_posting",
+      "discriminative": true
+    },
+    {
+      "term": "案同",
+      "df": 1,
+      "docs": [
+        "seed-023"
+      ],
+      "kind": "term_posting",
+      "discriminative": true
+    },
+    {
+      "term": "里的",
+      "df": 1,
+      "docs": [
+        "seed-023"
+      ],
+      "kind": "term_posting",
+      "discriminative": true
+    },
+    {
+      "term": "实参",
+      "df": 1,
+      "docs": [
+        "seed-023"
+      ],
+      "kind": "term_posting",
+      "discriminative": true
+    },
+    {
+      "term": "解的",
+      "df": 1,
+      "docs": [
+        "seed-023"
+      ],
+      "kind": "term_posting",
+      "discriminative": true
+    },
+    {
+      "term": "解真",
+      "df": 1,
+      "docs": [
+        "seed-023"
+      ],
+      "kind": "term_posting",
+      "discriminative": true
+    },
+    {
+      "term": "把知",
+      "df": 1,
+      "docs": [
+        "seed-023"
+      ],
+      "kind": "term_posting",
+      "discriminative": true
+    },
+    {
+      "term": "这是",
+      "df": 1,
+      "docs": [
+        "seed-023"
+      ],
+      "kind": "term_posting",
+      "discriminative": true
+    },
+    {
+      "term": "等求",
+      "df": 1,
+      "docs": [
+        "seed-023"
+      ],
+      "kind": "term_posting",
+      "discriminative": true
+    },
+    {
+      "term": "让语",
+      "df": 1,
+      "docs": [
+        "seed-023"
+      ],
+      "kind": "term_posting",
+      "discriminative": true
+    },
+    {
+      "term": "索与",
+      "df": 1,
+      "docs": [
+        "seed-023"
+      ],
+      "kind": "term_posting",
+      "discriminative": true
+    },
+    {
+      "term": "知走",
+      "df": 1,
+      "docs": [
+        "seed-023"
+      ],
+      "kind": "term_posting",
+      "discriminative": true
+    },
+    {
+      "term": "已知",
+      "df": 1,
+      "docs": [
+        "seed-023"
+      ],
+      "kind": "term_posting",
+      "discriminative": true
+    },
+    {
+      "term": "且带",
+      "df": 1,
+      "docs": [
+        "seed-023"
+      ],
+      "kind": "term_posting",
+      "discriminative": true
+    },
+    {
+      "term": "向用",
+      "df": 1,
+      "docs": [
+        "seed-023"
+      ],
+      "kind": "term_posting",
+      "discriminative": true
+    },
+    {
+      "term": "具把",
+      "df": 1,
+      "docs": [
+        "seed-023"
+      ],
+      "kind": "term_posting",
+      "discriminative": true
+    },
+    {
+      "term": "时可",
+      "df": 1,
+      "docs": [
+        "seed-023"
+      ],
+      "kind": "term_posting",
+      "discriminative": true
+    },
+    {
+      "term": "复述",
+      "df": 1,
+      "docs": [
+        "seed-023"
+      ],
+      "kind": "term_posting",
+      "discriminative": true
+    },
+    {
+      "term": "料事",
+      "df": 1,
+      "docs": [
+        "seed-023"
+      ],
+      "kind": "term_posting",
+      "discriminative": true
+    },
+    {
+      "term": "算且",
+      "df": 1,
+      "docs": [
+        "seed-023"
+      ],
+      "kind": "term_posting",
+      "discriminative": true
+    },
+    {
+      "term": "参与",
+      "df": 1,
+      "docs": [
+        "seed-023"
+      ],
+      "kind": "term_posting",
+      "discriminative": true
+    },
+    {
+      "term": "走向",
+      "df": 1,
+      "docs": [
+        "seed-023"
+      ],
+      "kind": "term_posting",
+      "discriminative": true
+    },
+    {
+      "term": "的真",
+      "df": 1,
+      "docs": [
+        "seed-023"
+      ],
+      "kind": "term_posting",
+      "discriminative": true
+    },
+    {
+      "term": "真正",
+      "df": 1,
+      "docs": [
+        "seed-023"
+      ],
+      "kind": "term_posting",
+      "discriminative": true
+    },
+    {
+      "term": "用已",
+      "df": 1,
+      "docs": [
+        "seed-023"
+      ],
+      "kind": "term_posting",
+      "discriminative": true
+    },
+    {
+      "term": "推未",
+      "df": 1,
+      "docs": [
+        "seed-023"
+      ],
+      "kind": "term_posting",
+      "discriminative": true
+    },
+    {
+      "term": "正混",
+      "df": 1,
+      "docs": [
+        "seed-023"
+      ],
+      "kind": "term_posting",
+      "discriminative": true
+    },
+    {
+      "term": "从复",
+      "df": 1,
+      "docs": [
+        "seed-023"
+      ],
+      "kind": "term_posting",
+      "discriminative": true
+    },
+    {
+      "term": "与计",
+      "df": 1,
+      "docs": [
+        "seed-023"
+      ],
+      "kind": "term_posting",
+      "discriminative": true
+    },
+    {
+      "term": "的结",
+      "df": 1,
+      "docs": [
+        "seed-023"
+      ],
+      "kind": "term_posting",
+      "discriminative": true
+    },
+    {
+      "term": "知推",
+      "df": 1,
+      "docs": [
+        "seed-023"
+      ],
+      "kind": "term_posting",
+      "discriminative": true
+    },
+    {
+      "term": "卡里",
+      "df": 1,
+      "docs": [
+        "seed-023"
+      ],
+      "kind": "term_posting",
+      "discriminative": true
+    },
+    {
+      "term": "未知",
+      "df": 1,
+      "docs": [
+        "seed-023"
+      ],
+      "kind": "term_posting",
+      "discriminative": true
+    },
+    {
+      "term": "库规",
+      "df": 1,
+      "docs": [
+        "seed-024"
+      ],
+      "kind": "term_posting",
+      "discriminative": true
+    },
+    {
+      "term": "值断",
+      "df": 1,
+      "docs": [
+        "seed-024"
+      ],
+      "kind": "term_posting",
+      "discriminative": true
+    },
+    {
+      "term": "断言",
+      "df": 1,
+      "docs": [
+        "seed-024"
+      ],
+      "kind": "term_posting",
+      "discriminative": true
+    },
+    {
+      "term": "这类",
+      "df": 1,
+      "docs": [
+        "seed-024"
+      ],
+      "kind": "term_posting",
+      "discriminative": true
+    },
+    {
+      "term": "为准",
+      "df": 1,
+      "docs": [
+        "seed-024"
+      ],
+      "kind": "term_posting",
+      "discriminative": true
+    },
+    {
+      "term": "记录",
+      "df": 1,
+      "docs": [
+        "seed-024"
+      ],
+      "kind": "term_posting",
+      "discriminative": true
+    },
+    {
+      "term": "实为",
+      "df": 1,
+      "docs": [
+        "seed-024"
+      ],
+      "kind": "term_posting",
+      "discriminative": true
+    },
+    {
+      "term": "库共",
+      "df": 1,
+      "docs": [
+        "seed-024"
+      ],
+      "kind": "term_posting",
+      "discriminative": true
+    },
+    {
+      "term": "提升",
+      "df": 1,
+      "docs": [
+        "seed-024"
+      ],
+      "kind": "term_posting",
+      "discriminative": true
+    },
+    {
+      "term": "里挖",
+      "df": 1,
+      "docs": [
+        "seed-024"
+      ],
+      "kind": "term_posting",
+      "discriminative": true
+    },
+    {
+      "term": "会从",
+      "df": 1,
+      "docs": [
+        "seed-024"
+      ],
+      "kind": "term_posting",
+      "discriminative": true
+    },
+    {
+      "term": "和索",
+      "df": 1,
+      "docs": [
+        "seed-024"
+      ],
+      "kind": "term_posting",
+      "discriminative": true
+    },
+    {
+      "term": "单步",
+      "df": 1,
+      "docs": [
+        "seed-024"
+      ],
+      "kind": "term_posting",
+      "discriminative": true
+    },
+    {
+      "term": "生的",
+      "df": 1,
+      "docs": [
+        "seed-024"
+      ],
+      "kind": "term_posting",
+      "discriminative": true
+    },
+    {
+      "term": "选只",
+      "df": 1,
+      "docs": [
+        "seed-024"
+      ],
+      "kind": "term_posting",
+      "discriminative": true
+    },
+    {
+      "term": "以实",
+      "df": 1,
+      "docs": [
+        "seed-024"
+      ],
+      "kind": "term_posting",
+      "discriminative": true
+    },
+    {
+      "term": "编译",
+      "df": 1,
+      "docs": [
+        "seed-024"
+      ],
+      "kind": "term_posting",
+      "discriminative": true
+    },
+    {
+      "term": "实混",
+      "df": 1,
+      "docs": [
+        "seed-024"
+      ],
+      "kind": "term_posting",
+      "discriminative": true
+    },
+    {
+      "term": "出候",
+      "df": 1,
+      "docs": [
+        "seed-024"
+      ],
+      "kind": "term_posting",
+      "discriminative": true
+    },
+    {
+      "term": "候选",
+      "df": 1,
+      "docs": [
+        "seed-024"
+      ],
+      "kind": "term_posting",
+      "discriminative": true
+    },
+    {
+      "term": "务会",
+      "df": 1,
+      "docs": [
+        "seed-024"
+      ],
+      "kind": "term_posting",
+      "discriminative": true
+    },
+    {
+      "term": "际工",
+      "df": 1,
+      "docs": [
+        "seed-024"
+      ],
+      "kind": "term_posting",
+      "discriminative": true
+    },
+    {
+      "term": "表和",
+      "df": 1,
+      "docs": [
+        "seed-024"
+      ],
+      "kind": "term_posting",
+      "discriminative": true
+    },
+    {
+      "term": "与拒",
+      "df": 1,
+      "docs": [
+        "seed-024"
+      ],
+      "kind": "term_posting",
+      "discriminative": true
+    },
+    {
+      "term": "选事",
+      "df": 1,
+      "docs": [
+        "seed-024"
+      ],
+      "kind": "term_posting",
+      "discriminative": true
+    },
+    {
+      "term": "的评",
+      "df": 1,
+      "docs": [
+        "seed-024"
+      ],
+      "kind": "term_posting",
+      "discriminative": true
+    },
+    {
+      "term": "从这",
+      "df": 1,
+      "docs": [
+        "seed-024"
+      ],
+      "kind": "term_posting",
+      "discriminative": true
+    },
+    {
+      "term": "译任",
+      "df": 1,
+      "docs": [
+        "seed-024"
+      ],
+      "kind": "term_posting",
+      "discriminative": true
+    },
+    {
+      "term": "盖单",
+      "df": 1,
+      "docs": [
+        "seed-024"
+      ],
+      "kind": "term_posting",
+      "discriminative": true
+    },
+    {
+      "term": "言里",
+      "df": 1,
+      "docs": [
+        "seed-024"
+      ],
+      "kind": "term_posting",
+      "discriminative": true
+    },
+    {
+      "term": "不自",
+      "df": 1,
+      "docs": [
+        "seed-024"
+      ],
+      "kind": "term_posting",
+      "discriminative": true
+    },
+    {
+      "term": "引派",
+      "df": 1,
+      "docs": [
+        "seed-024"
+      ],
+      "kind": "term_posting",
+      "discriminative": true
+    },
+    {
+      "term": "仍以",
+      "df": 1,
+      "docs": [
+        "seed-024"
+      ],
+      "kind": "term_posting",
+      "discriminative": true
+    },
+    {
+      "term": "动提",
+      "df": 1,
+      "docs": [
+        "seed-024"
+      ],
+      "kind": "term_posting",
+      "discriminative": true
+    },
+    {
+      "term": "的事",
+      "df": 1,
+      "docs": [
+        "seed-024"
+      ],
+      "kind": "term_posting",
+      "discriminative": true
+    },
+    {
+      "term": "时仍",
+      "df": 1,
+      "docs": [
+        "seed-024"
+      ],
+      "kind": "term_posting",
+      "discriminative": true
+    },
+    {
+      "term": "覆盖",
+      "df": 1,
+      "docs": [
+        "seed-024"
+      ],
+      "kind": "term_posting",
+      "discriminative": true
+    },
+    {
+      "term": "类数",
+      "df": 1,
+      "docs": [
+        "seed-024"
+      ],
+      "kind": "term_posting",
+      "discriminative": true
+    },
+    {
+      "term": "42",
+      "df": 1,
+      "docs": [
+        "seed-024"
+      ],
+      "kind": "term_posting",
+      "discriminative": true
+    },
+    {
+      "term": "挖出",
+      "df": 1,
+      "docs": [
+        "seed-024"
+      ],
+      "kind": "term_posting",
+      "discriminative": true
+    },
+    {
+      "term": "只记",
+      "df": 1,
+      "docs": [
+        "seed-024"
+      ],
+      "kind": "term_posting",
+      "discriminative": true
+    },
+    {
+      "term": "合与",
+      "df": 1,
+      "docs": [
+        "seed-024"
+      ],
+      "kind": "term_posting",
+      "discriminative": true
+    },
+    {
+      "term": "录不",
+      "df": 1,
+      "docs": [
+        "seed-024"
+      ],
+      "kind": "term_posting",
+      "discriminative": true
+    },
+    {
+      "term": "任务",
+      "df": 1,
+      "docs": [
+        "seed-024"
+      ],
+      "kind": "term_posting",
+      "discriminative": true
+    },
+    {
+      "term": "答题",
+      "df": 1,
+      "docs": [
+        "seed-024"
+      ],
+      "kind": "term_posting",
+      "discriminative": true
+    },
+    {
+      "term": "步求",
+      "df": 1,
+      "docs": [
+        "seed-024"
+      ],
+      "kind": "term_posting",
+      "discriminative": true
+    }
+  ],
+  "vocab": 1004,
+  "warnings": [],
+  "summary": "FatFishTrainer: 编译 7 条事实 / 1 条候选 / 1004 条规则 · 词表 1004 · 警告 0",
+  "signature": "92a721c215f989b1dc9ab421"
+}

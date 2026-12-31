@@ -1,0 +1,119 @@
+name: v3-tiya 训练任务（语料编译）
+
+# 这里的"训练"= 把语料编译成结构化事实/候选/检索规则（FatFishTrainer），
+# 不涉及梯度、权重或 PyTorch —— 项目硬约束不允许。
+# 说明：schedule 事件只读取默认分支的 workflow 文件，本文件位于 v3-tiya 分支，
+# 因此用 push + 手动触发；如需定时，把本文件合入默认分支即可。
+on:
+  push:
+    branches: [v3-tiya]
+    paths:
+      - 'v3-tiya/data/**'
+      - 'v3-tiya/moon/**'
+      - '.github/workflows/v3-tiya-train.yml'
+  workflow_dispatch:
+    inputs:
+      crawl_urls:
+        description: '可选：空格分隔的 URL，爬取后并入训练语料（失败不阻断）'
+        required: false
+        default: ''
+      commit_result:
+        description: '把编译产物回写到 v3-tiya 分支'
+        type: boolean
+        required: false
+        default: false
+
+permissions:
+  contents: write
+
+concurrency:
+  group: v3-tiya-train
+  cancel-in-progress: true
+
+jobs:
+  train:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: v3-tiya
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: 安装训练依赖
+        run: pip install -r v3-tiya/requirements-core.txt -r v3-tiya/requirements-train.txt
+
+      - name: 可选爬语料（去 URL 清洗分块）
+        if: ${{ inputs.crawl_urls != '' }}
+        continue-on-error: true                     # 网络不稳不能让训练任务红灯
+        working-directory: v3-tiya
+        env:
+          TRAIN_URLS: ${{ inputs.crawl_urls }}
+        run: python -m moon.cli crawl $TRAIN_URLS --out data/crawled.jsonl
+
+      - name: FatFishTrainer 编译
+        working-directory: v3-tiya
+        run: |
+          python -m moon.cli --profile low train \
+            --out data/compiled.json \
+            --corpus-extra data/crawled.jsonl
+
+      - name: 产物完整性闸门
+        working-directory: v3-tiya
+        run: python -m moon.cli verify-compiled data/compiled.json
+
+      - name: 编译产物摘要
+        working-directory: v3-tiya
+        run: |
+          python - <<'PY' >> "$GITHUB_STEP_SUMMARY"
+          import json
+          d = json.load(open("data/compiled.json", encoding="utf-8"))
+          print("## FatFishTrainer 编译产物")
+          print()
+          print(f"- 语料 {d['corpus_docs']} 条 · 已验证事实 {len(d['facts'])} 条 · "
+                f"候选 {len(d['candidates'])} 条 · 规则 {len(d['rules'])} 条 · 词表 {d['vocab']}")
+          print(f"- signature `{d['signature']}` · warnings {len(d['warnings'])}")
+          print()
+          print("| 事实 | 值 | 出处 |")
+          print("| --- | --- | --- |")
+          for f in d["facts"]:
+              print(f"| {f['key']} | {f['value']} | {f['source']} |")
+          print()
+          print("**候选只记录不自动提升**（防幻觉）：")
+          for c in d["candidates"]:
+              print(f"- `{c['phrase']}` → {c['key']}={c['value']} @ {c['source']}")
+          PY
+
+      - name: 用编译产物回归（low 档）
+        working-directory: v3-tiya
+        run: python -m moon.cli --profile low --compiled data/compiled.json eval --out ../eval-low.md
+
+      - name: 用编译产物回归（high 档）
+        working-directory: v3-tiya
+        run: python -m moon.cli --profile high --compiled data/compiled.json eval --out ../eval-high.md
+
+      - name: 上传训练产物与看板
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: fatfish-train-${{ github.run_number }}
+          path: |
+            v3-tiya/data/compiled.json
+            v3-tiya/data/crawled.jsonl
+            eval-low.md
+            eval-high.md
+
+      - name: 回写编译产物（仅手动触发且勾选）
+        if: ${{ inputs.commit_result == true }}
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add v3-tiya/data/compiled.json
+          if git diff --cached --quiet; then
+            echo "产物无变化，跳过回写"
+          else
+            git commit -m "chore(v3-tiya): FatFishTrainer 编译产物 [skip ci]"
+            git push origin HEAD:v3-tiya
+          fi

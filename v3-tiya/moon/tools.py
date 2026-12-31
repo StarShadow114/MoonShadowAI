@@ -38,9 +38,10 @@ class Context:
     index: BM25Index
     docs: list[dict]
     live_facts: dict[str, float] = field(default_factory=dict)
+    compiled_facts: list[tuple[str, float, dict]] = field(default_factory=list)
 
     def facts(self) -> list[tuple[str, float, dict]]:
-        """合并语料事实与运行时活事实。活事实来自实际索引/工具表，永不漂移且优先。"""
+        """合并语料事实、运行时活事实与 CI 编译事实（后者带原始出处）。"""
         out: list[tuple[str, float, dict]] = []
         for doc in self.docs:
             for key, value in (doc.get("facts") or {}).items():
@@ -49,6 +50,7 @@ class Context:
         live_doc = {"title": "运行时指标", "source": "FatFishHarness 运行时派生",
                     "doc_id": "live-runtime"}
         out.extend((k, float(v), live_doc) for k, v in self.live_facts.items())
+        out.extend(self.compiled_facts)
         return out
 
 

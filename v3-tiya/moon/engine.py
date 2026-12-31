@@ -9,6 +9,7 @@ from .corpus import clean_text, load_corpus
 from .harness import FatFishHarness
 from .index import BM25Index
 from .tools import TOOLS, Context, list_tools
+from .trainer import load_compiled
 from . import tokenizer as _tk
 from .tokenizer import cut, has_jieba
 
@@ -25,7 +26,9 @@ class MoonShadowAI:
 
     def __init__(self, corpus_paths: Iterable[str] = (), show_meta: bool = True,
                  index_path: str | None = DEFAULT_INDEX_PATH,
-                 profile: str | None = None):
+                 profile: str | None = None,
+                 compiled: str | None = None):
+        self.compiled_path = compiled
         if profile and profile != _tk.PROFILE:
             _tk.configure(profile)
         self.corpus_paths = list(corpus_paths)
@@ -68,7 +71,8 @@ class MoonShadowAI:
         else:
             self.index = BM25Index(self.docs)
             self.cache_state = "off"
-        self.ctx = Context(self.index, self.docs, self._live_facts())
+        self.ctx = Context(self.index, self.docs, self._live_facts(),
+                           load_compiled(self.compiled_path) if self.compiled_path else [])
 
     def reload(self, *extra_paths: str) -> int:
         self.corpus_paths.extend(extra_paths)
@@ -104,5 +108,6 @@ class MoonShadowAI:
             "cold_start_ms": self.build_ms,
             "warmup_ms": self.warmup_ms,
             "live_facts": self.ctx.live_facts,
+            "compiled_facts": len(self.ctx.compiled_facts),
         })
         return idx

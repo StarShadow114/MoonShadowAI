@@ -2,7 +2,7 @@
 
 让手机也能用上本地的好用 AI。**不接话，只解决问题。**
 
-当前迭代 `3.0.3-tiya`：**检索与求解真正混合** + 按设备档位选切词路径 + CI 自动回归。
+当前迭代 `3.0.4-tiya`：**FatFishTrainer 训练任务上 CI** —— 语料自动编译成事实/规则，产物可校验、可回写、可加载。
 
 ## 硬约束
 
@@ -45,10 +45,14 @@ FatFishHarness                    <- 工具编排骨架（moon/harness.py）
 | `moon/tools.py` | 11 个确定性工具 + 路由打分 + 活事实桥接 |
 | `moon/harness.py` | FatFishHarness 编排、多步链、回溯与调用轨迹 |
 | `moon/bench.py` | FatFishBench 题库、判分器、指标与 Markdown 看板 |
+| `moon/trainer.py` | FatFishTrainer 语料编译（CI 训练任务）与产物校验 |
 | `moon/engine.py` | `ask / ask_text / reload / stats` + 活事实派生 + 预热 |
 | `moon/cli.py` | ask / trace / tools / stats / crawl / bench / eval |
 | `qq_bot.py` | QQBotSDK 接入（传输层，不进内核） |
 | `.github/workflows/v3-tiya-eval.yml` | CI：high / low 双档自动回归 |
+| `.github/workflows/v3-tiya-train.yml` | CI：FatFishTrainer 训练任务 + 产物闸门 + 可选回写 |
+| `requirements-train.txt` | CI 训练任务依赖（jieba + 可选爬虫） |
+| `data/compiled.json` | 编译产物基线（7 事实 / 1 候选 / 1004 规则） |
 | `data/seed_corpus.jsonl` | 内置 23 条知识卡（离线可跑） |
 | `data/eval_cases.jsonl` | 42 道评测题（单步/链式/事实/检索/拒绝） |
 | `smoke_test.py` | 一键自测，含降级路径 |
@@ -60,6 +64,9 @@ pip install -r requirements-core.txt
 python3 smoke_test.py
 python3 -m moon.cli --profile low eval      # 手机端推荐档位
 python3 -m moon.cli eval --out 看板.md
+python3 -m moon.cli --profile low train --out data/compiled.json   # 训练/编译
+python3 -m moon.cli verify-compiled data/compiled.json             # 产物闸门
+python3 -m moon.cli --compiled data/compiled.json ask "已注册工具数，再乘以 3"
 python3 -m moon.cli trace "已注册工具数，再乘以 3"
 python3 -m moon.cli tools
 python3 -m moon.cli stats
@@ -134,6 +141,47 @@ $ 已注册工具数，再乘以 3
 
 缓存签名现在纳入切词档位指纹，换档位自动重建索引，不会读到错配的缓存。
 
+## CI 训练任务（FatFishTrainer）
+
+**先说清楚边界**：项目禁止 PyTorch 与梯度训练，所以这里的"训练"不是更新权重，
+而是把语料**编译成结构化事实、候选事实与检索规则**——上一轮说的"学习的轻量替身"。
+产物是一份带出处、可校验的 `compiled.json`，没有模型文件。
+
+流水线（`.github/workflows/v3-tiya-train.yml`）：
+
+```
+push v3-tiya / 手动触发
+  → 可选爬语料（失败不阻断，去 URL 清洗分块）
+  → FatFishTrainer 编译（low 档，零词典加载）
+  → verify-compiled 完整性闸门  ← 事实缺出处/值非法/野键，直接红灯
+  → Step Summary 输出事实表与候选清单
+  → 用编译产物跑 high + low 双档 42 题回归
+  → 上传 artifact（compiled.json + 两份看板）
+  → 可选回写分支（仅手动勾选，commit 带 [skip ci] 防循环）
+```
+
+手动触发可填 `crawl_urls`（空格分隔）把新网页并入训练语料，勾 `commit_result` 把产物写回
+`v3-tiya/data/compiled.json`。默认只出 artifact、**不改仓库**，安全。
+
+编译产物三类内容：
+
+| 类别 | 来源 | 是否进运行时 |
+| --- | --- | --- |
+| 已验证事实 `facts` | 知识卡 `facts` 字段 + 运行时活事实 | ✅ 由 `fact` 工具消费 |
+| 候选事实 `candidates` | 语料正文的数值断言（如"题库共 42 道"） | ❌ 只记录不提升 |
+| 检索规则 `rules` | 术语 → 文档倒排，标注判别力 | 供离线检查 |
+
+**关键设计**：语料里挖出的数字一律进候选，不自动变成事实；与已验证事实冲突时只记 warning
+并保留活事实。这样 CI 每天编译再多语料也不会把幻觉注入运行时。每条事实都带
+`source / doc_id / evidence` 原文片段，`verify_payload` 作为硬闸门逐条检查。
+
+产物通过 `MoonShadowAI(..., compiled="data/compiled.json")` 或 CLI `--compiled` 加载，
+`Context.facts()` 合并语料事实、活事实与编译事实，`fact` 工具照常取最高命中喂给 `$prev`。
+CI 里两条档位都带着编译产物跑 42 题，确保"训练产物可用且不破坏回归"。
+
+> 定时触发说明：GitHub 的 `schedule` 只读取**默认分支**的 workflow 文件，而本文件在
+> `v3-tiya` 分支，所以目前用 push + 手动触发；要开定时，把本文件合进默认分支即可。
+
 ## FatFishBench 与自动回归
 
 42 题，判分方式 `contains` / `must_refuse` / `tool_sequence`。
@@ -174,7 +222,7 @@ QQBOT_APP_ID=你的AppID QQBOT_APP_SECRET=你的AppSecret python3 qq_bot.py
 | high (jieba) | 42/42 | 0% | 100% | 100% | ~163 KB |
 | low (bigram) | 42/42 | 0% | 100% | 100% | ~162 KB |
 
-`smoke_test.py` 28/28；`bench` 双档 12/12；单次提问 p50 约 0.5ms、p95 约 4.6ms；工具覆盖 11/11。
+`smoke_test.py` 29/29（含编译产物自检）；`bench` 双档 12/12；单次提问 p50 约 0.5ms、p95 约 4.6ms；工具覆盖 11/11。本地完整模拟 CI 训练流水线：编译 7 事实 / 1 候选 / 1004 规则，`verify-compiled` PASS，带产物双档均 42/42。
 
 ## 明确不做 / 下一步思考
 

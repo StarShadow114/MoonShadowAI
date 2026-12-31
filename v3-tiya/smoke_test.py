@@ -69,7 +69,14 @@ def main() -> int:
     passed += ok
     print(f"{'PASS' if ok else 'FAIL'}  {q}\n      -> {out['answer'].splitlines()[0]}  tools={out['tools']}")
 
-    total = len(CASES) + len(CHAIN_CASES) + 1
+    # 训练器（语料编译）自检：产物必须完整、事实必须带出处
+    from moon.trainer import compile_corpus, verify_payload
+    payload = compile_corpus(ai.docs, ai.ctx.live_facts)
+    ok, errs = verify_payload(payload)
+    passed += ok
+    print(f"{'PASS' if ok else 'FAIL'}  FatFishTrainer 编译产物校验"
+          f"  -> {payload['summary']} | errs={errs[:2]}")
+    total = len(CASES) + len(CHAIN_CASES) + 2
     print(f"\n核心回归: {passed}/{total}")
     # 无 jieba 降级路径
     env = dict(os.environ, MOON_NO_JIEBA="1")

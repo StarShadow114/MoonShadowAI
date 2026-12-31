@@ -33,6 +33,7 @@ def main(argv=None) -> int:
     p.add_argument("--no-index", action="store_true", help="关闭索引缓存（纯内存）")
     p.add_argument("--profile", choices=["auto", "low", "high"], default=None,
                    help="设备档位：low 不加载 jieba 词典（手机端推荐）")
+    p.add_argument("--compiled", default=None, help="加载 FatFishTrainer 编译产物 json")
     sub = p.add_subparsers(dest="cmd", required=True)
 
     a = sub.add_parser("ask", help="提问")
@@ -51,6 +52,13 @@ def main(argv=None) -> int:
 
     sub.add_parser("bench", help="最小回归自测")
 
+    tr = sub.add_parser("train", help="FatFishTrainer 语料编译（CI 训练任务）")
+    tr.add_argument("--out", default="data/compiled.json")
+    tr.add_argument("--corpus-extra", default="", help="额外语料 jsonl，逗号分隔")
+
+    vc = sub.add_parser("verify-compiled", help="校验编译产物完整性")
+    vc.add_argument("path", nargs="?", default="data/compiled.json")
+
     e = sub.add_parser("eval", help="FatFishBench 全量回归与看板")
     e.add_argument("--cases", default="", help="自定义题库 jsonl")
     e.add_argument("--out", default="", help="把 Markdown 看板写到指定路径")
@@ -64,9 +72,37 @@ def main(argv=None) -> int:
         print(f"[corpus] 新增 {n} 个块 -> {args.out}")
         return 0
 
-    extra = list(args.corpus) + ([args.out] if getattr(args, "cmd", "") == "crawl" else [])
+    if args.cmd == "verify-compiled":
+        from pathlib import Path
+        from .trainer import verify_payload
+        p = Path(args.path)
+        if not p.exists():
+            print(f"[verify] 产物不存在: {p}")
+            return 1
+        payload = json.loads(p.read_text(encoding="utf-8"))
+        ok, errs = verify_payload(payload)
+        print("[verify] " + ("PASS" if ok else "FAIL") + f" · {payload.get('summary', '')}")
+        for e in errs:
+            print("  -", e)
+        print(f"  signature={payload.get('signature')} · warnings={len(payload.get('warnings', []))}")
+        return 0 if ok else 1
+
+    if args.cmd == "train":
+        from .trainer import train
+        ai0 = MoonShadowAI(list(args.corpus), index_path=None, profile=args.profile)
+        extras = [x for x in args.corpus_extra.split(",") if x]
+        payload = train(args.out, extras, live=ai0.ctx.live_facts, base_docs=ai0.docs)
+        print(payload["summary"])
+        print(f"[train] -> {args.out} · signature={payload['signature']}")
+        print(f"[train] 语料 {payload['corpus_docs']} 条 · 词表 {payload['vocab']} · "
+              f"候选 {len(payload['candidates'])} · 警告 {len(payload['warnings'])}")
+        for w in payload["warnings"][:5]:
+            print("  !", w)
+        return 0
+
+    extra = list(args.corpus)
     ai = MoonShadowAI(extra, index_path=None if args.no_index else args.index,
-                      profile=args.profile)
+                      profile=args.profile, compiled=args.compiled)
 
     if args.cmd == "tools":
         print("\n".join(ai.tools()))
