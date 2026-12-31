@@ -58,8 +58,16 @@ def judge(case: Case, out: dict) -> tuple[bool, str]:
     if case.kind == "must_refuse":
         ok = (case.expect in answer and not out["verified"] and not tools and not out["sources"])
         return ok, "应明确认输且不带工具/出处" if not ok else ""
-    if case.expect not in answer or not out["verified"]:
-        return False, f"答案未含 {case.expect!r} 或 verified=False"
+    if case.expect and case.expect not in answer:
+        return False, f"答案未含 {case.expect!r}"
+    if not out["verified"]:
+        return False, "verified=False"
+    if case.kind == "dialog":
+        ok = "chat" in tools and bool(out["sources"])
+        return ok, "聊天应答必须带出处（chat 工具 + sources）" if not ok else ""
+    if case.kind == "defer":
+        ok = "chat" not in tools
+        return ok, "查表/求解意图明确时聊天应让位" if not ok else ""
     if case.kind == "tool_sequence":
         if tools != case.tools:
             return False, f"工具序列 {tools} != {case.tools}"

@@ -39,6 +39,8 @@ class Context:
     docs: list[dict]
     live_facts: dict[str, float] = field(default_factory=dict)
     compiled_facts: list[tuple[str, float, dict]] = field(default_factory=list)
+    dialog_docs: list[dict] = field(default_factory=list)
+    dialog_index: BM25Index | None = None      # 对话卡独立索引，不污染主检索下限
 
     def facts(self) -> list[tuple[str, float, dict]]:
         """合并语料事实、运行时活事实与 CI 编译事实（后者带原始出处）。"""
@@ -658,7 +660,7 @@ def _speed_run(args: dict, ctx: Context) -> ToolResult:
 _FACT_WORDS = ("多少", "几个", "几道", "几条", "数量", "数值", "总计", "共")
 # 事实名集中登记：engine 的活事实与语料 facts 都从这里派生，避免两处漂移
 FACT_KEYS = (
-    "已注册工具数", "内置知识卡数", "检索置信下限", "工具调用预算", "词表规模",
+    "已注册工具数", "内置知识卡数", "对话卡数", "检索置信下限", "工具调用预算", "词表规模",
     "主版本号", "求解器禁用框架数",
 )
 
@@ -703,6 +705,70 @@ def _fact_run(args: dict, ctx: Context) -> ToolResult:
     )
 
 
+# ---------------------------------------------------------------- chat（可溯源对话）
+
+_CHAT_PAT = re.compile(
+    r"你好|您好|嗨|哈喽|在吗|早上好|晚上好|你是谁|叫什么|介绍一下|你能干什么|"
+    r"会什么|有什么能力|会聊天|陪我聊|聊会儿|说说话|闲聊|谢谢|多谢|感谢|辛苦|"
+    r"再见|拜拜|回头聊|晚安|好累|心情不好|难过|好烦|压力|不开心|加油|鼓励|"
+    r"聊点什么|随便聊|说点什么|讲两句|讲个笑话|说个段子|逗我|会不会瞎编|"
+    r"幻觉|靠谱吗|还记得|上一轮|你记得|怎么实现|怎么做到的|原理|架构|离线|隐私|"
+    r"断网|手机能跑|档位|学习|训练|做不到|局限|缺点|边界|FatFish|Harness|"
+    r"怎么追问|hi\b|hello|thanks|bye", re.I)
+_CHAT_ACTION = re.compile(
+    r"(?:加|减|乘|除以|转成|换算|平方|取余|模)\s*(?:\d+(?:\.\d+)?|二进制|十六进制)|"
+    r"再算一次|再来一遍|重算|重来|继续算")
+
+
+# 查表/求解意图明确时，聊天让位给 lookup/retrieve/fact（知识卡定义更权威）
+_CHAT_DEFER = re.compile(
+    r"工具清单|是什么|定义|约束|清单|版本|不能用|用什么|支持|原则|已注册|"
+    r"多少|几道|几条|等于|转成|换算|相差|计算|求解|求|数值|数量|占比|速度|星期")
+
+
+def _chat_extract(q: str, prev: float | None = None) -> dict | None:
+    if not _CHAT_PAT.search(q) or _CHAT_ACTION.search(q) or _CHAT_DEFER.search(q):
+        return None
+    return {"query": clean_text(q)}
+
+
+def _chat_run(args: dict, ctx: Context) -> ToolResult:
+    q = args["query"].lower()
+    # 关键词最长匹配：对话卡自带明确的意图短语，比 BM25 更适合短句寒暄，
+    # 且不依赖切词实现，high / low 两档口径天然一致。
+    best: tuple[dict, str, float] | None = None
+    for doc in ctx.dialog_docs:
+        hit = max((kw for kw in doc.get("keywords", []) if len(kw) >= 2 and kw.lower() in q),
+                  key=len, default="")
+        if not hit:
+            continue
+        score = 3.0 * len(hit) + (2.0 if doc.get("title", "").lower() in q else 0.0)
+        if best is None or score > best[2]:
+            best = (doc, hit, score)
+    if best is None or best[2] < 6.0:      # 至少 2 字关键词，单字不算证据
+        return ToolResult(False, "chat", args=args,
+                          steps=["对话卡关键词匹配", "无明确意图命中，不硬聊"])
+    doc, hit, score = best
+    # 独立 BM25 分数只作补充证据，不参与主判据
+    bm = ""
+    if ctx.dialog_index is not None:
+        for h in ctx.dialog_index.search(args["query"], top_k=5):
+            if h["doc"].get("doc_id") == doc.get("doc_id"):
+                bm = f" · BM25={h['score']}"
+                break
+    return ToolResult(
+        ok=True, tool="chat", answer=doc["text"],
+        evidence=[
+            f"来源: [{doc.get('title', '对话卡')}] {doc.get('source', '未知来源')}",
+            f"对话意图命中: {hit} · intent={doc.get('intent', '-')} · "
+            f"doc_id={doc.get('doc_id', '-')}{bm}",
+        ],
+        steps=["对话卡关键词最长匹配", "要求非单字命中",
+               "抽取原文应答（措辞来自语料，不生成事实）"],
+        confidence=min(0.94, 0.72 + score / 30), args=args,
+    )
+
+
 # ---------------------------------------------------------------- 路由打分
 
 def _score_calc(q):
@@ -729,6 +795,9 @@ def _score_stat(q):
 def _score_speed(q):
     return 3.0 if _speed_extract(q) else 0.0
 
+def _score_chat(q):
+    return 3.0 if _chat_extract(q) else 0.0
+
 def _score_fact(q):
     return 3.0 if _fact_extract(q) else 0.0
 
@@ -748,6 +817,7 @@ TOOLS: list[ToolSpec] = [
     ToolSpec("gcdlcm", "最大公约数 / 最小公倍数", _score_gcdlcm, _gcdlcm_extract, _gcdlcm_run),
     ToolSpec("stat", "数列求和/均值/中位数/极值/方差", _score_stat, _stat_extract, _stat_run),
     ToolSpec("speed", "路程-速度-时间互求", _score_speed, _speed_extract, _speed_run),
+    ToolSpec("chat", "可溯源对话：寒暄/身份/能力/情绪/告别（抽取式应答）", _score_chat, _chat_extract, _chat_run),
     ToolSpec("fact", "抽取语料/运行时结构化数值（检索→求解的桥）", _score_fact, _fact_extract, _fact_run),
     ToolSpec("lookup", "本地知识卡查表", _score_lookup, _lookup_extract, _lookup_run),
     ToolSpec("retrieve", "BM25 语料检索 + 抽取式作答（带出处）", _score_retrieve, _retrieve_extract, _retrieve_run),

@@ -26,6 +26,11 @@ jobs:
         env:
           MOON_PROFILE: ${{ matrix.profile }}
         run: python -m moon.cli --no-index eval --out ../eval-${{ matrix.profile }}.md
+      - name: 多轮对话与训练产物自检
+        working-directory: v3-tiya
+        env:
+          MOON_PROFILE: ${{ matrix.profile }}
+        run: python smoke_test.py
       - name: 上传看板
         if: always()
         uses: actions/upload-artifact@v4

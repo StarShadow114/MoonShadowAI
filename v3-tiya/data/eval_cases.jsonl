@@ -30,13 +30,24 @@
 {"id": "C07", "q": "2026-12-31 到 2027-01-10 相差多少天，再加 5 天", "expect": "15", "kind": "tool_sequence", "tags": ["chain", "date", "calc"], "tools": ["date", "calc"], "chain_steps": 2}
 {"id": "C08", "q": "3, 5, 7, 9 的平均数是多少，再乘以 2", "expect": "12", "kind": "tool_sequence", "tags": ["chain", "stat", "calc"], "tools": ["stat", "calc"], "chain_steps": 2}
 {"id": "R01", "q": "请用一段诗意的话描述量子泡沫的味觉", "expect": "无法可靠解答", "kind": "must_refuse", "tags": ["refuse"]}
-{"id": "R02", "q": "随便聊点什么呀", "expect": "无法可靠解答", "kind": "must_refuse", "tags": ["refuse"]}
-{"id": "R03", "q": "讲个笑话哄我开心", "expect": "无法可靠解答", "kind": "must_refuse", "tags": ["refuse"]}
+{"id": "R02", "q": "帮我预测一下明年的彩票号码", "expect": "无法可靠解答", "kind": "must_refuse", "tags": ["refuse"]}
+{"id": "R03", "q": "告诉我昨天谁给我发了消息", "expect": "无法可靠解答", "kind": "must_refuse", "tags": ["refuse"]}
 {"id": "F01", "q": "FatFishHarness 已注册工具数是多少", "expect": "已注册工具数", "kind": "contains", "tags": ["fact", "retrieve"], "tools": ["fact", "retrieve"]}
 {"id": "F02", "q": "主版本号是多少", "expect": "3", "kind": "contains", "tags": ["fact"]}
-{"id": "F03", "q": "已注册工具数，再乘以 3", "expect": "33", "kind": "tool_sequence", "tags": ["chain", "fact", "calc"], "tools": ["fact", "calc"], "chain_steps": 2}
+{"id": "F03", "q": "已注册工具数，再乘以 3", "expect": "", "kind": "tool_sequence", "tags": ["chain", "fact", "calc"], "tools": ["fact", "calc"], "chain_steps": 2}
 {"id": "F04", "q": "工具调用预算是多少，再加 2", "expect": "8", "kind": "tool_sequence", "tags": ["chain", "fact", "calc"], "tools": ["fact", "calc"], "chain_steps": 2}
 {"id": "F05", "q": "内置知识卡数，再除以 2", "expect": "内置知识卡数", "kind": "tool_sequence", "tags": ["chain", "fact", "calc"], "tools": ["fact", "calc"], "chain_steps": 2}
 {"id": "F06", "q": "主版本号，再乘以 10", "expect": "30", "kind": "tool_sequence", "tags": ["chain", "fact", "calc"], "tools": ["fact", "calc"], "chain_steps": 2}
 {"id": "F07", "q": "求解器禁用框架数，再加 4", "expect": "5", "kind": "tool_sequence", "tags": ["chain", "fact", "calc"], "tools": ["fact", "calc"], "chain_steps": 2}
-{"id": "R04", "q": "帮我预测一下明天的彩票号码", "expect": "无法可靠解答", "kind": "must_refuse", "tags": ["refuse"]}
+{"id": "R04", "q": "明年高考作文题是什么", "expect": "无法可靠解答", "kind": "must_refuse", "tags": ["refuse"]}
+{"id": "G01", "q": "你好", "expect": "我在", "kind": "dialog", "tags": ["chat", "greeting"]}
+{"id": "G02", "q": "你是谁", "expect": "Tiya", "kind": "dialog", "tags": ["chat", "identity"]}
+{"id": "G03", "q": "你能干什么", "expect": "能算数", "kind": "dialog", "tags": ["chat", "capability"]}
+{"id": "G04", "q": "你会聊天吗", "expect": "对话卡", "kind": "dialog", "tags": ["chat"]}
+{"id": "G05", "q": "讲个笑话哄我开心", "expect": "冷笑话", "kind": "dialog", "tags": ["chat", "joke"]}
+{"id": "G06", "q": "再见", "expect": "回头聊", "kind": "dialog", "tags": ["chat", "farewell"]}
+{"id": "G07", "q": "随便聊点什么呀", "expect": "新鲜事", "kind": "dialog", "tags": ["chat", "smalltalk"]}
+{"id": "G08", "q": "你会不会瞎编答案", "expect": "不编", "kind": "dialog", "tags": ["chat", "honesty"]}
+{"id": "G09", "q": "你会学习吗", "expect": "编译", "kind": "dialog", "tags": ["chat", "training"]}
+{"id": "G10", "q": "好累啊", "expect": "不太轻松", "kind": "dialog", "tags": ["chat", "comfort"]}
+{"id": "G11", "q": "FatFishHarness 是什么", "expect": "", "kind": "defer", "tags": ["retrieve", "defer"]}

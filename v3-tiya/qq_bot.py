@@ -1,7 +1,7 @@
 # -*- coding: utf-8 -*-
 """QQ 测试群接入层：qq-botpy（导入名 botpy）。
 
-只做传输层，不参与推理：群内 @消息 -> MoonShadowAI.ask -> message.reply。
+只做传输层，不参与推理：群内 @消息 -> MoonShadowAI.converse（按会话多轮）-> reply。
 启动：QQBOT_APP_ID=xxx QQBOT_APP_SECRET=yyy python qq_bot.py
 API v2 可换装 qq-botpy-v2，接口名兼容，本文件无需改动。
 """
@@ -24,14 +24,24 @@ MAX_REPLY = 600  # QQ 群单条消息长度预算
 _AI = MoonShadowAI()
 _HELP = (
     "MoonShadowAI V3 Tiya · FatFishHarness\n"
-    "直接 @ 我提问即可，我会调工具解题并给出处。\n"
-    "多步题用「再/然后」连：1GB是多少MB，再除以 4\n"
-    "/help 帮助 · /tools 工具 · /stats 指标 · /facts 活事实 · /bench 回归看板 · /trace <问题> 看调用轨迹"
+    "@ 我就能聊天，也能直接丢题算，聊过的上下文会接着。\n"
+    "追问直接说「再乘以 2」；多步题用「再/然后」连。\n"
+    "/help 帮助 · /tools 工具 · /stats 指标 · /facts 活事实 · /bench 回归看板\n"
+    "/history 看本轮对话 · /reset 清会话 · /trace <问题> 看调用轨迹"
 )
 
 
 def _clip(text: str) -> str:
     return text if len(text) <= MAX_REPLY else text[:MAX_REPLY - 3] + "…"
+
+
+def _session_key(message) -> str:
+    """群按群 openid，单聊按成员 openid，频道按 channel_id。"""
+    author = getattr(message, "author", None)
+    return (getattr(message, "group_openid", None)
+            or getattr(author, "member_openid", None)
+            or getattr(message, "channel_id", None)
+            or "default")
 
 
 class TiyaClient(botpy.Client):
@@ -51,6 +61,7 @@ class TiyaClient(botpy.Client):
         text = clean_text(getattr(message, "content", "") or "")
         if not text:
             return
+        sid = _session_key(message)
         if text.startswith("/"):
             cmd, _, rest = text.partition(" ")
             cmd = cmd.lower()
@@ -71,16 +82,21 @@ class TiyaClient(botpy.Client):
                 report = FatFishBench(_AI).run()
                 failed = [r.case.id for r in report["results"] if not r.passed]
                 reply = FatFishBench.summary(report) + f"\n失败: {failed or '无'}"
+            elif cmd == "/history":
+                reply = "本轮对话：\n" + _AI.history(sid)
+            elif cmd == "/reset":
+                _AI.dialog.reset(sid)
+                reply = "会话已清空，从头聊。"
             elif cmd == "/trace":
                 if not rest.strip():
                     reply = "用法：/trace 3公里等于多少米"
                 else:
-                    out = _AI.ask(rest)
+                    out = _AI.converse(rest, sid)
                     reply = out["answer"] + "\n" + _clip(out["trace_text"])
             else:
                 reply = _HELP
         else:
-            out = _AI.ask(text)
+            out = _AI.converse(text, sid)
             reply = out["answer"]
         await message.reply(content=_clip(reply))
 

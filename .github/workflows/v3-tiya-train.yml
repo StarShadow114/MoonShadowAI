@@ -90,6 +90,12 @@ jobs:
         working-directory: v3-tiya
         run: python -m moon.cli --profile high --compiled data/compiled.json eval --out ../eval-high.md
 
+      - name: 多轮对话自检
+        working-directory: v3-tiya
+        run: |
+          printf '你好\n3公里等于多少米\n再乘以 2\n再见\nexit\n' \
+            | python -m moon.cli --profile low chat --session ci
+
       - name: 上传训练产物与看板
         if: always()
         uses: actions/upload-artifact@v4

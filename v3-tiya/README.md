@@ -1,8 +1,21 @@
 # MoonShadowAI V3 Tiya
 
-让手机也能用上本地的好用 AI。**不接话，只解决问题。**
+让手机也能用上本地的好用 AI。**既能解决问题，也能陪你聊天。**
 
-当前迭代 `3.0.4-tiya`：**FatFishTrainer 训练任务上 CI** —— 语料自动编译成事实/规则，产物可校验、可回写、可加载。
+当前迭代 `3.0.5-tiya`：**多轮对话层** —— 聊天与解题在同一条链上，答案仍然不编事实。
+
+## 目标怎么变的
+
+立项时你要求"不能只是接话，必须能解决问题"，所以前四轮全在造求解能力；
+现在你说"我的目标是他能和我聊天"——这不是推翻，是**补全**：一个只会算题的东西不像助手，
+一个只会聊天的东西不解决问题。两者得长在同一副骨架上。
+
+冲突点很实在：硬约束写着"答案必须可复算或带出处，不编造"，而聊天天然像生成。
+解法不是放宽约束去换一个生成模型（PyTorch 仍被禁止），而是把硬约束细化：
+
+> **不编造事实**，但允许自然措辞；措辞来自带出处的对话卡，不现场生成。
+
+于是聊天被做成 Harness 里的一类可溯源能力，而不是另起一套模型。
 
 ## 硬约束
 
@@ -10,79 +23,117 @@
 - 允许 jieba；缺失或低配档位时降级为「单字 + bigram + 静态领域词表」
 - 允许爬虫拉语料，但 URL / 邮箱 / HTML / @前缀 / 表情码 / 控制字符必须先清洗再入库
 - 索引与求解器只用 Python 标准库，断网可跑
-- 答案必须**可复算**或**带出处**；都不满足时明确认输，不编造
-- **两条切词路径必须口径一致**：high 与 low 跑同一套题库，正确率与幻觉率都要对齐
+- 答案必须**可复算**或**带出处**；**不编造事实**，都不满足时明确认输
+- 两条切词路径口径一致：high 与 low 跑同一套题库，正确率与幻觉率都要对齐
+- 聊天应答必须带出处（对话卡 + doc_id），查表/求解意图明确时聊天让位
 
 ## 架构
 
 ```
-QQ 群 / CLI / Python API          <- 传输层（qq_bot.py / moon/cli.py）
+QQ 群 / CLI REPL / Python API        <- 传输层（qq_bot.py / moon/cli.py）
         ↓
-MoonShadowAI.ask()                <- 唯一入口（moon/engine.py）
+MoonShadowAI.converse()              <- 多轮入口（moon/dialog.py 会话状态）
+  resolve: 清口头语 → 指代消解 → 追问继承 → 起始 $prev
         ↓
-FatFishHarness                    <- 工具编排骨架（moon/harness.py）
+FatFishHarness                       <- 工具编排骨架
   split → route → extract → call → verify → $prev → retry → compose → trace
         ↓                    ↓                    ↓
-  11 个确定性工具          BM25 倒排索引      FatFishBench
-  calc/percent/unit/date/  retrieve/lookup    42 题题库+判分器+看板
+  12 个确定性工具          BM25 倒排索引      FatFishBench
+  calc/percent/unit/date/  retrieve/lookup    53 题题库+判分器
   base/gcdlcm/stat/speed/  （可持久化缓存）
-  fact ★                        ↑
-        └──── 结构化数值 ────────┘  运行时活事实（live_facts）
+  fact / chat ★                  ↑
+        └──── 结构化数值 / 对话卡 ─┘  运行时活事实
 ```
 
-**`fact` 是本轮的关键**：此前"检索"和"求解"其实是两条并行支路——检索只贴原文，
-求解器只吃问句里自带的数字，从没真正混合。现在语料/运行时事实被抽成结构化数值，
-作为 `$prev` 注入 `calc`，实现「语料 → 数值 → 计算 → 带出处的可复算答案」，
-也就是从**复述已知**走向**用已知推未知**。
+**对话层与 Harness 是接力关系**：`DialogManager.resolve()` 把上一轮的数值结果交给
+Harness 的 `$prev` 起点，于是「聊着聊着算一题、算完接着追问」在同一条链上完成，
+不存在"聊天模式"和"解题模式"的切换。
 
 ## 目录
 
 | 文件 | 作用 |
 | --- | --- |
+| `moon/dialog.py` | 会话状态、追问继承、指代消解（本轮新增） |
 | `moon/tokenizer.py` | 三档切词：jieba / bigram+领域词表 / 档位配置 |
 | `moon/corpus.py` | 去 URL 清洗、爬虫、分块、jsonl 读写 |
 | `moon/index.py` | BM25 + 签名校验 + zlib 持久化 + 自适应置信下限 |
-| `moon/tools.py` | 11 个确定性工具 + 路由打分 + 活事实桥接 |
-| `moon/harness.py` | FatFishHarness 编排、多步链、回溯与调用轨迹 |
+| `moon/tools.py` | 12 个确定性工具 + 路由打分 + 活事实/对话卡 |
+| `moon/harness.py` | FatFishHarness 编排、多步链、回溯、跨轮 `$prev` |
 | `moon/bench.py` | FatFishBench 题库、判分器、指标与 Markdown 看板 |
 | `moon/trainer.py` | FatFishTrainer 语料编译（CI 训练任务）与产物校验 |
-| `moon/engine.py` | `ask / ask_text / reload / stats` + 活事实派生 + 预热 |
-| `moon/cli.py` | ask / trace / tools / stats / crawl / bench / eval |
+| `moon/engine.py` | `ask / converse / ask_text / reload / stats` |
+| `moon/cli.py` | ask / chat / trace / tools / stats / crawl / bench / train / eval |
 | `qq_bot.py` | QQBotSDK 接入（传输层，不进内核） |
 | `.github/workflows/v3-tiya-eval.yml` | CI：high / low 双档自动回归 |
-| `.github/workflows/v3-tiya-train.yml` | CI：FatFishTrainer 训练任务 + 产物闸门 + 可选回写 |
-| `requirements-train.txt` | CI 训练任务依赖（jieba + 可选爬虫） |
-| `data/compiled.json` | 编译产物基线（7 事实 / 1 候选 / 1004 规则） |
-| `data/seed_corpus.jsonl` | 内置 23 条知识卡（离线可跑） |
-| `data/eval_cases.jsonl` | 42 道评测题（单步/链式/事实/检索/拒绝） |
-| `smoke_test.py` | 一键自测，含降级路径 |
+| `.github/workflows/v3-tiya-train.yml` | CI：FatFishTrainer 训练任务 + 产物闸门 |
+| `data/seed_corpus.jsonl` | 内置 24 条知识卡 |
+| `data/dialog_corpus.jsonl` | 18 条对话卡（寒暄/身份/能力/情绪/告别/边界…） |
+| `data/eval_cases.jsonl` | 53 道评测题（单步/链式/事实/对话/检索/拒绝） |
+| `data/compiled.json` | 编译产物基线（8 事实 / 2 候选 / 1448 规则） |
+| `smoke_test.py` | 一键自测，含多轮对话与降级路径 |
 
 ## 快速开始
 
 ```bash
 pip install -r requirements-core.txt
 python3 smoke_test.py
-python3 -m moon.cli --profile low eval      # 手机端推荐档位
-python3 -m moon.cli eval --out 看板.md
-python3 -m moon.cli --profile low train --out data/compiled.json   # 训练/编译
-python3 -m moon.cli verify-compiled data/compiled.json             # 产物闸门
-python3 -m moon.cli --compiled data/compiled.json ask "已注册工具数，再乘以 3"
-python3 -m moon.cli trace "已注册工具数，再乘以 3"
-python3 -m moon.cli tools
-python3 -m moon.cli stats
+
+python3 -m moon.cli --profile low chat --session demo    # 多轮 REPL，手机推荐档
+python3 -m moon.cli --profile low eval                   # 53 题全量回归
+python3 -m moon.cli --profile low train --out data/compiled.json
+python3 -m moon.cli verify-compiled data/compiled.json
 ```
 
 ```python
 from moon import MoonShadowAI
-ai = MoonShadowAI(profile="low")     # auto / low / high
-out = ai.ask("120 的 15% 是多少")
-# answer / tools / sources / verified / confidence
-# chain / steps / trace / trace_text / latency_ms
+ai = MoonShadowAI(profile="low")
+out = ai.converse("你好", "our-chat")
+# answer / tools / sources / verified / confidence / chain / steps
+# trace / trace_text / latency_ms / dialog{turn, mode, inherited, last_value}
 ```
 
-`--no-index` 关闭索引缓存走纯内存模式。
+`--no-index` 关闭索引缓存；`--compiled` 加载 CI 训练产物；`--session` 让 `ask` 也走多轮。
 
-## 11 个工具
+## 聊起来是什么样
+
+```
+你> 你好
+Tiya> 我在。MoonShadowAI V3 Tiya，本地跑着，不用联网。想聊两句，或者直接丢个题给我算都行。
+      [工具] chat · [来源] [打招呼] 对话卡#01
+你> 3公里等于多少米
+Tiya> 3 公里 = 3000 米                      [工具] unit · [可复算]
+你> 再乘以 2
+Tiya> (3000) * 2 = 6000                    [工具] calc · [可复算]
+你> 聊点什么吧
+Tiya> 我这边新鲜事就这些：……               [工具] chat · [来源] [随便聊聊] 对话卡#10
+你> 再加 5
+Tiya> (6000) + 5 = 6005                    [工具] calc · [可复算]
+```
+
+中间插一句闲聊，上一步的结果**不丢**；`dialog.last_value` 一直挂着，
+下一句半截的「再加 5」就能接上。这就是"聊天 + 解题"融合的实际兑现。
+
+### 对话层做了什么
+
+| 机制 | 说明 |
+| --- | --- |
+| 会话状态 | 按 id 管最近 20 条历史、上轮问题/答案/数值/工具，超 256 个会话淘汰最旧 |
+| 口头语清理 | 去掉「那/嗯/对了」和句尾「呢/吧」，不动「再/然后」（留给 Harness 拆步） |
+| 指代消解 | 「它/这个/刚才那个」还原为上轮结果或上轮问题 |
+| 追问继承 | 半句动作（「再乘以 2」）+ 上轮数值 → 注入 Harness 起始 `$prev` |
+| 重复请求 | 「再算一次/重来」直接复用上轮问题 |
+| 模式标注 | `chat` / `solve` / `followup`，只进 trace 与指标，不做模式切换 |
+
+**`chat` 工具**用对话卡的 `keywords` 做最长短语匹配（而非 BM25）：短句寒暄如「你好」「再见」
+切词后只剩一两个 token，BM25 容易召回失败；明确意图短语更稳，且**不依赖切词实现**，
+high / low 两档口径天然一致。命中后抽取对话卡原文应答，附
+`来源 / intent / doc_id / BM25 补充分`，要求非单字命中，否则不硬聊。
+
+**让位规则**：问句含「是什么/工具清单/已注册/多少/换算」等信号时 `_chat_extract` 直接放弃，
+把答案交给 lookup / retrieve / fact —— 知识卡定义比对话卡自述更权威。
+题库用 `defer` 判分类型专门盯这条。
+
+## 12 个工具
 
 | 工具 | 能力 |
 | --- | --- |
@@ -94,145 +145,77 @@ out = ai.ask("120 的 15% 是多少")
 | `gcdlcm` | 最大公约数 / 最小公倍数 |
 | `stat` | 求和 / 均值 / 中位数 / 极值 / 方差 |
 | `speed` | 路程-速度-时间互求（s = v × t） |
-| `fact` | 抽取语料 facts 与运行时活事实的结构化数值（检索→求解的桥） |
+| `fact` | 抽取语料 facts 与运行时活事实（检索→求解的桥） |
+| `chat` | 可溯源对话：寒暄/身份/能力/情绪/告别（抽取式应答） |
 | `lookup` | 本地知识卡查表（关键词加权 + 切词交集） |
 | `retrieve` | BM25 抽取式作答，附 doc_id、分数、命中词、来源 |
 
-**活事实不会漂移**：`已注册工具数 / 内置知识卡数 / 检索置信下限 / 工具调用预算 / 词表规模`
-由 engine 从实际索引与工具表派生，不写死在语料里。踩过的坑：知识卡里写"已注册十个工具"，
-加完 `fact` 就变成十一个，静态事实立刻失真；现在只有稳定的语料事实（如主版本号）才允许写死。
+**活事实不会漂移**：`已注册工具数 / 内置知识卡数 / 对话卡数 / 检索置信下限 /
+工具调用预算 / 词表规模` 由 engine 从实际索引与工具表派生。对话卡里也不写死题库数量
+（上轮踩过：写了"42 道"，加完对话用例就成了 53 道）。
 
-**检索置信下限随词表规模自适应**（`max(3.0, 3.0 × vocab / 400)`）且要求命中词含非单字项，
-否则 bigram 路径靠单字撞分会把幻觉率推到 66.7%。查表同样排除单字并做关键词加权。
-
-## 多步工具链
-
-```
-$ 1GB是多少MB，再除以 4，再加 100
-1. 1 GB = 1024 MB
-2. (1024) / 4 = 256
-3. (256) + 100 = 356
-→ 最终结果 356
-[工具] unit→calc→calc · [可复算] · [3步]
-
-$ 已注册工具数，再乘以 3
-1. 已注册工具数 = 11
-2. (11) * 3 = 33
-→ 最终结果 33
-[工具] fact→calc · [可复算] · [2步] · [来源] [运行时指标] FatFishHarness 运行时派生
-```
-
-链式动作：`加 / 减 / 乘 / 乘以 / 除以 / 平方 / 取余` + 数值，或「再转成二进制」。
-抽参失败或校验不过会回溯到下一个候选工具，轨迹里能看到 `skip` / `retry` / `chain`。
-
-## 设备档位与冷启动（本轮实测）
+## 设备档位与冷启动
 
 | 档位 | 切词 | 命中缓存新进程冷启动 | 其中词典预热 | 题库 |
 | --- | --- | --- | --- | --- |
-| `high` | jieba 全量词典 | **590.5 ms** | 571.1 ms（97%） | 42/42 |
-| `low` | bigram + 静态领域词表 | **26.8 ms** | 0.02 ms | 42/42 |
+| `high` | jieba 全量词典 | ~590 ms | ~571 ms（97%） | 53/53 |
+| `low` | bigram + 静态领域词表 | ~27 ms | 0.02 ms | 53/53 |
 
-无缓存新进程：`high` 611 ms / `low` **6.6 ms**。两者正确率、幻觉率、出处覆盖完全一致。
-
-**结论修正**：上轮判断"瓶颈在词典"是对的，但索引持久化只把 high 档从 843ms 降到 590ms，
-剩下的 571ms 词典加载**无法靠缓存消除**——持久化只是缓解，换切词路径才是端侧解法。
-领域词表让 low 档保住 `MoonShadowAI` / `FatFishHarness` / `qq-botpy` 等专名的整体匹配能力，
-这是 low 档能与 high 档同分的关键，代价只是一份静态字符串集合。
-
-缓存签名现在纳入切词档位指纹，换档位自动重建索引，不会读到错配的缓存。
+无缓存新进程：`high` ~611 ms / `low` ~6.6 ms。两者正确率、幻觉率、出处覆盖完全一致。
+**瓶颈不在 BM25 而在 jieba 词典懒加载**，缓存消除不掉，换切词路径才是端侧解法。
 
 ## CI 训练任务（FatFishTrainer）
 
-**先说清楚边界**：项目禁止 PyTorch 与梯度训练，所以这里的"训练"不是更新权重，
-而是把语料**编译成结构化事实、候选事实与检索规则**——上一轮说的"学习的轻量替身"。
-产物是一份带出处、可校验的 `compiled.json`，没有模型文件。
-
+"训练"= 把语料**编译成结构化事实、候选事实与检索规则**，不涉及梯度/权重/PyTorch。
 流水线（`.github/workflows/v3-tiya-train.yml`）：
 
 ```
 push v3-tiya / 手动触发
-  → 可选爬语料（失败不阻断，去 URL 清洗分块）
-  → FatFishTrainer 编译（low 档，零词典加载）
-  → verify-compiled 完整性闸门  ← 事实缺出处/值非法/野键，直接红灯
-  → Step Summary 输出事实表与候选清单
-  → 用编译产物跑 high + low 双档 42 题回归
-  → 上传 artifact（compiled.json + 两份看板）
-  → 可选回写分支（仅手动勾选，commit 带 [skip ci] 防循环）
+→ 可选爬语料（失败不阻断）
+→ FatFishTrainer 编译（low 档，语料含知识卡 + 对话卡）
+→ verify-compiled 完整性闸门  ← 事实缺出处/值非法/野键就红灯
+→ Step Summary 事实表与候选清单
+→ 用编译产物跑 high + low 双档 53 题回归 + 多轮对话自检
+→ 上传 artifact → 可选回写分支（[skip ci] 防循环）
 ```
 
-手动触发可填 `crawl_urls`（空格分隔）把新网页并入训练语料，勾 `commit_result` 把产物写回
-`v3-tiya/data/compiled.json`。默认只出 artifact、**不改仓库**，安全。
-
-编译产物三类内容：
-
-| 类别 | 来源 | 是否进运行时 |
-| --- | --- | --- |
-| 已验证事实 `facts` | 知识卡 `facts` 字段 + 运行时活事实 | ✅ 由 `fact` 工具消费 |
-| 候选事实 `candidates` | 语料正文的数值断言（如"题库共 42 道"） | ❌ 只记录不提升 |
-| 检索规则 `rules` | 术语 → 文档倒排，标注判别力 | 供离线检查 |
-
-**关键设计**：语料里挖出的数字一律进候选，不自动变成事实；与已验证事实冲突时只记 warning
-并保留活事实。这样 CI 每天编译再多语料也不会把幻觉注入运行时。每条事实都带
-`source / doc_id / evidence` 原文片段，`verify_payload` 作为硬闸门逐条检查。
-
-产物通过 `MoonShadowAI(..., compiled="data/compiled.json")` 或 CLI `--compiled` 加载，
-`Context.facts()` 合并语料事实、活事实与编译事实，`fact` 工具照常取最高命中喂给 `$prev`。
-CI 里两条档位都带着编译产物跑 42 题，确保"训练产物可用且不破坏回归"。
-
-**CI 实测**：[run 52976307393](https://github.com/StarShadow114/MoonShadowAI/actions/runs/52976307393)
-全绿 —— 编译、产物闸门、Step Summary、带产物的 high/low 双档回归、artifact 上传均成功，
-`fatfish-train-1` 产物含 `compiled.json` 与两份看板。
-
-> 定时触发说明：GitHub 的 `schedule` 只读取**默认分支**的 workflow 文件，而本文件在
-> `v3-tiya` 分支，所以目前用 push + 手动触发；要开定时，把本文件合进默认分支即可。
-
-## FatFishBench 与自动回归
-
-42 题，判分方式 `contains` / `must_refuse` / `tool_sequence`。
-指标：解题正确率、出处覆盖率、幻觉率、多步链正确率、工具覆盖、时延分位数、
-冷启动、峰值内存、设备档位。
-
-- CI：`.github/workflows/v3-tiya-eval.yml` 在 push / PR / 手动触发时跑 `high` + `low` 双档矩阵，
-  任一档不过就红灯，看板作为 artifact 上传
-- 群里 `/bench` 看摘要、`/facts` 看活事实、`/trace <问题>` 看单题轨迹
-
-## 语料流水线
-
-```bash
-pip install -r requirements-extra.txt
-python3 -m moon.cli crawl https://example.com/a https://example.com/b
-python3 -m moon.cli --corpus data/crawled.jsonl ask "..."
-```
-
-`source` 字段里的 URL 只作出处元数据，正文里不会残留 URL。
+语料挖出的数字一律进候选、**不自动提升为事实**；冲突只记 warning 并保留活事实。
+产物通过 `MoonShadowAI(compiled=...)` 或 `--compiled` 加载，`fact` 工具照常消费。
 
 ## 接入 QQBotSDK
-
-官方 Python SDK 包名 `qq-botpy`、导入名 `botpy`；API v2 可换 `qq-botpy-v2`。[接入指南](https://bot.q.qq.com/wiki/develop/pythonsdk/)
 
 ```bash
 pip install -r requirements-extra.txt
 QQBOT_APP_ID=你的AppID QQBOT_APP_SECRET=你的AppSecret python3 qq_bot.py
 ```
 
-`Intents(public_messages=True)` 订阅群聊/单聊事件，`on_group_at_message_create` 接 @ 消息，
-`message.reply` 被动回复；开放平台需额外勾选**群聊场景**并等审核。
-群内指令：`/help`、`/tools`、`/stats`、`/facts`、`/bench`、`/trace <问题>`。
+`Intents(public_messages=True)` 订阅群聊/单聊事件，`on_group_at_message_create` 接 @ 消息。
+**会话 key**：群用 `group_openid`、单聊用 `author.member_openid`、频道用 `channel_id`，
+所以群里连续 @ 我能顺着上轮追问。开放平台需额外勾选**群聊场景**并等审核。
+
+群内指令：`/help`、`/tools`、`/stats`、`/facts`、`/bench`、`/history`、`/reset`、
+`/trace <问题>`（轨迹里能看到 `dialog` 阶段的跨轮注入）。
 
 ## 实测汇总
 
-| 路径 | 回归 | 幻觉率 | 出处覆盖 | 链式 | 题目期峰值内存 |
-| --- | --- | --- | --- | --- | --- |
-| high (jieba) | 42/42 | 0% | 100% | 100% | ~163 KB |
-| low (bigram) | 42/42 | 0% | 100% | 100% | ~162 KB |
+| 路径 | 回归 | 幻觉率 | 出处覆盖 | 链式 | 对话标签 | 峰值内存 |
+| --- | --- | --- | --- | --- | --- | --- |
+| high (jieba) | 53/53 | 0% | 100% | 100% | 100% | ~172 KB |
+| low (bigram) | 53/53 | 0% | 100% | 100% | 100% | ~171 KB |
 
-`smoke_test.py` 29/29（含编译产物自检）；`bench` 双档 12/12；单次提问 p50 约 0.5ms、p95 约 4.6ms；工具覆盖 11/11。本地完整模拟 CI 训练流水线：编译 7 事实 / 1 候选 / 1004 规则，`verify-compiled` PASS，带产物双档均 42/42。
+`smoke_test.py` 37/37（含 7 轮连续对话与"会话中仍拒绝无依据问题"），
+`bench` 双档 12/12；单次提问 p50 约 0.5ms、p95 约 2.8ms；工具覆盖 12/12。
 
-## 明确不做 / 下一步思考
+## 下一步思考
 
-不做生成式接话，不做 PyTorch 训练；求解器靠规则与查表，覆盖不到就认输。
+聊天能力上线后，真正的短板从"能不能接话"变成了**接话的深度**：
 
-下一层的瓶颈已经不是速度或幻觉，而是**推理结构**：链是线性的，不能做条件分支、
-假设检验与方案比较（"如果…就…""哪个更划算"）。再往外一层是**事实的类型**——现在只有数值，
-若把爬虫拉来的语料编译成结构化约束与求解规则，就能在不引入 PyTorch 的前提下扩大覆盖面，
-算是"学习"的轻量替身。这两步做完，才轮到 Android 真机内存与耗电实测。
+1. **条件分支与方案比较**：链仍是线性的，做不了「如果…就…」「哪个更划算」。
+   这需要 Harness 支持分支轨迹与回溯求解，是推理结构的升级。
+2. **让对话也可学习**：现在对话卡是手写的，训练任务只把它们编译成检索规则。
+   下一步可以从爬来的对话语料里自动编译成带意图标签的候选卡（仍不自动提升，
+   过完整性闸门 + 回归才能进运行时），这才是"聊天能力随语料增长"。
+3. **个性化而不越界**：会话记忆目前只在内存里、不落云端；要长期记忆得先解决
+   "记忆也必须有出处"的问题，否则隐私与幻觉一起回来。
+
+这三步之后才轮到 Android 真机内存、耗电与冷启动实测。

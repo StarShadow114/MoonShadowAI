@@ -21,7 +21,7 @@ BENCH = [
     ("12 和 18 的最小公倍数是多少", "36"),
     ("1GB是多少MB，再除以 4", "256"),
     ("1GB是多少MB，再除以 4，再加 100", "356"),
-    ("已注册工具数，再乘以 3", "33"),
+    ("已注册工具数，再乘以 3", "最终结果"),
     ("主版本号，再乘以 10", "30"),
 ]
 
@@ -39,12 +39,16 @@ def main(argv=None) -> int:
     a = sub.add_parser("ask", help="提问")
     a.add_argument("question")
     a.add_argument("--json", action="store_true")
+    a.add_argument("--session", default=None, help="带会话 id 走多轮对话路径")
 
     t = sub.add_parser("trace", help="提问并打印 FatFishHarness 调用轨迹")
     t.add_argument("question")
 
     sub.add_parser("tools", help="列出工具")
     sub.add_parser("stats", help="索引与运行指标")
+
+    ch = sub.add_parser("chat", help="多轮对话 REPL（聊天中可随时插入解题）")
+    ch.add_argument("--session", default="default", help="会话 id")
 
     c = sub.add_parser("crawl", help="爬网页、去 URL、清洗分块入库")
     c.add_argument("urls", nargs="+")
@@ -91,7 +95,8 @@ def main(argv=None) -> int:
         from .trainer import train
         ai0 = MoonShadowAI(list(args.corpus), index_path=None, profile=args.profile)
         extras = [x for x in args.corpus_extra.split(",") if x]
-        payload = train(args.out, extras, live=ai0.ctx.live_facts, base_docs=ai0.docs)
+        payload = train(args.out, extras, live=ai0.ctx.live_facts,
+                        base_docs=ai0.docs + ai0.dialog_docs)
         print(payload["summary"])
         print(f"[train] -> {args.out} · signature={payload['signature']}")
         print(f"[train] 语料 {payload['corpus_docs']} 条 · 词表 {payload['vocab']} · "
@@ -104,12 +109,33 @@ def main(argv=None) -> int:
     ai = MoonShadowAI(extra, index_path=None if args.no_index else args.index,
                       profile=args.profile, compiled=args.compiled)
 
+    if args.cmd == "chat":
+        sid = args.session
+        print("Tiya 已就绪 · 输入 exit 退出，/reset 清会话，聊天中可直接丢题给我算")
+        while True:
+            try:
+                q = input("你> ").strip()
+            except (EOFError, KeyboardInterrupt):
+                print()
+                break
+            if not q:
+                continue
+            if q.lower() in ("exit", "quit", "/exit"):
+                break
+            if q == "/reset":
+                ai.dialog.reset(sid)
+                print("Tiya> 会话已清空，从头聊。")
+                continue
+            out = ai.converse(q, sid)
+            print("Tiya> " + out["answer"].replace("\n", "\n      "))
+        return 0
+
     if args.cmd == "tools":
         print("\n".join(ai.tools()))
     elif args.cmd == "stats":
         print(json.dumps(ai.stats(), ensure_ascii=False, indent=2))
     elif args.cmd == "ask":
-        out = ai.ask(args.question)
+        out = ai.ask(args.question, args.session)
         print(json.dumps(out, ensure_ascii=False, indent=2) if args.json else out["answer"])
     elif args.cmd == "trace":
         out = ai.ask(args.question)

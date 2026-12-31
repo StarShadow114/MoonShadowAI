@@ -150,11 +150,15 @@ class FatFishHarness:
         return result
 
     # ---------------- 多步链
-    def solve_chain(self, segments: list[str], ctx: Context) -> HarnessResult:
+    def solve_chain(self, segments: list[str], ctx: Context,
+                    initial_prev: float | None = None) -> HarnessResult:
         trace: list[dict] = [{"stage": "plan", "tool": "-",
                              "detail": f"{len(segments)} 步: " + " | ".join(segments)}]
+        if initial_prev is not None:
+            trace.append({"stage": "dialog", "tool": "-",
+                          "detail": f"跨轮注入 $prev={fmt_num(initial_prev)}"})
         results: list[ToolResult] = []
-        prev: float | None = None
+        prev: float | None = initial_prev
         calls = 0
         for i, seg in enumerate(segments, 1):
             if calls >= self.max_calls:
@@ -198,13 +202,23 @@ class FatFishHarness:
         )
 
     # ---------------- 主入口
-    def solve(self, query: str, ctx: Context) -> HarnessResult:
+    def solve(self, query: str, ctx: Context,
+              initial_prev: float | None = None,
+              dialog_hints: list[str] | None = None) -> HarnessResult:
         segments = self.split_steps(query)
         if len(segments) > 1:
-            return self.solve_chain(segments, ctx)
+            return self.solve_chain(segments, ctx, initial_prev)
 
         trace: list[dict] = []
+        for hint in (dialog_hints or []):
+            trace.append({"stage": "dialog", "tool": "-", "detail": hint})
         names, ranked = self.route(query)
+        if initial_prev is not None:
+            # 半句追问"再乘以 2"没有独立算式，路由分是 0；
+            # 明确把能消费 $prev 的工具提到最前，让跨轮结果接得上。
+            names = ["calc", "base"] + [n for n in names if n not in ("calc", "base")]
+            trace.append({"stage": "dialog", "tool": "-",
+                          "detail": f"跨轮注入 $prev={fmt_num(initial_prev)}"})
         trace.append({"stage": "route", "tool": "-",
                       "detail": " ".join(f"{n}={s}" for n, s in ranked if s)})
         results: list[ToolResult] = []
@@ -213,7 +227,7 @@ class FatFishHarness:
             if calls >= self.max_calls:
                 trace.append({"stage": "budget", "tool": "-", "detail": "达到 max_calls 上限"})
                 break
-            r = self._invoke(name, query, ctx, None, trace, results)
+            r = self._invoke(name, query, ctx, initial_prev, trace, results)
             if r is None:
                 trace.append({"stage": "skip", "tool": name, "detail": "参数无法抽取"})
                 continue

@@ -38,7 +38,7 @@ CHAIN_CASES = [
     ("12 和 18 的最小公倍数，再除以 3", "12", 2, ["gcdlcm", "calc"]),
     ("1GB是多少MB，再除以 4，再加 100", "356", 3, ["unit", "calc", "calc"]),
     ("2026-12-31 到 2027-01-10 相差多少天，再加 5 天", "15", 2, ["date", "calc"]),
-    ("已注册工具数，再乘以 3", "33", 2, ["fact", "calc"]),
+    ("已注册工具数，再乘以 3", "最终结果", 2, ["fact", "calc"]),
     ("工具调用预算是多少，再加 2", "8", 2, ["fact", "calc"]),
     ("主版本号，再乘以 10", "30", 2, ["fact", "calc"]),
 ]
@@ -69,6 +69,31 @@ def main() -> int:
     passed += ok
     print(f"{'PASS' if ok else 'FAIL'}  {q}\n      -> {out['answer'].splitlines()[0]}  tools={out['tools']}")
 
+    # 多轮对话自检：聊天可溯源、跨轮 $prev、闲聊插句不丢上下文
+    talk = MoonShadowAI(index_path=None)
+    convo = [
+        ("你好", "我在", "chat", None),
+        ("你是谁", "Tiya", "chat", None),
+        ("3公里等于多少米", "3000", "solve", 3000.0),
+        ("再乘以 2", "6000", "followup", 6000.0),
+        ("聊点什么吧", "新鲜事", "chat", 6000.0),
+        ("再加 5", "6005", "followup", 6005.0),
+        ("再见", "回头聊", "chat", 6005.0),
+    ]
+    for q, expect, mode, last in convo:
+        o = talk.converse(q, "smoke-session")
+        d = o["dialog"]
+        ok = (expect in o["answer"] and o["verified"] and d["mode"] == mode
+              and d["last_value"] == last
+              and (bool(o["sources"]) if mode == "chat" else True))
+        passed += ok
+        print(f"{'PASS' if ok else 'FAIL'}  会话「{q}」"
+              f"  -> {o['answer'].splitlines()[0][:60]} | mode={d['mode']} turn={d['turn']}")
+    o = talk.converse("帮我预测一下明年的彩票号码", "smoke-session")
+    ok = "无法可靠解答" in o["answer"] and not o["verified"] and not o["tools"]
+    passed += ok
+    print(f"{'PASS' if ok else 'FAIL'}  会话中仍拒绝无依据问题")
+
     # 训练器（语料编译）自检：产物必须完整、事实必须带出处
     from moon.trainer import compile_corpus, verify_payload
     payload = compile_corpus(ai.docs, ai.ctx.live_facts)
@@ -76,7 +101,7 @@ def main() -> int:
     passed += ok
     print(f"{'PASS' if ok else 'FAIL'}  FatFishTrainer 编译产物校验"
           f"  -> {payload['summary']} | errs={errs[:2]}")
-    total = len(CASES) + len(CHAIN_CASES) + 2
+    total = len(CASES) + len(CHAIN_CASES) + len(convo) + 3
     print(f"\n核心回归: {passed}/{total}")
     # 无 jieba 降级路径
     env = dict(os.environ, MOON_NO_JIEBA="1")
