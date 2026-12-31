@@ -179,6 +179,10 @@ push v3-tiya / 手动触发
 `Context.facts()` 合并语料事实、活事实与编译事实，`fact` 工具照常取最高命中喂给 `$prev`。
 CI 里两条档位都带着编译产物跑 42 题，确保"训练产物可用且不破坏回归"。
 
+**CI 实测**：[run 52976307393](https://github.com/StarShadow114/MoonShadowAI/actions/runs/52976307393)
+全绿 —— 编译、产物闸门、Step Summary、带产物的 high/low 双档回归、artifact 上传均成功，
+`fatfish-train-1` 产物含 `compiled.json` 与两份看板。
+
 > 定时触发说明：GitHub 的 `schedule` 只读取**默认分支**的 workflow 文件，而本文件在
 > `v3-tiya` 分支，所以目前用 push + 手动触发；要开定时，把本文件合进默认分支即可。
 
