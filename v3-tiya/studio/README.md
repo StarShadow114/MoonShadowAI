@@ -1,3 +1,15 @@
+---
+domain:
+- nlp
+tags:
+- qwen
+- gguf
+- llama.cpp
+- api
+- moonshadowai
+license: Apache License 2.0
+---
+
 # Tiya Studio · 魔搭创空间 API 服务器
 
 在魔搭创空间部署 **Qwen2.5-0.5B-Instruct q4_k_m GGUF**（约 379 MB，CPU 约 25 tok/s），
@@ -21,7 +33,7 @@
 2. 上传本 `studio/` 目录（含 `ms_deploy.json`）
 3. `sdk_type=docker`、`port=7860`、资源 `platform/2v-cpu-16g-mem`（2 核 16G，免费档）
 4. 设置 → Secret 管理 → 添加 `TIYA_API_TOKEN`（自定义长随机串，端侧用同一个）
-5. 部署，等状态 Running。首次启动会下载 GGUF（约 379 MB），约 1–2 分钟
+5. 部署，等状态 Running。首次启动会用 modelscope SDK 下载官方 GGUF（q4_k_m 约 491 MB），约 1–3 分钟
 6. 拿到创空间域名后，端侧配置：
    ```bash
    export TIYA_MODEL_BASE_URL="https://<你的创空间>.ms.show/v1"
@@ -55,7 +67,8 @@
 | 变量 | 默认 | 说明 |
 | --- | --- | --- |
 | `TIYA_API_TOKEN` | 空 | Bearer 令牌；为空时不鉴权（仅本机调试） |
-| `MODEL_URL` | HF 上 q4_k_m 直链 | 可换成魔搭模型库直链加速国内下载 |
+| `MODEL_REPO` / `MODEL_FILE` | 官方 GGUF 仓库 | 由 modelscope SDK 下载（默认，国内可达） |
+| `MODEL_URL` | 空 | SDK 失败时的备用直链，需自行给可达地址 |
 | `MODEL_PATH` | `/app/models/qwen2.5-0.5b-q4_k_m.gguf` | 缓存路径 |
 | `MAX_TOKENS` | 256 | 单次生成上限（服务端强制截断） |
 | `CTX_SIZE` | 2048 | 上下文窗口 |

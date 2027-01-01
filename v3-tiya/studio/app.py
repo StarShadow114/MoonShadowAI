@@ -7,7 +7,7 @@ OpenAI 兼容代理 + 系统提示词注入 + 鉴权 + 健康检查。
 端口固定 7860（魔搭创空间 Docker 类型要求）。
 环境变量（创空间 Secret 注入）：
   TIYA_API_TOKEN      Bearer 令牌，必填
-  MODEL_URL           GGUF 下载直链，默认 Qwen2.5-0.5B-Instruct q4_k_m
+  MODEL_URL           GGUF 备用直链（魔搭 SDK 下载失败时才用）
   MODEL_PATH          本地缓存路径，默认 /app/models/qwen2.5-0.5b-q4_k_m.gguf
   LLAMA_SERVER        llama-server 可执行文件路径
   LLAMA_PORT          llama-server 内部端口，默认 8081
@@ -28,11 +28,10 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
 TOKEN = os.environ.get("TIYA_API_TOKEN", "")
-MODEL_URL = os.environ.get(
-    "MODEL_URL",
-    "https://huggingface.co/ayoub/Qwen2.5-0.5B-Instruct-GGUF/resolve/main/"
-    "qwen2.5-0.5b-instruct-q4_k_m.gguf")
-MODEL_PATH = Path(os.environ.get("MODEL_PATH", "/app/models/qwen2.5-0.5b-q4_k_m.gguf"))
+MODEL_URL = os.environ.get("MODEL_URL", "")
+MODEL_REPO = os.environ.get("MODEL_REPO", "Qwen/Qwen2.5-0.5B-Instruct-GGUF")
+MODEL_FILE = os.environ.get("MODEL_FILE", "qwen2.5-0.5b-instruct-q4_k_m.gguf")
+MODEL_PATH = Path(os.environ.get("MODEL_PATH", "/app/models/qwen2.5-0.5b-instruct-q4_k_m.gguf"))
 LLAMA_SERVER = os.environ.get("LLAMA_SERVER", "/app/bin/llama-server")
 LLAMA_PORT = int(os.environ.get("LLAMA_PORT", "8081"))
 MAX_TOKENS = int(os.environ.get("MAX_TOKENS", "256"))
@@ -54,15 +53,11 @@ def log(msg: str) -> None:
     print(f"[tiya-studio] {msg}", flush=True)
 
 
-def download_model() -> None:
-    MODEL_PATH.parent.mkdir(parents=True, exist_ok=True)
-    if MODEL_PATH.exists() and MODEL_PATH.stat().st_size > 100_000_000:
-        log(f"模型已缓存: {MODEL_PATH} ({MODEL_PATH.stat().st_size / 1e6:.0f} MB)")
-        return
-    log(f"下载 GGUF: {MODEL_URL}")
+def _url_download(url: str) -> None:
+    log(f"备用直链下载 GGUF: {url}")
     tmp = MODEL_PATH.with_suffix(".part")
-    req = urllib.request.Request(MODEL_URL, headers={"User-Agent": "MoonShadowAI-Tiya/3.1"})
-    with urllib.request.urlopen(req, timeout=120) as r, open(tmp, "wb") as f:
+    req = urllib.request.Request(url, headers={"User-Agent": "MoonShadowAI-Tiya/3.1"})
+    with urllib.request.urlopen(req, timeout=180) as r, open(tmp, "wb") as f:
         total = int(r.headers.get("Content-Length", 0))
         done = 0
         while True:
@@ -74,6 +69,31 @@ def download_model() -> None:
             if total and done % (50 * 1024 * 1024) < 1024 * 1024:
                 log(f"  {done / 1e6:.0f}/{total / 1e6:.0f} MB")
     tmp.replace(MODEL_PATH)
+
+
+def download_model() -> None:
+    MODEL_PATH.parent.mkdir(parents=True, exist_ok=True)
+    if MODEL_PATH.exists() and MODEL_PATH.stat().st_size > 100_000_000:
+        log(f"模型已缓存: {MODEL_PATH} ({MODEL_PATH.stat().st_size / 1e6:.0f} MB)")
+        return
+    # 首选魔搭 SDK：创空间与模型库同内网，避开 HF 直链在国内不可达的问题
+    try:
+        from modelscope import snapshot_download
+        log(f"从魔搭模型库下载 {MODEL_REPO}/{MODEL_FILE}")
+        d = snapshot_download(MODEL_REPO, allow_patterns=[MODEL_FILE],
+                              local_dir=str(MODEL_PATH.parent))
+        src = Path(d) / MODEL_FILE
+        if src.exists() and src.stat().st_size > 100_000_000:
+            if src != MODEL_PATH:
+                src.replace(MODEL_PATH)
+            log(f"模型就绪: {MODEL_PATH} ({MODEL_PATH.stat().st_size / 1e6:.0f} MB)")
+            return
+        log("SDK 下载结果异常，尝试备用直链")
+    except Exception as e:
+        log(f"SDK 下载失败: {type(e).__name__}: {str(e)[:160]}")
+    if not MODEL_URL:
+        raise RuntimeError("模型下载失败且未配置 MODEL_URL 备用直链")
+    _url_download(MODEL_URL)
     log(f"模型就绪: {MODEL_PATH} ({MODEL_PATH.stat().st_size / 1e6:.0f} MB)")
 
 

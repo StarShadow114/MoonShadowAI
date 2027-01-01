@@ -133,10 +133,20 @@ out = ai.converse("Explain how the index works", "our-chat")
 `ms_deploy.json`：`sdk_type=docker`、`port=7860`、
 `resource_configuration=platform/2v-cpu-16g-mem`（2 核 16G 免费档）。
 
-1. 魔搭 → 创建创空间 → 编程式 / 快速部署并创建，上传 `studio/`
-2. Secret 管理添加 `TIYA_API_TOKEN`
-3. 启动后自动下载 GGUF 并起 `llama-server -t 2 -c 2048`（无 PyTorch）
-4. 端侧配上 `TIYA_MODEL_BASE_URL` / `TIYA_MODEL_TOKEN`
+**推荐走 ModelScope CLI**（`pip install modelscope` 得到 `ms`）：
+
+```bash
+export MODELSCOPE_API_TOKEN="ms-..."     # 魔搭访问令牌，需 read+write
+export TIYA_API_TOKEN="<自定义长随机串>"  # 端侧调用 API 用
+./deploy_studio.sh                       # create → secret → git push → deploy → logs
+```
+
+脚本用 `ms create / ms secret add / ms deploy / ms logs` 完成创建与配置，
+创空间文件上传走 git（`ms upload` 不支持 studio 类型）。也可手动：
+魔搭 → 创建创空间 → 编程式 / 快速部署并创建，上传 `studio/`，Secret 管理加
+`TIYA_API_TOKEN`。启动后自动用 modelscope SDK 下载官方 GGUF 并起
+`llama-server -t 2 -c 2048`（无 PyTorch），端侧配上
+`TIYA_MODEL_BASE_URL` / `TIYA_MODEL_TOKEN`。
 
 接口：`GET /health`、`GET /v1/models`、`POST /v1/chat/completions`（非流式）。
 服务端把 `TIYA_SYSTEM_PROMPT` 作为 `messages[0]` 注入，客户端传的 system 会被替换，
