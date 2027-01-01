@@ -63,6 +63,14 @@ def main(argv=None) -> int:
     vc = sub.add_parser("verify-compiled", help="校验编译产物完整性")
     vc.add_argument("path", nargs="?", default="data/compiled.json")
 
+    sub.add_parser("plugins", help="dump 插件组合树（对齐 dsh --dump-config）")
+    sub.add_parser("prompt", help="显示系统提示词契约与 guard 摘要")
+    md = sub.add_parser("model", help="创空间小模型 provider 状态")
+    md.add_argument("--health", action="store_true", help="主动探测创空间健康状态")
+    wb = sub.add_parser("web", help="启动本地网页 UI（标准库 HTTP，127.0.0.1:3080）")
+    wb.add_argument("--port", type=int, default=3080)
+    wb.add_argument("--no-open", action="store_true")
+
     e = sub.add_parser("eval", help="FatFishBench 全量回归与看板")
     e.add_argument("--cases", default="", help="自定义题库 jsonl")
     e.add_argument("--out", default="", help="把 Markdown 看板写到指定路径")
@@ -108,6 +116,24 @@ def main(argv=None) -> int:
     extra = list(args.corpus)
     ai = MoonShadowAI(extra, index_path=None if args.no_index else args.index,
                       profile=args.profile, compiled=args.compiled)
+
+    if args.cmd == "web":
+        from .webui import serve
+        serve(ai, port=args.port, open_browser=not args.no_open)
+        return 0
+    if args.cmd == "plugins":
+        print(json.dumps(ai.plugins.composition(), ensure_ascii=False, indent=2))
+        return 0
+    if args.cmd == "prompt":
+        print(ai.system_prompt.render())
+        print("\n[guard]", json.dumps(ai.system_prompt.summary(), ensure_ascii=False))
+        print("[插件片段处理]", ai.prompt_notes)
+        return 0
+    if args.cmd == "model":
+        print(json.dumps({"provider": ai.model_provider.stats(),
+                         "health": ai.model_provider.health(force=args.health)},
+                        ensure_ascii=False, indent=2))
+        return 0
 
     if args.cmd == "chat":
         sid = args.session

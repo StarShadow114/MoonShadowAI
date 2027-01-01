@@ -1,0 +1,8 @@
+{
+  "name": "bilingual-reply",
+  "version": "0.1.0",
+  "description": "贡献系统提示词片段：中英文问句用对应语言应答",
+  "kind": "prompt",
+  "enabled": true,
+  "text": "用与问句相同的语言应答；中文问句用中文语料原文，英文问句优先用语料卡的英文应答文本。"
+}

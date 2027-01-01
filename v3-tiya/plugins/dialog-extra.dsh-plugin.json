@@ -1,0 +1,8 @@
+{
+  "name": "dialog-extra",
+  "version": "0.1.0",
+  "description": "插件贡献的额外对话卡",
+  "kind": "dialog",
+  "enabled": true,
+  "path": "extra_dialog.jsonl"
+}

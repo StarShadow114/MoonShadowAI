@@ -3,5 +3,5 @@
 from .engine import MoonShadowAI
 from .harness import FatFishHarness
 
-__version__ = "3.0.5-tiya"
+__version__ = "3.1.0-tiya"
 __all__ = ["MoonShadowAI", "FatFishHarness"]

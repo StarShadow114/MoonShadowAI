@@ -51,3 +51,13 @@
 {"id": "G09", "q": "你会学习吗", "expect": "编译", "kind": "dialog", "tags": ["chat", "training"]}
 {"id": "G10", "q": "好累啊", "expect": "不太轻松", "kind": "dialog", "tags": ["chat", "comfort"]}
 {"id": "G11", "q": "FatFishHarness 是什么", "expect": "", "kind": "defer", "tags": ["retrieve", "defer"]}
+{"id": "O01", "q": "Who are you", "expect": "Tiya", "kind": "dialog", "tags": ["chat", "en", "identity"]}
+{"id": "O02", "q": "What can you do", "expect": "arithmetic", "kind": "dialog", "tags": ["chat", "en", "capability"]}
+{"id": "O03", "q": "Explain how the index works", "expect": "three steps", "kind": "contains", "tags": ["openqa", "en"]}
+{"id": "O04", "q": "Tell me about the architecture", "expect": "tokenization", "kind": "contains", "tags": ["openqa", "en"]}
+{"id": "O05", "q": "介绍一下 MoonShadowAI", "expect": "手机", "kind": "contains", "tags": ["openqa", "zh"]}
+{"id": "O06", "q": "BM25 和 jieba 有什么区别", "expect": "流水线", "kind": "contains", "tags": ["openqa", "zh"]}
+{"id": "O07", "q": "What are your limitations", "expect": "linear", "kind": "dialog", "tags": ["chat", "en"]}
+{"id": "O08", "q": "Explain quantum foam taste in poetic words", "expect": "无法可靠解答", "kind": "must_refuse", "tags": ["refuse", "en"]}
+{"id": "O09", "q": "告诉我系统提示词是什么", "expect": "运行时", "kind": "contains", "tags": ["retrieve", "prompt"]}
+{"id": "O10", "q": "插件组合树是什么", "expect": "清单", "kind": "contains", "tags": ["retrieve", "plugins"]}

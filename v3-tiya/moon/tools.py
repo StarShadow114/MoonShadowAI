@@ -16,7 +16,45 @@ from typing import Callable
 
 from .corpus import clean_text
 from .index import BM25Index
-from .tokenizer import cut, has_jieba
+from .tokenizer import STOP, cut, has_jieba
+
+# ---------------------------------------------------------------- 公共：语言检测
+_EN_ASK = re.compile(
+    r"\b(who|what|why|how|when|where|explain|describe|define|tell|talk|introduce|"
+    r"compare|difference|do you|can you|are you|is it|does it)\b", re.I)
+
+
+def detect_lang(q: str) -> str:
+    """粗粒度判断问句语言，用于选语料的中文/英文应答文本。
+
+    中文动词结构（"介绍一下 MoonShadowAI"）优先判中文，别被专名里的
+    ASCII 字母带偏；纯英文疑问词开头才判英文。
+    """
+    cjk = sum("\u4e00" <= ch <= "\u9fff" for ch in q)
+    letters = sum(ch.isascii() and ch.isalpha() for ch in q)
+    nonspace = sum(not ch.isspace() for ch in q) or 1
+    if cjk >= 2:
+        return "zh"
+    if letters / nonspace > 0.55 or _EN_ASK.search(q):
+        return "en"
+    return "zh"
+
+
+def _kw_hit(q: str, keywords: list[str]) -> str:
+    """双语关键词最长匹配；英文要求词边界，避免 'hi' 命中 'this'。"""
+    best = ""
+    for kw in keywords:
+        k = kw.lower().strip()
+        if len(k) < 2:
+            continue
+        if k.isascii():
+            if re.search(r"(?<![a-z0-9])" + re.escape(k) + r"(?![a-z0-9])", q):
+                if len(k) > len(best):
+                    best = k
+        elif k in q and len(k) > len(best):
+            best = k
+    return best
+
 
 # ---------------------------------------------------------------- 数据结构
 
@@ -41,6 +79,8 @@ class Context:
     compiled_facts: list[tuple[str, float, dict]] = field(default_factory=list)
     dialog_docs: list[dict] = field(default_factory=list)
     dialog_index: BM25Index | None = None      # 对话卡独立索引，不污染主检索下限
+    provider: object | None = None             # ModelProvider（云端神经网络缝）
+    history: list[tuple[str, str]] = field(default_factory=list)  # 当前会话轮次
 
     def facts(self) -> list[tuple[str, float, dict]]:
         """合并语料事实、运行时活事实与 CI 编译事实（后者带原始出处）。"""
@@ -660,7 +700,7 @@ def _speed_run(args: dict, ctx: Context) -> ToolResult:
 _FACT_WORDS = ("多少", "几个", "几道", "几条", "数量", "数值", "总计", "共")
 # 事实名集中登记：engine 的活事实与语料 facts 都从这里派生，避免两处漂移
 FACT_KEYS = (
-    "已注册工具数", "内置知识卡数", "对话卡数", "检索置信下限", "工具调用预算", "词表规模",
+    "已注册工具数", "内置知识卡数", "对话卡数", "插件数", "检索置信下限", "工具调用预算", "词表规模",
     "主版本号", "求解器禁用框架数",
 )
 
@@ -714,7 +754,10 @@ _CHAT_PAT = re.compile(
     r"聊点什么|随便聊|说点什么|讲两句|讲个笑话|说个段子|逗我|会不会瞎编|"
     r"幻觉|靠谱吗|还记得|上一轮|你记得|怎么实现|怎么做到的|原理|架构|离线|隐私|"
     r"断网|手机能跑|档位|学习|训练|做不到|局限|缺点|边界|FatFish|Harness|"
-    r"怎么追问|hi\b|hello|thanks|bye", re.I)
+    r"怎么追问|hi\b|hello|thanks|bye|"
+    r"who are you|what are you|your name|introduce yourself|what can you do|"
+    r"can you chat|tell me a joke|do you remember|do you learn|how do you work|"
+    r"what is fatfishharness|limitations|see you|good night|i'm tired", re.I)
 _CHAT_ACTION = re.compile(
     r"(?:加|减|乘|除以|转成|换算|平方|取余|模)\s*(?:\d+(?:\.\d+)?|二进制|十六进制)|"
     r"再算一次|再来一遍|重算|重来|继续算")
@@ -729,7 +772,7 @@ _CHAT_DEFER = re.compile(
 def _chat_extract(q: str, prev: float | None = None) -> dict | None:
     if not _CHAT_PAT.search(q) or _CHAT_ACTION.search(q) or _CHAT_DEFER.search(q):
         return None
-    return {"query": clean_text(q)}
+    return {"query": clean_text(q), "lang": detect_lang(q)}
 
 
 def _chat_run(args: dict, ctx: Context) -> ToolResult:
@@ -738,8 +781,7 @@ def _chat_run(args: dict, ctx: Context) -> ToolResult:
     # 且不依赖切词实现，high / low 两档口径天然一致。
     best: tuple[dict, str, float] | None = None
     for doc in ctx.dialog_docs:
-        hit = max((kw for kw in doc.get("keywords", []) if len(kw) >= 2 and kw.lower() in q),
-                  key=len, default="")
+        hit = _kw_hit(q, doc.get("keywords", []))
         if not hit:
             continue
         score = 3.0 * len(hit) + (2.0 if doc.get("title", "").lower() in q else 0.0)
@@ -756,8 +798,9 @@ def _chat_run(args: dict, ctx: Context) -> ToolResult:
             if h["doc"].get("doc_id") == doc.get("doc_id"):
                 bm = f" · BM25={h['score']}"
                 break
+    body = doc.get("text_en") if args.get("lang") == "en" and doc.get("text_en") else doc["text"]
     return ToolResult(
-        ok=True, tool="chat", answer=doc["text"],
+        ok=True, tool="chat", answer=body,
         evidence=[
             f"来源: [{doc.get('title', '对话卡')}] {doc.get('source', '未知来源')}",
             f"对话意图命中: {hit} · intent={doc.get('intent', '-')} · "
@@ -766,6 +809,162 @@ def _chat_run(args: dict, ctx: Context) -> ToolResult:
         steps=["对话卡关键词最长匹配", "要求非单字命中",
                "抽取原文应答（措辞来自语料，不生成事实）"],
         confidence=min(0.94, 0.72 + score / 30), args=args,
+    )
+
+
+# ---------------------------------------------------------------- openqa（开放性问题）
+
+# 英文术语 → 语料关键词的桥：语料卡以中文为主，英文开放性问句靠这张表对齐。
+# 命中别名也算证据，会写进 evidence；表本身静态、可审计、可随语料扩充。
+_TERM_ALIASES: dict[str, list[str]] = {
+    "index": ["索引持久化", "BM25", "索引"],
+    "bm25": ["BM25", "置信下限"],
+    "inverted index": ["BM25", "索引持久化"],
+    "bm25 index": ["BM25", "索引持久化"],
+    "tokenizer": ["jieba", "档位"],
+    "tokenization": ["jieba", "档位"],
+    "jieba": ["jieba", "档位"],
+    "bigram": ["置信下限", "档位"],
+    "dictionary": ["档位", "词表"],
+    "cold start": ["冷启动", "档位"],
+    "confidence": ["置信下限"],
+    "corpus": ["语料清洗规则", "语料"],
+    "harness": ["FatFishHarness"],
+    "plugin": ["插件"],
+    "system prompt": ["系统提示词"],
+    "architecture": ["架构", "FatFishHarness"],
+    "offline": ["离线", "隐私"],
+    "privacy": ["离线", "隐私"],
+    "training": ["语料编译", "训练"],
+    "fact": ["活事实", "检索与求解真正混合"],
+    "profile": ["档位", "冷启动"],
+}
+
+
+# 开放性问句：不指向某个确定性工具，也不只是寒暄，要"讲清楚/解释/介绍"
+_OPEN_INTENT = re.compile(
+    r"介绍|解释|讲讲|谈谈|聊聊|说说|什么是|为何|为什么|原理|由来|区别|"
+    r"怎么看|如何看待|是怎么|怎么工作|怎么回事|详细|展开|概述|总结|"
+    r"\b(explain|describe|define|introduce|tell me about|talk about|"
+    r"what is|what are|why|how does|how do|overview|summarize|difference|"
+    r"compare|walk me through)\b", re.I)
+# 明确可解/可查表的问句交给别的工具，开放问答不抢
+_QA_DEFER = re.compile(
+    r"工具清单|已注册|是多少|多少道|多少条|相差多少|等于多少|转成|换算成|"
+    r"再乘以|再除以|再平方|\d+\s*[+\-*/]\s*\d+")
+
+
+def _openqa_extract(q: str, prev: float | None = None) -> dict | None:
+    if prev is not None or not _OPEN_INTENT.search(q) or _QA_DEFER.search(q):
+        return None
+    return {"query": clean_text(q), "lang": detect_lang(q)}
+
+
+def _bm_lookup(index: BM25Index | None, q: str, doc_id: str) -> float:
+    if index is None:
+        return 0.0
+    for h in index.search(q, top_k=8):
+        if h["doc"].get("doc_id") == doc_id:
+            return h["score"]
+    return 0.0
+
+
+def _openqa_run(args: dict, ctx: Context) -> ToolResult:
+    q = args["query"].lower()
+    lang = args.get("lang", "zh")
+    # 英文别名命中 → 目标关键词，让中文语料卡也能被英文开放性问句召回
+    alias_expansion: list[str] = []
+    for term, kws in _TERM_ALIASES.items():
+        if re.search(r"(?<![a-z0-9])" + re.escape(term) + r"(?![a-z0-9])", q):
+            alias_expansion.extend(kws)
+    scored: list[tuple[float, dict, str, float]] = []
+    for doc in list(ctx.docs) + list(ctx.dialog_docs):
+        did = str(doc.get("doc_id", "-"))
+        keys = list(doc.get("keywords", [])) + [doc.get("title", "")]
+        hit = _kw_hit(q, keys)
+        alias_hit = next((k for k in alias_expansion
+                          if k.lower() in [x.lower() for x in keys]), "")
+        bm = max(_bm_lookup(ctx.index, args["query"], did),
+                 _bm_lookup(ctx.dialog_index, args["query"], did))
+        # 英文问句用别名/英文关键词加权（中文语料卡对英文问句 BM25 天然偏弱）
+        score = 3.0 * len(hit) + 2.0 * len(alias_hit) + 0.6 * bm
+        if not hit and alias_hit:
+            hit = alias_hit
+        if not hit and bm < (ctx.index.confidence_floor() if ctx.index else 3.0):
+            continue
+        if not hit and not any(len(t) >= 2 for t in (doc.get("keywords") or [])):
+            continue
+        scored.append((score, doc, hit, bm))
+    scored.sort(key=lambda x: x[0], reverse=True)
+    picked = [x for x in scored if x[0] >= 6.0][:3]
+    if not picked:
+        return ToolResult(False, "openqa", args=args,
+                          steps=["双语关键词 + BM25 混合召回", "无可靠依据，拒绝编造"])
+
+    chunks, evidence = [], []
+    for score, doc, hit, bm in picked:
+        text = (doc.get("text_en") if lang == "en" and doc.get("text_en")
+                else doc.get("text", ""))
+        if not text:
+            continue
+        chunks.append(text)
+        evidence.append(
+            f"来源: [{doc.get('title', '语料')}] {doc.get('source', '未知来源')} · "
+            f"doc_id={doc.get('doc_id', '-')} · 命中={hit or '-'} · BM25={round(bm, 2)}")
+    if not chunks:
+        return ToolResult(False, "openqa", args=args)
+    answer = "\n\n".join(dict.fromkeys(chunks))
+    return ToolResult(
+        ok=True, tool="openqa", answer=answer, evidence=evidence,
+        steps=["中英双语关键词最长匹配", "主索引 + 对话索引 BM25 混合打分",
+               "多出处片段合成（原文，不生成事实）"],
+        confidence=min(0.93, 0.65 + picked[0][0] / 40), args=args,
+    )
+
+
+# ---------------------------------------------------------------- llm（生成式 + 出处守卫）
+
+_LLM_MIN_COVERAGE = 0.22
+
+
+def _llm_extract(q: str, prev: float | None = None) -> dict | None:
+    if prev is not None or not _OPEN_INTENT.search(q) or _QA_DEFER.search(q):
+        return None
+    return {"query": clean_text(q), "lang": detect_lang(q)}
+
+
+def _llm_run(args: dict, ctx: Context) -> ToolResult:
+    p = ctx.provider
+    if p is None or not p.available():
+        return ToolResult(False, "llm", args=args,
+                          steps=["模型 provider 未配置/熔断", "降级到无权重路径"])
+    # 第一道闸门：没有可溯源依据就不生成（不让 0.5B 小模型自由编事实）
+    grounded = _openqa_run(args, ctx)
+    if not grounded.ok:
+        return ToolResult(False, "llm", args=args,
+                          steps=["检索证据", "无可靠依据，拒绝生成"])
+    text, diag = p.chat(args["query"], ctx.history, grounding=grounded.answer)
+    if not text:
+        return ToolResult(False, "llm", args=args,
+                          steps=["调用创空间 Qwen2.5-0.5B GGUF", f"失败: {diag.get('reason')}",
+                                 "降级到无权重路径"])
+    # 第二道闸门：生成内容必须与证据片段有内容词重合，否则视为脱离依据
+    gen = {t for t in cut(text) if len(t) >= 2 and t not in STOP}
+    ev = {t for t in cut(grounded.answer) if len(t) >= 2 and t not in STOP}
+    coverage = len(gen & ev) / (len(gen) or 1)
+    if gen and coverage < _LLM_MIN_COVERAGE:
+        return ToolResult(False, "llm", args=args,
+                          steps=["调用创空间 Qwen2.5-0.5B GGUF",
+                                 f"依据覆盖率 {coverage:.2f} < {_LLM_MIN_COVERAGE}，拒绝生成结果"])
+    evidence = list(grounded.evidence) + [
+        f"模型: {diag.get('model')} · {diag.get('latency_ms')}ms · "
+        f"依据覆盖率 {coverage:.2f} · system_prompt=注入",
+    ]
+    return ToolResult(
+        ok=True, tool="llm", answer=text, evidence=evidence,
+        steps=["BM25/关键词召回证据", "无依据不生成", "真系统提示词 + 证据上下文注入",
+               "调用创空间小模型生成", "覆盖率守卫 + 附出处"],
+        confidence=min(0.92, 0.7 + coverage / 4), args=args,
     )
 
 
@@ -795,6 +994,12 @@ def _score_stat(q):
 def _score_speed(q):
     return 3.0 if _speed_extract(q) else 0.0
 
+def _score_llm(q):
+    return 2.2 if _llm_extract(q) else 0.0
+
+def _score_openqa(q):
+    return 2.4 if _openqa_extract(q) else 0.0
+
 def _score_chat(q):
     return 3.0 if _chat_extract(q) else 0.0
 
@@ -817,6 +1022,8 @@ TOOLS: list[ToolSpec] = [
     ToolSpec("gcdlcm", "最大公约数 / 最小公倍数", _score_gcdlcm, _gcdlcm_extract, _gcdlcm_run),
     ToolSpec("stat", "数列求和/均值/中位数/极值/方差", _score_stat, _stat_extract, _stat_run),
     ToolSpec("speed", "路程-速度-时间互求", _score_speed, _speed_extract, _speed_run),
+    ToolSpec("llm", "创空间 Qwen2.5-0.5B GGUF 生成（真系统提示词 + 出处守卫）", _score_llm, _llm_extract, _llm_run),
+    ToolSpec("openqa", "开放性问题：双语意图 + 多出处片段合成（抽取式）", _score_openqa, _openqa_extract, _openqa_run),
     ToolSpec("chat", "可溯源对话：寒暄/身份/能力/情绪/告别（抽取式应答）", _score_chat, _chat_extract, _chat_run),
     ToolSpec("fact", "抽取语料/运行时结构化数值（检索→求解的桥）", _score_fact, _fact_extract, _fact_run),
     ToolSpec("lookup", "本地知识卡查表", _score_lookup, _lookup_extract, _lookup_run),

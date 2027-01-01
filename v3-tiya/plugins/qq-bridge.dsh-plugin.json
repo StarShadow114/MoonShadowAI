@@ -1,0 +1,8 @@
+{
+  "name": "qq-bridge",
+  "version": "0.1.0",
+  "description": "贡献网页界面面板：展示 QQ 群接入状态与可用指令",
+  "kind": "panel",
+  "enabled": true,
+  "text": "QQBotSDK 接入"
+}

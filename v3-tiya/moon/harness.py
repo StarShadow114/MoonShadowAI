@@ -12,6 +12,7 @@ from __future__ import annotations
 import re
 from dataclasses import dataclass, field
 
+from .system_prompt import SystemPrompt
 from .tools import TOOLS, TOOL_MAP, Context, ToolResult, fmt_num
 
 _DETERMINISTIC = ("calc", "percent", "unit", "date",
@@ -54,9 +55,11 @@ class HarnessResult:
 class FatFishHarness:
     """工具编排器。max_calls 控制一次提问最多调用几个工具（手机端预算）。"""
 
-    def __init__(self, max_calls: int = 6, show_meta: bool = True):
+    def __init__(self, max_calls: int = 6, show_meta: bool = True,
+                 prompt: SystemPrompt | None = None):
         self.max_calls = max_calls
-        self.show_meta = show_meta
+        self.prompt = prompt or SystemPrompt()
+        self.show_meta = show_meta and self.prompt.meta_policy
 
     # ---------------- 拆步
     @staticmethod
@@ -97,7 +100,7 @@ class FatFishHarness:
     def compose(self, results: list[ToolResult], chain: bool = False) -> tuple[str, list[str], float]:
         ok = [r for r in results if r.ok and self.verify(r)]
         if not ok:
-            return _NO_ANSWER, [], 0.0
+            return self.prompt.refusal, [], 0.0
         sources: list[str] = []
         for r in ok:
             for e in r.evidence:

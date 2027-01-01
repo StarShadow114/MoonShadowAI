@@ -1,0 +1,11 @@
+{
+  "name": "tiya-studio",
+  "version": "0.1.0",
+  "description": "魔搭创空间 Qwen2.5-0.5B-Instruct q4_k_m GGUF（llama.cpp，无 PyTorch）；凭据只从环境变量注入",
+  "kind": "model",
+  "enabled": true,
+  "base_url_env": "TIYA_MODEL_BASE_URL",
+  "token_env": "TIYA_MODEL_TOKEN",
+  "model_id": "qwen2.5-0.5b-instruct-q4_k_m",
+  "timeout": 6.0
+}

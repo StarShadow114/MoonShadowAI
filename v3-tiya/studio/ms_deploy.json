@@ -1,0 +1,9 @@
+{
+  "$schema": "https://modelscope.cn/api/v1/studios/deploy_schema.json",
+  "sdk_type": "docker",
+  "resource_configuration": "platform/2v-cpu-16g-mem",
+  "port": 7860,
+  "environment_variables": [
+    {"key": "TIYA_API_TOKEN", "description": "Bearer 令牌，在创空间 Secret 管理中注入"}
+  ]
+}

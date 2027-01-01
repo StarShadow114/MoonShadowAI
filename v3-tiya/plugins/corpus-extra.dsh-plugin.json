@@ -1,0 +1,8 @@
+{
+  "name": "corpus-extra",
+  "version": "0.1.0",
+  "description": "插件贡献的额外知识卡，演示语料可扩展",
+  "kind": "corpus",
+  "enabled": true,
+  "path": "extra_corpus.jsonl"
+}

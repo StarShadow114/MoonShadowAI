@@ -96,6 +96,10 @@ jobs:
           printf '你好\n3公里等于多少米\n再乘以 2\n再见\nexit\n' \
             | python -m moon.cli --profile low chat --session ci
 
+      - name: 模型 provider 契约（mock 创空间）
+        working-directory: v3-tiya
+        run: python tests/model_contract_test.py
+
       - name: 上传训练产物与看板
         if: always()
         uses: actions/upload-artifact@v4
